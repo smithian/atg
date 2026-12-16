@@ -1,0 +1,7 @@
+.lake/
+build/
+*.olean
+*.ilean
+*.trace
+docs/gemini_conversation.md
+docs/outreach_draft.md

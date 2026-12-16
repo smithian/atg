@@ -1,0 +1,720 @@
+import Mathlib.Data.ZMod.Basic
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.Rank
+import ATG.Tier2.CroftonPlacedTensors
+import ATG.Tier3.BoxBoundaryContraction
+
+/-!
+# Mod-2 Congruence & Cut-Rank Rigidity (Non-Asymptotic Part C of Theorem 8.1)
+
+This file closes the non-asymptotic Part C gap in `ATG/Tier3/BoxBoundaryContraction.lean`
+and extends it to arbitrary `k`-site `SharedIndexDiagram`s:
+1. `mod2_det_ne_zero`: any integer matrix congruent to `I` mod `2` has nonzero determinant.
+2. `mod2_complex_rank_eq`: its complexification `A.map (Int.castRingHom ℂ)` has full rank `d`.
+3. `mod2_two_site_spectral_rigidity`: on any `CroftonSpace X`, for any two-site placed
+   shared-index tensor `D_{Fin 2}(d)` (`b = 0`, `L = 0`, `q ≥ 1`), the dyadic approximation
+   `Z = Z_int` has exact Crofton potential `φ(Z) = d` and exact soft rank `H(Z) = w(D_{Fin 2}(d))`
+   — regardless of how large `‖G‖_F = 2^q ‖G_int‖_F` may be.
+4. `mod2_sharedIndexDiagram_cut_rank_ge`: for an arbitrary `k`-site `SharedIndexDiagram S` and
+   any bipartite cut `A ⊆ S`, `cutDim diag A ≤ (PlacedTensor.flattenCut dec.Z A).rank` whenever
+   `b = 0`, `L = 0`, `q ≥ 1`.
+-/
+
+noncomputable section
+open scoped BigOperators Classical
+open ATG.Tier2
+
+namespace ATG.Tier3
+
+/-!
+## 1. Determinant & Complex Rank Rigidity Modulo 2
+-/
+
+/-- **Mod-2 Nonsingularity:** Any `d × d` integer matrix `A` satisfying `A ≡ I (mod 2)`
+has determinant `A.det ≠ 0` (since `A.det ≡ 1 (mod 2)` in `ZMod 2`). -/
+theorem mod2_det_ne_zero {d : ℕ} (A : Matrix (Fin d) (Fin d) ℤ)
+    (hmod : ∀ i j : Fin d, (A i j : ZMod 2) = if i = j then 1 else 0) :
+    A.det ≠ 0 := by
+  intro hdet0
+  have hmap : A.map (Int.castRingHom (ZMod 2)) = (1 : Matrix (Fin d) (Fin d) (ZMod 2)) := by
+    ext i j
+    simpa [Matrix.one_apply] using hmod i j
+  have h1 : (1 : ZMod 2) = 0 := by
+    calc
+      (1 : ZMod 2) = (1 : Matrix (Fin d) (Fin d) (ZMod 2)).det := Matrix.det_one.symm
+      _ = (A.map (Int.castRingHom (ZMod 2))).det := by rw [hmap]
+      _ = Int.castRingHom (ZMod 2) A.det := (Int.castRingHom (ZMod 2)).map_det A |>.symm
+      _ = 0 := by rw [hdet0, map_zero]
+  exact one_ne_zero h1
+
+/-- Complexifying an integer matrix congruent to `I (mod 2)` preserves full rank `d`. -/
+theorem mod2_complex_rank_eq {d : ℕ} (A : Matrix (Fin d) (Fin d) ℤ)
+    (hmod : ∀ i j : Fin d, (A i j : ZMod 2) = if i = j then 1 else 0) :
+    (A.map (Int.castRingHom ℂ)).rank = d := by
+  let AC : Matrix (Fin d) (Fin d) ℂ := A.map (Int.castRingHom ℂ)
+  have hdetC : AC.det ≠ 0 := by
+    have hdetZ : A.det ≠ 0 := mod2_det_ne_zero A hmod
+    have heq : AC.det = (A.det : ℂ) := ((Int.castRingHom ℂ).map_det A).symm
+    rw [heq]
+    exact Int.cast_ne_zero.mpr hdetZ
+  have hinv : AC⁻¹ * AC = 1 := Matrix.nonsing_inv_mul AC (isUnit_iff_ne_zero.mpr hdetC)
+  have hge : d ≤ AC.rank := by
+    calc
+      d = (1 : Matrix (Fin d) (Fin d) ℂ).rank := by simp [Matrix.rank_one]
+      _ = (AC⁻¹ * AC).rank := by rw [hinv]
+      _ ≤ AC.rank := Matrix.rank_mul_le_right AC⁻¹ AC
+  exact le_antisymm (Matrix.rank_le_width AC) hge
+
+/-!
+## 2. Non-Asymptotic Part C of Theorem 8.1 (`k = 2` Spectral Rigidity)
+-/
+
+private def pairIdx {d : ℕ} (i j : Fin d) :
+    (x : Fin 2) → Fin (if x ∈ (Finset.univ : Finset (Fin 2)) then d else 1)
+  | ⟨0, _⟩ => ⟨i.val, by simp⟩
+  | ⟨1, _⟩ => ⟨j.val, by simp⟩
+
+private lemma pairIdx_zero {d : ℕ} (i j : Fin d) : (pairIdx i j 0).val = i.val := rfl
+private lemma pairIdx_one {d : ℕ} (i j : Fin d) : (pairIdx i j 1).val = j.val := rfl
+
+private lemma sharedIndex_fin2_eval {R : Type*} [CommSemiring R] {d : ℕ} (i j : Fin d) :
+    PlacedTensor.sharedIndex (R := R) (S := Fin 2) Finset.univ d (pairIdx i j) =
+      if i = j then 1 else 0 := by
+  unfold PlacedTensor.sharedIndex
+  by_cases hij : i = j
+  · subst hij
+    rw [if_pos rfl, Finset.sum_eq_single i]
+    · have hcond : ∀ x : Fin 2, x ∈ (Finset.univ : Finset (Fin 2)) → (pairIdx i i x).val = i.val := by
+        intro x _
+        fin_cases x <;> rfl
+      rw [if_pos hcond]
+    · intro k _ hk
+      have hnot : ¬ (∀ x : Fin 2, x ∈ (Finset.univ : Finset (Fin 2)) → (pairIdx i i x).val = k.val) := by
+        intro h
+        exact hk (Fin.ext (h 0 (Finset.mem_univ _)).symm)
+      rw [if_neg hnot]
+    · intro hi; exact absurd (Finset.mem_univ i) hi
+  · rw [if_neg hij]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    have hnot : ¬ (∀ x : Fin 2, x ∈ (Finset.univ : Finset (Fin 2)) → (pairIdx i j x).val = k.val) := by
+      intro h
+      apply hij
+      exact Fin.ext ((h 0 (Finset.mem_univ _)).trans (h 1 (Finset.mem_univ _)).symm)
+    rw [if_neg hnot]
+
+private lemma fin2_idx_eq_pairIdx {d : ℕ}
+    (idx : (x : Fin 2) → Fin (if x ∈ (Finset.univ : Finset (Fin 2)) then d else 1)) :
+    idx = pairIdx ⟨(idx 0).val, by simpa using (idx 0).isLt⟩
+                  ⟨(idx 1).val, by simpa using (idx 1).isLt⟩ := by
+  ext x
+  fin_cases x <;> rfl
+
+/-- **Non-Asymptotic Two-Site Spectral Rigidity (Theorem 8.1 Part C for `k = 2`):**
+On any `CroftonSpace X`, for any placed 2-site maximally entangled state `D_{Fin 2}(d)` (`d > 0`),
+every decomposition `D_{Fin 2}(d) = Z + G + 0` with `b = 0` (`Z ∈ ℤ`) and `G ∈ 2^q ℤ` (`q ≥ 1`)
+forces exact spectral rigidity `φ(Z) = d` and exact soft-rank rigidity `H(Z) = w(D_{Fin 2}(d))`,
+with zero dependence on `‖G‖_F`. -/
+theorem mod2_two_site_spectral_rigidity {X : Type*} [CroftonSpace X]
+    (sys : CroftonSpectralSystem X) (emb : Fin 2 ↪ X) (d q : ℕ) (hd : 0 < d)
+    (hΔ : 0 < croftonWidth (Finset.univ.map emb))
+    (dec : TwoErrorDecomp (PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d) 0 q)
+    (hL : dec.L = 0) :
+    sys.phi emb _ dec.Z = (d : ℝ) ∧
+    softRank sys emb dec.Z = PlacedTensor.hullCost emb Finset.univ d := by
+  let Z_mat : Matrix (Fin d) (Fin d) ℤ := Matrix.of fun i j => dec.Z_int (pairIdx i j)
+  let Y_int : PlacedTensor ℤ (Fin 2) (fun x => if x ∈ (Finset.univ : Finset (Fin 2)) then d else 1) :=
+    PlacedTensor.sharedIndex Finset.univ d
+  have hZ_eq_int : ∀ idx, dec.Z_int idx = Y_int idx - (2 : ℤ) ^ q * dec.G_int idx := by
+    intro idx
+    have hLidx := congrFun hL idx
+    simp only [TwoErrorDecomp.L, TwoErrorDecomp.Z, TwoErrorDecomp.G, Pi.zero_apply,
+      CharP.cast_eq_zero, neg_zero, zpow_zero, one_mul] at hLidx
+    have hY_cast : PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d idx =
+        (Y_int idx : ℂ) := by
+      simp [Y_int, PlacedTensor.sharedIndex]
+    rw [hY_cast] at hLidx
+    have hC : (dec.Z_int idx : ℂ) = ((Y_int idx - (2 : ℤ) ^ q * dec.G_int idx : ℤ) : ℂ) := by
+      push_cast
+      linear_combination -hLidx
+    exact Int.cast_injective hC
+  have hmod : ∀ i j : Fin d, (Z_mat i j : ZMod 2) = if i = j then 1 else 0 := by
+    intro i j
+    have h1 := congrArg (Int.castRingHom (ZMod 2)) (hZ_eq_int (pairIdx i j))
+    have h2 : (((2 : ℤ) ^ q : ℤ) : ZMod 2) = 0 := by
+      push_cast
+      have h20 : (2 : ZMod 2) = 0 := by decide
+      rw [h20, zero_pow dec.hq_pos.ne']
+    have hY : (Y_int (pairIdx i j) : ZMod 2) = if i = j then 1 else 0 := by
+      dsimp [Y_int]
+      rw [sharedIndex_fin2_eval]
+      split_ifs <;> simp
+    simpa [Z_mat, h2, hY] using h1
+  let Z_matC : Matrix (Fin d) (Fin d) ℂ := Z_mat.map (Int.castRingHom ℂ)
+  have hdetC : Z_matC.det ≠ 0 := by
+    have heq : Z_matC.det = (Z_mat.det : ℂ) := ((Int.castRingHom ℂ).map_det Z_mat).symm
+    rw [heq]
+    exact Int.cast_ne_zero.mpr (mod2_det_ne_zero Z_mat hmod)
+  have hinv_left : Z_matC⁻¹ * Z_matC = 1 :=
+    Matrix.nonsing_inv_mul Z_matC (isUnit_iff_ne_zero.mpr hdetC)
+  let fZ : ∀ x : Fin 2, Matrix (Fin (if x ∈ (Finset.univ : Finset (Fin 2)) then d else 1))
+      (Fin (if x ∈ (Finset.univ : Finset (Fin 2)) then d else 1)) ℂ := fun x => Matrix.of fun i j =>
+    if x = 0 then Z_matC ⟨i.1, by simpa using i.isLt⟩ ⟨j.1, by simpa using j.isLt⟩
+    else if i = j then 1 else 0
+  let fInv : ∀ x : Fin 2, Matrix (Fin (if x ∈ (Finset.univ : Finset (Fin 2)) then d else 1))
+      (Fin (if x ∈ (Finset.univ : Finset (Fin 2)) then d else 1)) ℂ := fun x => Matrix.of fun i j =>
+    if x = 0 then Z_matC⁻¹ ⟨i.1, by simpa using i.isLt⟩ ⟨j.1, by simpa using j.isLt⟩
+    else if i = j then 1 else 0
+  let e_pair : (Fin d × Fin d) ≃
+      ((x : Fin 2) → Fin (if x ∈ (Finset.univ : Finset (Fin 2)) then d else 1)) :=
+    { toFun := fun p => pairIdx p.1 p.2
+      invFun := fun idx =>
+        (⟨(idx 0).val, by simpa using (idx 0).isLt⟩,
+         ⟨(idx 1).val, by simpa using (idx 1).isLt⟩)
+      left_inv := fun ⟨p₁, p₂⟩ => by ext <;> rfl
+      right_inv := fun idx => (fin2_idx_eq_pairIdx idx).symm }
+  have hZ_restrict : PlacedTensor.restrict fZ (PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d) = dec.Z := by
+    ext idx
+    rw [fin2_idx_eq_pairIdx idx]
+    let a : Fin d := ⟨(idx 0).val, by simpa using (idx 0).isLt⟩
+    let b : Fin d := ⟨(idx 1).val, by simpa using (idx 1).isLt⟩
+    change PlacedTensor.restrict fZ (PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d) (pairIdx a b) =
+      dec.Z (pairIdx a b)
+    simp only [PlacedTensor.restrict, Fin.prod_univ_two]
+    rw [← Fintype.sum_equiv e_pair
+      (fun p => (fZ 0 (pairIdx a b 0) (pairIdx p.1 p.2 0) * fZ 1 (pairIdx a b 1) (pairIdx p.1 p.2 1)) *
+        PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d (pairIdx p.1 p.2))
+      _ (fun _ => rfl)]
+    rw [Fintype.sum_prod_type]
+    have hterm : ∀ r s : Fin d,
+        (fZ 0 (pairIdx a b 0) (pairIdx r s 0) * fZ 1 (pairIdx a b 1) (pairIdx r s 1)) *
+          PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d (pairIdx r s) =
+        (Z_matC a r * (if b = s then (1 : ℂ) else 0)) * (if r = s then (1 : ℂ) else 0) := by
+      intro r s
+      rw [sharedIndex_fin2_eval]
+      have hf0 : fZ 0 (pairIdx a b 0) (pairIdx r s 0) = Z_matC a r := by
+        simp [fZ, Matrix.of_apply, pairIdx_zero]
+      have hf1 : fZ 1 (pairIdx a b 1) (pairIdx r s 1) = if b = s then (1 : ℂ) else 0 := by
+        have h10 : (1 : Fin 2) ≠ 0 := by decide
+        have hiff : pairIdx a b 1 = pairIdx r s 1 ↔ b = s := by
+          constructor
+          · intro h; exact Fin.ext (congrArg Fin.val h)
+          · intro h; subst h; rfl
+        simp only [fZ, Matrix.of_apply, h10, ↓reduceIte]
+        exact if_congr hiff rfl rfl
+      rw [hf0, hf1]
+    have hsum_congr :
+        (∑ x : Fin d, ∑ y : Fin d,
+          (fZ 0 (pairIdx a b 0) (pairIdx x y 0) * fZ 1 (pairIdx a b 1) (pairIdx x y 1)) *
+            PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d (pairIdx x y)) =
+        ∑ r : Fin d, ∑ s : Fin d, (Z_matC a r * (if b = s then (1 : ℂ) else 0)) * (if r = s then (1 : ℂ) else 0) :=
+      Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun s _ => hterm r s
+    rw [hsum_congr]
+    have hrow : ∀ r : Fin d,
+        (∑ s : Fin d, (Z_matC a r * (if b = s then (1 : ℂ) else 0)) * (if r = s then (1 : ℂ) else 0)) =
+          if r = b then Z_matC a b else 0 := by
+      intro r
+      rw [Finset.sum_eq_single b]
+      · by_cases hrb : r = b
+        · subst hrb; simp
+        · simp [hrb]
+      · intro s _ hsb
+        simp [hsb.symm]
+      · intro hb; exact absurd (Finset.mem_univ b) hb
+    simp_rw [hrow]
+    rw [Finset.sum_eq_single b]
+    · simp [TwoErrorDecomp.Z, Z_matC, Z_mat, Matrix.map_apply, Matrix.of_apply]
+    · intro r _ hrb; simp [hrb]
+    · intro hb; exact absurd (Finset.mem_univ b) hb
+  have hY_restrict : PlacedTensor.restrict fInv dec.Z =
+      PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d := by
+    ext idx
+    rw [fin2_idx_eq_pairIdx idx]
+    let a : Fin d := ⟨(idx 0).val, by simpa using (idx 0).isLt⟩
+    let b : Fin d := ⟨(idx 1).val, by simpa using (idx 1).isLt⟩
+    change PlacedTensor.restrict fInv dec.Z (pairIdx a b) =
+      PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d (pairIdx a b)
+    simp only [PlacedTensor.restrict, Fin.prod_univ_two]
+    rw [← Fintype.sum_equiv e_pair
+      (fun p => (fInv 0 (pairIdx a b 0) (pairIdx p.1 p.2 0) * fInv 1 (pairIdx a b 1) (pairIdx p.1 p.2 1)) *
+        dec.Z (pairIdx p.1 p.2))
+      _ (fun _ => rfl)]
+    rw [Fintype.sum_prod_type]
+    have hterm : ∀ r s : Fin d,
+        (fInv 0 (pairIdx a b 0) (pairIdx r s 0) * fInv 1 (pairIdx a b 1) (pairIdx r s 1)) *
+          dec.Z (pairIdx r s) =
+        (Z_matC⁻¹ a r * (if b = s then (1 : ℂ) else 0)) * Z_matC r s := by
+      intro r s
+      have hf0 : fInv 0 (pairIdx a b 0) (pairIdx r s 0) = Z_matC⁻¹ a r := by
+        simp [fInv, Matrix.of_apply, pairIdx_zero]
+      have hf1 : fInv 1 (pairIdx a b 1) (pairIdx r s 1) = if b = s then (1 : ℂ) else 0 := by
+        have h10 : (1 : Fin 2) ≠ 0 := by decide
+        have hiff : pairIdx a b 1 = pairIdx r s 1 ↔ b = s := by
+          constructor
+          · intro h; exact Fin.ext (congrArg Fin.val h)
+          · intro h; subst h; rfl
+        simp only [fInv, Matrix.of_apply, h10, ↓reduceIte]
+        exact if_congr hiff rfl rfl
+      have hz : dec.Z (pairIdx r s) = Z_matC r s := by
+        simp [TwoErrorDecomp.Z, Z_matC, Z_mat, Matrix.map_apply, Matrix.of_apply]
+      rw [hf0, hf1, hz]
+    have hsum_congr :
+        (∑ x : Fin d, ∑ y : Fin d,
+          (fInv 0 (pairIdx a b 0) (pairIdx x y 0) * fInv 1 (pairIdx a b 1) (pairIdx x y 1)) *
+            dec.Z (pairIdx x y)) =
+        ∑ r : Fin d, ∑ s : Fin d, (Z_matC⁻¹ a r * (if b = s then (1 : ℂ) else 0)) * Z_matC r s :=
+      Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun s _ => hterm r s
+    rw [hsum_congr]
+    have hrow : ∀ r : Fin d,
+        (∑ s : Fin d, (Z_matC⁻¹ a r * (if b = s then (1 : ℂ) else 0)) * Z_matC r s) =
+          Z_matC⁻¹ a r * Z_matC r b := by
+      intro r
+      rw [Finset.sum_eq_single b]
+      · simp
+      · intro s _ hsb; simp [hsb.symm]
+      · intro hb; exact absurd (Finset.mem_univ b) hb
+    simp_rw [hrow]
+    have hmul := congrFun (congrFun hinv_left a) b
+    simp only [Matrix.mul_apply, Matrix.one_apply] at hmul
+    rw [hmul, sharedIndex_fin2_eval]
+  have hphi_le : sys.phi emb _ dec.Z ≤ sys.phi emb _ (PlacedTensor.sharedIndex Finset.univ d) := by
+    rw [← hZ_restrict]
+    exact sys.mono_restrict emb fZ _
+  have hphi_ge : sys.phi emb _ (PlacedTensor.sharedIndex Finset.univ d) ≤ sys.phi emb _ dec.Z :=
+    calc
+      sys.phi emb _ (PlacedTensor.sharedIndex Finset.univ d)
+          = sys.phi emb _ (PlacedTensor.restrict fInv dec.Z) := congrArg (sys.phi emb _) hY_restrict.symm
+      _ ≤ sys.phi emb _ dec.Z := sys.mono_restrict emb fInv dec.Z
+  have hcalib := sys.calib_shared emb Finset.univ d hd hΔ
+  rw [div_self hΔ.ne', Real.rpow_one] at hcalib
+  have hphi_eq : sys.phi emb _ dec.Z = (d : ℝ) := by
+    linarith [hphi_le, hphi_ge, hcalib]
+  refine ⟨hphi_eq, ?_⟩
+  unfold softRank PlacedTensor.hullCost
+  rw [hphi_eq]
+
+/-!
+## 3. General `k`-Site Arbitrary `SharedIndexDiagram` Cut-Rank Rigidity Modulo 2
+-/
+
+/-- Predicate testing whether hyperedge `e` straddles the bipartite cut `(A, Aᶜ)`. -/
+def crossesCut {S : Type} [DecidableEq S] (e : Hyperedge S) (A : Finset S) : Bool :=
+  decide ((∃ x ∈ e.sites, x ∈ A) ∧ (∃ y ∈ e.sites, y ∉ A))
+
+/-- Expected crossing dimension `cutDim diag A = ∏_{e crossing A} e.dim` across cut `(A, Aᶜ)`. -/
+def cutDim {S : Type} [DecidableEq S] (diag : SharedIndexDiagram S) (A : Finset S) : ℕ :=
+  match diag with
+  | [] => 1
+  | e :: es => (if crossesCut e A then e.dim else 1) * cutDim es A
+
+lemma cutDim_pos {S : Type} [DecidableEq S] (diag : SharedIndexDiagram S) (A : Finset S) :
+    0 < cutDim diag A := by
+  induction diag with
+  | nil => exact Nat.one_pos
+  | cons e es ih =>
+    unfold cutDim
+    refine Nat.mul_pos ?_ ih
+    split_ifs
+    · exact e.hdim
+    · exact Nat.one_pos
+
+/-- Canonical row embedding extracting the `cutDim diag A` diagonal slice on `A`. -/
+def cutRowOf {S : Type} [DecidableEq S] :
+    (diag : SharedIndexDiagram S) → (A : Finset S) →
+      Fin (cutDim diag A) → ((x : {x : S // x ∈ A}) → Fin (SharedIndexDiagram.bondProfile diag x.1))
+  | [], _ => fun _ _ => ⟨0, Nat.one_pos⟩
+  | e :: es, A => fun a ⟨x, hxA⟩ =>
+    let ab := finProdFinEquiv.symm a
+    let r_head : Fin (if x ∈ e.sites then e.dim else 1) :=
+      if hx : x ∈ e.sites then
+        if hcr : crossesCut e A = true then
+          ⟨(ab.1).val, by
+            have hlt := ab.1.isLt
+            simpa [hcr, hx] using hlt⟩
+        else ⟨0, by simp [hx, e.hdim]⟩
+      else ⟨0, by simp [hx]⟩
+    finProdFinEquiv (r_head, cutRowOf es A ab.2 ⟨x, hxA⟩)
+
+/-- Canonical column embedding extracting the `cutDim diag A` diagonal slice on `Aᶜ`. -/
+def cutColOf {S : Type} [DecidableEq S] :
+    (diag : SharedIndexDiagram S) → (A : Finset S) →
+      Fin (cutDim diag A) → ((x : {x : S // x ∉ A}) → Fin (SharedIndexDiagram.bondProfile diag x.1))
+  | [], _ => fun _ _ => ⟨0, Nat.one_pos⟩
+  | e :: es, A => fun b ⟨x, hxA⟩ =>
+    let ab := finProdFinEquiv.symm b
+    let c_head : Fin (if x ∈ e.sites then e.dim else 1) :=
+      if hx : x ∈ e.sites then
+        if hcr : crossesCut e A = true then
+          ⟨(ab.1).val, by
+            have hlt := ab.1.isLt
+            simpa [hcr, hx] using hlt⟩
+        else ⟨0, by simp [hx, e.hdim]⟩
+      else ⟨0, by simp [hx]⟩
+    finProdFinEquiv (c_head, cutColOf es A ab.2 ⟨x, hxA⟩)
+
+/-- Integer-valued evaluation of a `SharedIndexDiagram` (matching `eval` under `ℤ → ℂ`). -/
+def SharedIndexDiagram.evalInt {S : Type} [Fintype S] [DecidableEq S] :
+    (diag : SharedIndexDiagram S) → PlacedTensor ℤ S (SharedIndexDiagram.bondProfile diag)
+  | [] => fun _ => 1
+  | e :: es => PlacedTensor.tprod (PlacedTensor.sharedIndex e.sites e.dim) (SharedIndexDiagram.evalInt es)
+
+private lemma sharedIndex_cast_complex {S : Type} [Fintype S] [DecidableEq S]
+    (I : Finset S) (d : ℕ) (idx : (x : S) → Fin (if x ∈ I then d else 1)) :
+    PlacedTensor.sharedIndex (R := ℂ) I d idx =
+      ((PlacedTensor.sharedIndex (R := ℤ) I d idx : ℤ) : ℂ) := by
+  simp [PlacedTensor.sharedIndex]
+
+lemma eval_eq_cast_evalInt {S : Type} [Fintype S] [DecidableEq S]
+    (diag : SharedIndexDiagram S)
+    (idx : (x : S) → Fin (SharedIndexDiagram.bondProfile diag x)) :
+    SharedIndexDiagram.eval diag idx = ((SharedIndexDiagram.evalInt diag idx : ℤ) : ℂ) := by
+  induction diag with
+  | nil => simp [SharedIndexDiagram.eval, SharedIndexDiagram.evalInt]
+  | cons e es ih =>
+    simp only [SharedIndexDiagram.eval, SharedIndexDiagram.evalInt, PlacedTensor.tprod,
+      Int.cast_mul]
+    rw [sharedIndex_cast_complex, ih]
+
+/-- Every `SharedIndexDiagram` has an explicit `cutDim diag A × cutDim diag A` identity submatrix
+inside its bipartite flattening across `A`. -/
+theorem sharedIndexDiagram_cut_identity {S : Type} [Fintype S] [DecidableEq S]
+    (diag : SharedIndexDiagram S) (A : Finset S) (a b : Fin (cutDim diag A)) :
+    PlacedTensor.flattenCut (SharedIndexDiagram.evalInt diag) A (cutRowOf diag A a) (cutColOf diag A b) =
+      if a = b then 1 else 0 := by
+  induction diag with
+  | nil =>
+    have hab : a = b := Fin.ext (by
+      have ha := a.isLt
+      have hb := b.isLt
+      simp only [cutDim] at ha hb
+      omega)
+    subst hab
+    simp [PlacedTensor.flattenCut, SharedIndexDiagram.evalInt]
+  | cons e es ih =>
+    unfold PlacedTensor.flattenCut SharedIndexDiagram.evalInt PlacedTensor.tprod
+    set a_pair := finProdFinEquiv.symm a
+    set b_pair := finProdFinEquiv.symm b
+    let comb : (x : S) → Fin (SharedIndexDiagram.bondProfile (e :: es) x) :=
+      fun x => if h : x ∈ A then cutRowOf (e :: es) A a ⟨x, h⟩ else cutColOf (e :: es) A b ⟨x, h⟩
+    have hhead_val :
+        PlacedTensor.sharedIndex (R := ℤ) e.sites e.dim
+          (fun x => (finProdFinEquiv.symm (comb x)).1) =
+        if a_pair.1 = b_pair.1 then 1 else 0 := by
+      let head_idx : (x : S) → Fin (if x ∈ e.sites then e.dim else 1) :=
+        fun x => (finProdFinEquiv.symm (comb x)).1
+      change PlacedTensor.sharedIndex (R := ℤ) e.sites e.dim head_idx = _
+      have hhead_def : ∀ x : S, (head_idx x).val =
+          if x ∈ e.sites then
+            if crossesCut e A = true then
+              if x ∈ A then (a_pair.1).val else (b_pair.1).val
+            else 0
+          else 0 := by
+        intro x
+        by_cases hxA : x ∈ A
+        · dsimp only [head_idx, comb]
+          rw [dif_pos hxA]
+          dsimp only [cutRowOf, a_pair]
+          rw [finProdFinEquiv.symm_apply_apply]
+          by_cases hxs : x ∈ e.sites
+          · simp only [hxs, ↓reduceDIte, ↓reduceIte]
+            by_cases hcr : crossesCut e A = true <;> simp [hcr, hxA]
+          · simp [hxs]
+        · dsimp only [head_idx, comb]
+          rw [dif_neg hxA]
+          dsimp only [cutColOf, b_pair]
+          rw [finProdFinEquiv.symm_apply_apply]
+          by_cases hxs : x ∈ e.sites
+          · simp only [hxs, ↓reduceDIte, ↓reduceIte]
+            by_cases hcr : crossesCut e A = true <;> simp [hcr, hxA]
+          · simp [hxs]
+      by_cases hcr : crossesCut e A = true
+      · have hcr_prop : (∃ x ∈ e.sites, x ∈ A) ∧ (∃ y ∈ e.sites, y ∉ A) := by
+          simpa [crossesCut, decide_eq_true_eq] using hcr
+        obtain ⟨x₀, hx₀e, hx₀A⟩ := hcr_prop.1
+        obtain ⟨y₀, hy₀e, hy₀A⟩ := hcr_prop.2
+        by_cases hab1 : a_pair.1 = b_pair.1
+        · rw [if_pos hab1]
+          unfold PlacedTensor.sharedIndex
+          let k₀ : Fin e.dim := ⟨(a_pair.1).val, by
+            have hlt := a_pair.1.isLt
+            simpa [hcr] using hlt⟩
+          rw [Finset.sum_eq_single k₀]
+          · have hcond : ∀ x ∈ e.sites, (head_idx x).val = k₀.val := by
+              intro x hx
+              rw [hhead_def x, if_pos hx, if_pos hcr]
+              split_ifs
+              · rfl
+              · exact congrArg Fin.val hab1.symm
+            rw [if_pos hcond]
+          · intro k _ hk
+            have hnot : ¬ ∀ x ∈ e.sites, (head_idx x).val = k.val := by
+              intro h
+              apply hk
+              exact Fin.ext (by
+                have hx := h x₀ hx₀e
+                rw [hhead_def x₀, if_pos hx₀e, if_pos hcr, if_pos hx₀A] at hx
+                exact hx.symm)
+            rw [if_neg hnot]
+          · intro hk; exact absurd (Finset.mem_univ k₀) hk
+        · rw [if_neg hab1]
+          unfold PlacedTensor.sharedIndex
+          refine Finset.sum_eq_zero fun k _ => ?_
+          have hnot : ¬ ∀ x ∈ e.sites, (head_idx x).val = k.val := by
+            intro h
+            apply hab1
+            exact Fin.ext (by
+              have hx := h x₀ hx₀e
+              have hy := h y₀ hy₀e
+              rw [hhead_def x₀, if_pos hx₀e, if_pos hcr, if_pos hx₀A] at hx
+              rw [hhead_def y₀, if_pos hy₀e, if_pos hcr, if_neg hy₀A] at hy
+              exact hx.trans hy.symm)
+          rw [if_neg hnot]
+      · have hab1 : a_pair.1 = b_pair.1 := by
+          have ha_lt := a_pair.1.isLt
+          have hb_lt := b_pair.1.isLt
+          simp only [hcr, Bool.false_eq_true, ↓reduceIte] at ha_lt hb_lt
+          exact Fin.ext (by omega)
+        rw [if_pos hab1]
+        obtain ⟨x₀, hx₀e⟩ := e.hne
+        unfold PlacedTensor.sharedIndex
+        let k₀ : Fin e.dim := ⟨0, e.hdim⟩
+        rw [Finset.sum_eq_single k₀]
+        · have hcond : ∀ x ∈ e.sites, (head_idx x).val = k₀.val := by
+            intro x hx
+            rw [hhead_def x, if_pos hx, if_neg hcr]
+          rw [if_pos hcond]
+        · intro k _ hk
+          have hnot : ¬ ∀ x ∈ e.sites, (head_idx x).val = k.val := by
+            intro h
+            apply hk
+            exact Fin.ext (by
+              have hx := h x₀ hx₀e
+              rw [hhead_def x₀, if_pos hx₀e, if_neg hcr] at hx
+              exact hx.symm)
+          rw [if_neg hnot]
+        · intro hk; exact absurd (Finset.mem_univ k₀) hk
+    have htail_val :
+        SharedIndexDiagram.evalInt es
+          (fun x => (finProdFinEquiv.symm (comb x)).2) =
+        if a_pair.2 = b_pair.2 then 1 else 0 := by
+      have heq_idx :
+          (fun x => (finProdFinEquiv.symm (comb x)).2) =
+          (fun x => if h : x ∈ A then cutRowOf es A a_pair.2 ⟨x, h⟩ else cutColOf es A b_pair.2 ⟨x, h⟩) := by
+        ext x
+        by_cases hxA : x ∈ A
+        · simp [comb, hxA, cutRowOf, a_pair]
+        · simp [comb, hxA, cutColOf, b_pair]
+      rw [heq_idx]
+      exact ih a_pair.2 b_pair.2
+    change PlacedTensor.sharedIndex (R := ℤ) e.sites e.dim
+        (fun x => (finProdFinEquiv.symm (comb x)).1) *
+      SharedIndexDiagram.evalInt es
+        (fun x => (finProdFinEquiv.symm (comb x)).2) =
+      if a = b then 1 else 0
+    rw [hhead_val, htail_val]
+    have hab_iff : a = b ↔ a_pair.1 = b_pair.1 ∧ a_pair.2 = b_pair.2 := by
+      have : a = b ↔ a_pair = b_pair := finProdFinEquiv.symm.injective.eq_iff.symm
+      rw [this, Prod.ext_iff]
+    by_cases h1 : a_pair.1 = b_pair.1 <;> by_cases h2 : a_pair.2 = b_pair.2
+    · have hab : a = b := hab_iff.mpr ⟨h1, h2⟩
+      simp [h1, h2, hab]
+    · have hab : a ≠ b := fun h => h2 (hab_iff.mp h).2
+      simp [h1, h2, hab]
+    · have hab : a ≠ b := fun h => h1 (hab_iff.mp h).1
+      simp [h1, h2, hab]
+    · have hab : a ≠ b := fun h => h1 (hab_iff.mp h).1
+      simp [h1, h2, hab]
+
+/-- **General Multi-Hyperedge Cut-Rank Rigidity Modulo 2:**
+For any `SharedIndexDiagram S`, any bipartite cut `A ⊆ S`, and any `TwoErrorDecomp (eval diag) 0 q`
+with `q ≥ 1` and zero residual `L = 0`, the bipartite flattening of `Z = Z_int` across `A` has
+complex matrix rank at least `cutDim diag A = ∏_{e crossing A} e.dim` — regardless of `‖G‖_F`. -/
+theorem mod2_sharedIndexDiagram_cut_rank_ge {S : Type} [Fintype S] [DecidableEq S]
+    (diag : SharedIndexDiagram S) (A : Finset S) (q : ℕ)
+    (dec : TwoErrorDecomp (SharedIndexDiagram.eval diag) 0 q)
+    (hL : dec.L = 0) :
+    cutDim diag A ≤ (PlacedTensor.flattenCut dec.Z A).rank := by
+  let subZ_Z : Matrix (Fin (cutDim diag A)) (Fin (cutDim diag A)) ℤ :=
+    Matrix.of fun a b => PlacedTensor.flattenCut dec.Z_int A (cutRowOf diag A a) (cutColOf diag A b)
+  have hZ_eq_int : ∀ idx, dec.Z_int idx =
+      SharedIndexDiagram.evalInt diag idx - (2 : ℤ) ^ q * dec.G_int idx := by
+    intro idx
+    have hLidx := congrFun hL idx
+    simp only [TwoErrorDecomp.L, TwoErrorDecomp.Z, TwoErrorDecomp.G, Pi.zero_apply,
+      CharP.cast_eq_zero, neg_zero, zpow_zero, one_mul] at hLidx
+    have hC : (dec.Z_int idx : ℂ) =
+        ((SharedIndexDiagram.evalInt diag idx - (2 : ℤ) ^ q * dec.G_int idx : ℤ) : ℂ) := by
+      push_cast
+      rw [← eval_eq_cast_evalInt]
+      linear_combination -hLidx
+    exact Int.cast_injective hC
+  have hmod : ∀ a b : Fin (cutDim diag A), (subZ_Z a b : ZMod 2) = if a = b then 1 else 0 := by
+    intro a b
+    dsimp [subZ_Z, PlacedTensor.flattenCut]
+    have h1 := congrArg (Int.castRingHom (ZMod 2))
+      (hZ_eq_int (fun x => if h : x ∈ A then cutRowOf diag A a ⟨x, h⟩ else cutColOf diag A b ⟨x, h⟩))
+    have h2 : (((2 : ℤ) ^ q : ℤ) : ZMod 2) = 0 := by
+      push_cast
+      have h20 : (2 : ZMod 2) = 0 := by decide
+      rw [h20, zero_pow dec.hq_pos.ne']
+    have hid := sharedIndexDiagram_cut_identity diag A a b
+    dsimp [PlacedTensor.flattenCut] at hid
+    have hid2 : (SharedIndexDiagram.evalInt diag
+        (fun x => if h : x ∈ A then cutRowOf diag A a ⟨x, h⟩ else cutColOf diag A b ⟨x, h⟩) : ZMod 2) =
+        if a = b then 1 else 0 := by
+      rw [hid]; split_ifs <;> simp
+    simpa [h2, hid2] using h1
+  have hfull : (subZ_Z.map (Int.castRingHom ℂ)).rank = cutDim diag A :=
+    mod2_complex_rank_eq subZ_Z hmod
+  let P : Matrix (Fin (cutDim diag A))
+      ((x : {x : S // x ∈ A}) → Fin (SharedIndexDiagram.bondProfile diag x.1)) ℂ :=
+    Matrix.of fun a r => if r = cutRowOf diag A a then 1 else 0
+  let Q : Matrix ((x : {x : S // x ∉ A}) → Fin (SharedIndexDiagram.bondProfile diag x.1))
+      (Fin (cutDim diag A)) ℂ :=
+    Matrix.of fun c b => if c = cutColOf diag A b then 1 else 0
+  have hsub_fac : P * PlacedTensor.flattenCut dec.Z A * Q = subZ_Z.map (Int.castRingHom ℂ) := by
+    ext a b
+    simp only [Matrix.mul_apply, P, Q, Matrix.of_apply]
+    have hrow : ∀ c, (∑ x, (if x = cutRowOf diag A a then (1 : ℂ) else 0) *
+        PlacedTensor.flattenCut dec.Z A x c) =
+        PlacedTensor.flattenCut dec.Z A (cutRowOf diag A a) c := by
+      intro c
+      rw [Finset.sum_eq_single (cutRowOf diag A a)]
+      · simp
+      · intro x _ hx; simp [hx]
+      · intro ha; exact absurd (Finset.mem_univ _) ha
+    simp_rw [hrow]
+    rw [Finset.sum_eq_single (cutColOf diag A b)]
+    · simp [PlacedTensor.flattenCut, TwoErrorDecomp.Z, subZ_Z, Matrix.map_apply, Matrix.of_apply]
+    · intro c _ hc; simp [hc]
+    · intro hb; exact absurd (Finset.mem_univ _) hb
+  have hr1 : (subZ_Z.map (Int.castRingHom ℂ)).rank ≤ (P * PlacedTensor.flattenCut dec.Z A).rank := by
+    rw [← hsub_fac]
+    exact Matrix.rank_mul_le_left (P * PlacedTensor.flattenCut dec.Z A) Q
+  have hr2 : (P * PlacedTensor.flattenCut dec.Z A).rank ≤ (PlacedTensor.flattenCut dec.Z A).rank :=
+    Matrix.rank_mul_le_right P (PlacedTensor.flattenCut dec.Z A)
+  linarith [hfull, hr1, hr2]
+
+/-!
+## 4. Cayley's `2 × 2 × 2` Hyperdeterminant Rigidity Modulo 2
+-/
+
+private def idx3 (b0 b1 b2 : Fin 2) : (x : Fin 3) → Fin 2
+  | ⟨0, _⟩ => b0
+  | ⟨1, _⟩ => b1
+  | ⟨2, _⟩ => b2
+
+/-- Cayley's `2 × 2 × 2` hyperdeterminant on a 3-qubit placed tensor over any `CommRing R`. -/
+def cayleyHyperdet {R : Type*} [CommRing R] (T : PlacedTensor R (Fin 3) (fun _ => 2)) : R :=
+  let a000 := T (idx3 0 0 0)
+  let a001 := T (idx3 0 0 1)
+  let a010 := T (idx3 0 1 0)
+  let a011 := T (idx3 0 1 1)
+  let a100 := T (idx3 1 0 0)
+  let a101 := T (idx3 1 0 1)
+  let a110 := T (idx3 1 1 0)
+  let a111 := T (idx3 1 1 1)
+  (a000 ^ 2 * a111 ^ 2 + a001 ^ 2 * a110 ^ 2 + a010 ^ 2 * a101 ^ 2 + a011 ^ 2 * a100 ^ 2)
+  - 2 * (a000 * a001 * a110 * a111 + a000 * a010 * a101 * a111 + a000 * a011 * a100 * a111 +
+         a001 * a010 * a101 * a110 + a001 * a011 * a100 * a110 + a010 * a011 * a100 * a101)
+  + 4 * (a000 * a011 * a101 * a110 + a001 * a010 * a100 * a111)
+
+lemma map_cayleyHyperdet {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (T : PlacedTensor R (Fin 3) (fun _ => 2)) :
+    f (cayleyHyperdet T) = cayleyHyperdet (fun idx => f (T idx)) := by
+  simp [cayleyHyperdet, map_ofNat]
+
+/-- The 3-qubit GHZ tensor `e₀⊗e₀⊗e₀ + e₁⊗e₁⊗e₁`. -/
+def ghz2Tensor (R : Type*) [CommRing R] : PlacedTensor R (Fin 3) (fun _ => 2) :=
+  fun idx => if idx 0 = idx 1 ∧ idx 1 = idx 2 then 1 else 0
+
+/-- The 3-qubit W-state tensor `e₁⊗e₀⊗e₀ + e₀⊗e₁⊗e₀ + e₀⊗e₀⊗e₁`. -/
+def wStateTensor (R : Type*) [CommRing R] : PlacedTensor R (Fin 3) (fun _ => 2) :=
+  fun idx => if (idx 0).val + (idx 1).val + (idx 2).val = 1 then 1 else 0
+
+theorem cayleyHyperdet_ghz2 (R : Type*) [CommRing R] :
+    cayleyHyperdet (ghz2Tensor R) = 1 := by
+  simp [cayleyHyperdet, ghz2Tensor, idx3]
+
+theorem cayleyHyperdet_wState (R : Type*) [CommRing R] :
+    cayleyHyperdet (wStateTensor R) = 0 := by
+  simp [cayleyHyperdet, wStateTensor, idx3]
+
+theorem cayleyHyperdet_slice_rank_one_mode0 {R : Type*} [CommRing R]
+    (u : Fin 2 → R) (B : Fin 2 → Fin 2 → R) :
+    cayleyHyperdet (fun idx => u (idx 0) * B (idx 1) (idx 2)) = 0 := by
+  dsimp [cayleyHyperdet, idx3]
+  ring
+
+theorem cayleyHyperdet_slice_rank_one_mode1 {R : Type*} [CommRing R]
+    (v : Fin 2 → R) (B : Fin 2 → Fin 2 → R) :
+    cayleyHyperdet (fun idx => v (idx 1) * B (idx 0) (idx 2)) = 0 := by
+  dsimp [cayleyHyperdet, idx3]
+  ring
+
+theorem cayleyHyperdet_slice_rank_one_mode2 {R : Type*} [CommRing R]
+    (w : Fin 2 → R) (B : Fin 2 → Fin 2 → R) :
+    cayleyHyperdet (fun idx => w (idx 2) * B (idx 0) (idx 1)) = 0 := by
+  dsimp [cayleyHyperdet, idx3]
+  ring
+
+/-- **Mod-2 Cayley Hyperdeterminant Rigidity:**
+For any `b = 0`, `q ≥ 1`, `L = 0` decomposition of the 3-qubit GHZ tensor `Y = Z + 2^q G_int`,
+`cayleyHyperdet dec.Z ≡ 1 (mod 2)` as an integer, hence `cayleyHyperdet dec.Z ≠ 0` in `ℂ`.
+In particular `dec.Z` cannot collapse to the W-state or any slice-rank-1 tensor regardless of `‖G‖_F`. -/
+theorem mod2_cayleyHyperdet_ne_zero (q : ℕ)
+    (dec : TwoErrorDecomp (ghz2Tensor ℂ) 0 q) (hL : dec.L = 0) :
+    cayleyHyperdet dec.Z ≠ 0 ∧
+    dec.Z ≠ wStateTensor ℂ ∧
+    (¬ ∃ (u : Fin 2 → ℂ) (B : Fin 2 → Fin 2 → ℂ),
+      dec.Z = fun idx => u (idx 0) * B (idx 1) (idx 2)) := by
+  have hZ_eq_int : ∀ idx, dec.Z_int idx = ghz2Tensor ℤ idx - (2 : ℤ) ^ q * dec.G_int idx := by
+    intro idx
+    have hLidx := congrFun hL idx
+    simp only [TwoErrorDecomp.L, TwoErrorDecomp.Z, TwoErrorDecomp.G, Pi.zero_apply,
+      CharP.cast_eq_zero, neg_zero, zpow_zero, one_mul] at hLidx
+    have hY_cast : ghz2Tensor ℂ idx = (ghz2Tensor ℤ idx : ℂ) := by
+      simp [ghz2Tensor]
+    rw [hY_cast] at hLidx
+    have hC : (dec.Z_int idx : ℂ) = ((ghz2Tensor ℤ idx - (2 : ℤ) ^ q * dec.G_int idx : ℤ) : ℂ) := by
+      push_cast
+      linear_combination -hLidx
+    exact Int.cast_injective hC
+  have hmod : ∀ idx, (dec.Z_int idx : ZMod 2) = ghz2Tensor (ZMod 2) idx := by
+    intro idx
+    have h1 := congrArg (Int.castRingHom (ZMod 2)) (hZ_eq_int idx)
+    have h2 : (((2 : ℤ) ^ q : ℤ) : ZMod 2) = 0 := by
+      push_cast
+      have h20 : (2 : ZMod 2) = 0 := by decide
+      rw [h20, zero_pow dec.hq_pos.ne']
+    have hghz : (ghz2Tensor ℤ idx : ZMod 2) = ghz2Tensor (ZMod 2) idx := by
+      simp [ghz2Tensor]
+    simpa [h2, hghz] using h1
+  have hdet_mod : ((cayleyHyperdet dec.Z_int : ℤ) : ZMod 2) = 1 := by
+    have hmap := map_cayleyHyperdet (Int.castRingHom (ZMod 2)) dec.Z_int
+    have hfn : (fun idx => (dec.Z_int idx : ZMod 2)) = ghz2Tensor (ZMod 2) := funext hmod
+    rw [Int.coe_castRingHom] at hmap
+    rw [hmap]
+    simp only [hmod]
+    exact cayleyHyperdet_ghz2 (ZMod 2)
+  have hdet_Z : cayleyHyperdet dec.Z_int ≠ 0 := by
+    intro h0
+    rw [h0, Int.cast_zero] at hdet_mod
+    exact one_ne_zero hdet_mod.symm
+  have hZ_cast : dec.Z = fun idx => (dec.Z_int idx : ℂ) := by
+    ext idx
+    simp [TwoErrorDecomp.Z]
+  have hdet_C : cayleyHyperdet dec.Z ≠ 0 := by
+    have hcast : cayleyHyperdet (fun idx => (dec.Z_int idx : ℂ)) = ((cayleyHyperdet dec.Z_int : ℤ) : ℂ) := by
+      simpa [Int.coe_castRingHom] using (map_cayleyHyperdet (Int.castRingHom ℂ) dec.Z_int).symm
+    rw [hZ_cast, hcast]
+    exact Int.cast_ne_zero.mpr hdet_Z
+  refine ⟨hdet_C, ?_, ?_⟩
+  · intro hw
+    apply hdet_C
+    rw [hw, cayleyHyperdet_wState]
+  · rintro ⟨u, B, huB⟩
+    apply hdet_C
+    rw [huB, cayleyHyperdet_slice_rank_one_mode0]
+
+end ATG.Tier3
