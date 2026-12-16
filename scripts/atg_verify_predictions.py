@@ -31,6 +31,12 @@ def check_hyperbolic_k4_phase_shift() -> None:
         d_star = critical_d_k4(gamma_hyp)
         print(f"Hyperbolic H^2 L={L:4.1f}: D_diag/L = {d_diag/L:.4f} | gamma = {gamma_hyp:.5f} | d* = {d_star}")
 
+    s = 600.0
+    L_600 = math.acosh(((s ** 2 + 1.0) ** 2) / (4.0 * (s ** 2)))
+    d_diag_600 = 2.0 * math.log(s)
+    gamma_600 = (2.0 * L_600) / (L_600 + 0.5 * d_diag_600)
+    print(f"Finite H^2 witness s=600: L={L_600:.4f}, D_diag={d_diag_600:.4f} | gamma = {gamma_600:.5f} | d* = {critical_d_k4(gamma_600)} (< 360)")
+
     gamma_ideal = 4.0 / 3.0
     print(f"Ideal AdS_3 boundary:  D_diag/L -> 1.0000 | gamma = {gamma_ideal:.5f} | d* = {critical_d_k4(gamma_ideal)}\n")
 

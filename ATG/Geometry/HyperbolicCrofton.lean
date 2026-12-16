@@ -2,6 +2,7 @@ import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -805,5 +806,661 @@ theorem hyp_croftonWidth_triple (z₀ z₁ z₂ : UpperHalfPlane) :
   refine croftonWidth_triple z₀ z₁ z₂ fun z _ => ?_
   change MeasurableSet {w : ℝ × ℝ | hypSide w z = false}
   exact measurableSet_hypSide_false z
+
+/-!
+## 5. General Hyperbolic Distance Calibration (`croftonDist = dist` for all `z₁, z₂ ∈ ℍ`)
+-/
+
+private def hypShift (t : ℝ) (z : UpperHalfPlane) : UpperHalfPlane :=
+  ⟨(z : ℂ) + t, by simpa using z.im_pos⟩
+
+private lemma hypShift_re (t : ℝ) (z : UpperHalfPlane) :
+    (hypShift t z).re = z.re + t := rfl
+
+private lemma hypShift_im (t : ℝ) (z : UpperHalfPlane) :
+    (hypShift t z).im = z.im := by
+  change ((z : ℂ) + (t : ℂ)).im = z.im
+  simp [UpperHalfPlane.coe_im]
+
+private lemma mem_sepWalls_pair_iff (x y : UpperHalfPlane) (w : ℝ × ℝ) :
+    w ∈ separatingWalls (letI := Classical.propDecidable; ({x, y} : Finset UpperHalfPlane)) ↔
+      hypSide w x ≠ hypSide w y := by
+  simp only [separatingWalls, hyp_side_eq, Finset.mem_insert, Finset.mem_singleton]
+  change ((∃ x₁, (x₁ = x ∨ x₁ = y) ∧ hypSide w x₁ = false) ∧
+    ∃ y₁, (y₁ = x ∨ y₁ = y) ∧ hypSide w y₁ = true) ↔ hypSide w x ≠ hypSide w y
+  simp only [exists_eq_or_imp, exists_eq_left]
+  cases hypSide w x <;> cases hypSide w y <;> decide
+
+private def hypInv (z : UpperHalfPlane) : UpperHalfPlane :=
+  ⟨-(z : ℂ)⁻¹, by
+    have hz_ne : (z : ℂ) ≠ 0 := fun h => z.im_pos.ne' (by simp [← UpperHalfPlane.coe_im, h])
+    have hns : 0 < Complex.normSq (z : ℂ) := Complex.normSq_pos.mpr hz_ne
+    change 0 < (-(z : ℂ)⁻¹).im
+    rw [Complex.neg_im, Complex.inv_im, UpperHalfPlane.coe_im, neg_div, neg_neg]
+    exact div_pos z.im_pos hns⟩
+
+private lemma hypInv_re (z : UpperHalfPlane) :
+    (hypInv z).re = -z.re / (z.re ^ 2 + z.im ^ 2) := by
+  have hns : Complex.normSq (z : ℂ) = z.re ^ 2 + z.im ^ 2 := by
+    rw [Complex.normSq_apply]
+    change z.re * z.re + z.im * z.im = z.re ^ 2 + z.im ^ 2
+    ring
+  change (-(z : ℂ)⁻¹).re = _
+  rw [Complex.neg_re, Complex.inv_re, hns, neg_div]
+  rfl
+
+private lemma hypInv_im (z : UpperHalfPlane) :
+    (hypInv z).im = z.im / (z.re ^ 2 + z.im ^ 2) := by
+  have hns : Complex.normSq (z : ℂ) = z.re ^ 2 + z.im ^ 2 := by
+    rw [Complex.normSq_apply]
+    change z.re * z.re + z.im * z.im = z.re ^ 2 + z.im ^ 2
+    ring
+  change (-(z : ℂ)⁻¹).im = _
+  rw [Complex.neg_im, Complex.inv_im, hns, neg_div, neg_neg]
+  rfl
+
+private lemma dist_hypShift (t : ℝ) (z₁ z₂ : UpperHalfPlane) :
+    dist (hypShift t z₁) (hypShift t z₂) = dist z₁ z₂ := by
+  apply Real.cosh_injOn dist_nonneg dist_nonneg
+  rw [UpperHalfPlane.cosh_dist, UpperHalfPlane.cosh_dist]
+  have hcd : dist ((hypShift t z₁ : ℂ)) ((hypShift t z₂ : ℂ)) = dist (z₁ : ℂ) (z₂ : ℂ) := by
+    simp only [Complex.dist_eq, hypShift]
+    congr 1
+    ring
+  simp [hcd, hypShift_im]
+
+private lemma dist_hypInv (z₁ z₂ : UpperHalfPlane) :
+    dist (hypInv z₁) (hypInv z₂) = dist z₁ z₂ := by
+  apply Real.cosh_injOn dist_nonneg dist_nonneg
+  rw [UpperHalfPlane.cosh_dist, UpperHalfPlane.cosh_dist]
+  have hz₁ : (z₁ : ℂ) ≠ 0 := fun h => z₁.im_pos.ne' (by simp [← UpperHalfPlane.coe_im, h])
+  have hz₂ : (z₂ : ℂ) ≠ 0 := fun h => z₂.im_pos.ne' (by simp [← UpperHalfPlane.coe_im, h])
+  have hsq₁ : Complex.normSq (z₁ : ℂ) = ‖(z₁ : ℂ)‖ ^ 2 := Complex.normSq_eq_norm_sq _
+  have hsq₂ : Complex.normSq (z₂ : ℂ) = ‖(z₂ : ℂ)‖ ^ 2 := Complex.normSq_eq_norm_sq _
+  have hns₁ : Complex.normSq (z₁ : ℂ) = z₁.re ^ 2 + z₁.im ^ 2 := by
+    rw [Complex.normSq_apply]; change z₁.re * z₁.re + z₁.im * z₁.im = _; ring
+  have hns₂ : Complex.normSq (z₂ : ℂ) = z₂.re ^ 2 + z₂.im ^ 2 := by
+    rw [Complex.normSq_apply]; change z₂.re * z₂.re + z₂.im * z₂.im = _; ring
+  have hdiff : (-(z₁ : ℂ)⁻¹) - (-(z₂ : ℂ)⁻¹) = ((z₁ : ℂ) - (z₂ : ℂ)) * ((z₁ : ℂ)⁻¹ * (z₂ : ℂ)⁻¹) := by
+    field_simp [hz₁, hz₂]
+    ring
+  have hdist_sq : dist (hypInv z₁ : ℂ) (hypInv z₂ : ℂ) ^ 2 =
+      dist (z₁ : ℂ) (z₂ : ℂ) ^ 2 / ((z₁.re ^ 2 + z₁.im ^ 2) * (z₂.re ^ 2 + z₂.im ^ 2)) := by
+    rw [Complex.dist_eq, Complex.dist_eq]
+    change ‖(-(z₁ : ℂ)⁻¹) - (-(z₂ : ℂ)⁻¹)‖ ^ 2 = _
+    rw [hdiff, norm_mul, norm_mul, norm_inv, norm_inv, mul_pow, mul_pow, inv_pow, inv_pow,
+      ← hsq₁, ← hsq₂, hns₁, hns₂, ← mul_inv]
+    ring
+  have hN₁ : 0 < z₁.re ^ 2 + z₁.im ^ 2 := add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos z₁.im_pos)
+  have hN₂ : 0 < z₂.re ^ 2 + z₂.im ^ 2 := add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos z₂.im_pos)
+  rw [hdist_sq, hypInv_im, hypInv_im]
+  field_simp [hN₁.ne', hN₂.ne', z₁.im_pos.ne', z₂.im_pos.ne']
+
+private lemma hyp_croftonDist_shift (t : ℝ) (z₁ z₂ : UpperHalfPlane) :
+    croftonDist (hypShift t z₁) (hypShift t z₂) = croftonDist z₁ z₂ := by
+  let S₁ : Set (ℝ × ℝ) := separatingWalls (letI := Classical.propDecidable; ({z₁, z₂} : Finset UpperHalfPlane))
+  let S₂ : Set (ℝ × ℝ) := separatingWalls (letI := Classical.propDecidable; ({hypShift t z₁, hypShift t z₂} : Finset UpperHalfPlane))
+  have hmS₁ : MeasurableSet S₁ := measurableSet_hyp_separatingWalls _
+  have hmS₂ : MeasurableSet S₂ := measurableSet_hyp_separatingWalls _
+  have hside : ∀ (a b : ℝ) (z : UpperHalfPlane),
+      hypSide (a + t, b + t) (hypShift t z) = hypSide (a, b) z := by
+    intro a b z
+    apply Bool.eq_iff_iff.mpr
+    simp only [hypSide_eq_true, inSemicircle, hypShift_re, hypShift_im, add_lt_add_iff_right]
+    constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨h1, by linarith⟩
+  have hmem : ∀ a b : ℝ, (a + t, b + t) ∈ S₂ ↔ (a, b) ∈ S₁ := by
+    intro a b
+    dsimp only [S₁, S₂]
+    rw [mem_sepWalls_pair_iff, mem_sepWalls_pair_iff, hside a b z₁, hside a b z₂]
+  have hdens : ∀ a b : ℝ, hypDensity (a + t, b + t) = hypDensity (a, b) := by
+    intro a b
+    unfold hypDensity
+    by_cases hab : a < b
+    · have hab' : a + t < b + t := by linarith
+      simp [hab, hab', show (b + t) - (a + t) = b - a by ring]
+    · have hab' : ¬ (a + t < b + t) := by linarith
+      simp [hab, hab']
+  have hind : ∀ a b : ℝ, S₂.indicator hypDensity (a + t, b + t) = S₁.indicator hypDensity (a, b) := by
+    intro a b
+    by_cases h : (a, b) ∈ S₁
+    · have h2 : (a + t, b + t) ∈ S₂ := (hmem a b).mpr h
+      rw [Set.indicator_of_mem h2, Set.indicator_of_mem h, hdens]
+    · have h2 : (a + t, b + t) ∉ S₂ := fun hc => h ((hmem a b).mp hc)
+      rw [Set.indicator_of_notMem h2, Set.indicator_of_notMem h]
+  have hmu : hypMu S₂ = hypMu S₁ := by
+    dsimp only [hypMu]
+    rw [withDensity_apply hypDensity hmS₂, ← lintegral_indicator hmS₂,
+      lintegral_prod _ (measurable_hypDensity.indicator hmS₂).aemeasurable]
+    rw [← lintegral_add_right_eq_self _ t]
+    conv_lhs =>
+      arg 2; ext a
+      rw [← lintegral_add_right_eq_self (fun b => S₂.indicator hypDensity (a + t, b)) t]
+    simp_rw [hind]
+    rw [← lintegral_prod _ (measurable_hypDensity.indicator hmS₁).aemeasurable,
+      lintegral_indicator hmS₁, ← withDensity_apply hypDensity hmS₁]
+  unfold croftonDist croftonWidth
+  change (1 / 2 : ℝ) * (hypMu S₂).toReal = (1 / 2 : ℝ) * (hypMu S₁).toReal
+  rw [hmu]
+
+private lemma lintegral_neg_inv_mul (g : ℝ → ℝ≥0∞) :
+    ∫⁻ x : ℝ, g x = ∫⁻ x : ℝ, ENNReal.ofReal ((x ^ 2)⁻¹) * g (-x⁻¹) := by
+  let s : Set ℝ := ({0} : Set ℝ)ᶜ
+  have hs : MeasurableSet s := (measurableSet_singleton 0).compl
+  let f : ℝ → ℝ := fun x => -x⁻¹
+  let f' : ℝ → ℝ := fun x => (x ^ 2)⁻¹
+  have hf' : ∀ x ∈ s, HasDerivWithinAt f (f' x) s x := by
+    intro x hx
+    have hx0 : x ≠ 0 := hx
+    have hd : HasDerivAt f (f' x) x := by
+      have hinv := (hasDerivAt_inv hx0).neg
+      convert hinv using 1
+      dsimp [f']
+      ring
+    exact hd.hasDerivWithinAt
+  have hf_inj : Set.InjOn f s := by
+    intro x _ y _ hxy
+    have hinv : x⁻¹ = y⁻¹ := neg_inj.mp hxy
+    exact inv_inj.mp hinv
+  have hf_img : f '' s = s := by
+    ext y
+    simp only [Set.mem_image, s, Set.mem_compl_iff, Set.mem_singleton_iff]
+    constructor
+    · rintro ⟨x, hx0, rfl⟩ hy0
+      apply hx0
+      have h1 : x⁻¹ = 0 := neg_eq_zero.mp hy0
+      exact inv_eq_zero.mp h1
+    · intro hy0
+      refine ⟨-y⁻¹, fun h => hy0 (inv_eq_zero.mp (neg_eq_zero.mp h)), ?_⟩
+      dsimp [f]
+      simp
+  have hsc : volume sᶜ = 0 := by
+    simp [s]
+  have hL : ∫⁻ x : ℝ, g x = ∫⁻ x in s, g x := by
+    rw [← lintegral_add_compl g hs]
+    have hz : ∫⁻ x in sᶜ, g x = 0 := setLIntegral_measure_zero sᶜ g hsc
+    rw [hz, add_zero]
+  have hR : ∫⁻ x : ℝ, ENNReal.ofReal (f' x) * g (f x) = ∫⁻ x in s, ENNReal.ofReal (f' x) * g (f x) := by
+    rw [← lintegral_add_compl (fun x => ENNReal.ofReal (f' x) * g (f x)) hs]
+    have hz : ∫⁻ x in sᶜ, ENNReal.ofReal (f' x) * g (f x) = 0 :=
+      setLIntegral_measure_zero sᶜ _ hsc
+    rw [hz, add_zero]
+  have hmap : ∫⁻ x in s, g x = ∫⁻ x in s, ENNReal.ofReal (f' x) * g (f x) := by
+    conv_lhs => rw [← hf_img]
+    rw [lintegral_image_eq_lintegral_abs_deriv_mul hs hf' hf_inj g]
+    refine setLIntegral_congr_fun hs (fun x _ => ?_)
+    have hnn : 0 ≤ f' x := by dsimp [f']; positivity
+    rw [abs_of_nonneg hnn]
+  rw [hL, hR, hmap]
+
+private lemma hypMu_zero_axes :
+    hypMu {w : ℝ × ℝ | w.1 = 0 ∨ w.2 = 0} = 0 := by
+  let Z : Set (ℝ × ℝ) := {w : ℝ × ℝ | w.1 = 0 ∨ w.2 = 0}
+  have hmZ : MeasurableSet Z := (measurable_fst (measurableSet_singleton 0)).union
+    (measurable_snd (measurableSet_singleton 0))
+  have hvolZ : (volume.prod volume) Z = 0 := by
+    have hZeq : Z = (({0} : Set ℝ) ×ˢ Set.univ) ∪ (Set.univ ×ˢ ({0} : Set ℝ)) := by
+      ext ⟨a, b⟩; simp [Z]
+    rw [hZeq]
+    refine measure_union_null ?_ ?_
+    · rw [Measure.prod_prod]; simp
+    · rw [Measure.prod_prod]; simp
+  rw [hypMu, withDensity_apply hypDensity hmZ]
+  exact setLIntegral_measure_zero Z hypDensity hvolZ
+
+private lemma hypMu_boundary_eq_zero (z : UpperHalfPlane) :
+    hypMu {w : ℝ × ℝ | (z.re - w.1) * (z.re - w.2) + z.im ^ 2 = 0} = 0 := by
+  let B : Set (ℝ × ℝ) := {w : ℝ × ℝ | (z.re - w.1) * (z.re - w.2) + z.im ^ 2 = 0}
+  have hcont : Continuous fun w : ℝ × ℝ => (z.re - w.1) * (z.re - w.2) + z.im ^ 2 :=
+    ((continuous_const.sub continuous_fst).mul (continuous_const.sub continuous_snd)).add continuous_const
+  have hmB : MeasurableSet B := measurableSet_eq_fun hcont.measurable measurable_const
+  have hvolB : (volume.prod volume) B = 0 := by
+    rw [← lintegral_indicator_one hmB, lintegral_prod _ (measurable_one.indicator hmB).aemeasurable]
+    have hae_zero : (fun a => ∫⁻ b, B.indicator (1 : ℝ × ℝ → ℝ≥0∞) (a, b)) =ᵐ[volume] 0 := by
+      have hae : ∀ᵐ a ∂(volume : Measure ℝ), a ≠ z.re := by
+        rw [ae_iff]
+        simp
+      filter_upwards [hae] with a ha
+      have hslice : (fun b => B.indicator (1 : ℝ × ℝ → ℝ≥0∞) (a, b)) =
+          ({z.re + z.im ^ 2 / (z.re - a)} : Set ℝ).indicator (1 : ℝ → ℝ≥0∞) := by
+        ext b
+        have ha' : z.re - a ≠ 0 := sub_ne_zero.mpr ha.symm
+        by_cases hb : (a, b) ∈ B
+        · have hbeq : b = z.re + z.im ^ 2 / (z.re - a) := by
+            have hb0 : (z.re - a) * (z.re - b) + z.im ^ 2 = 0 := hb
+            field_simp [ha']
+            linarith
+          subst hbeq
+          rw [Set.indicator_of_mem hb, Set.indicator_of_mem (Set.mem_singleton _)]
+          rfl
+        · have hbne : b ≠ z.re + z.im ^ 2 / (z.re - a) := by
+            intro heq
+            apply hb
+            dsimp [B]
+            rw [heq]
+            field_simp [ha']
+            ring
+          rw [Set.indicator_of_notMem hb, Set.indicator_of_notMem hbne]
+      rw [hslice, lintegral_indicator_one (measurableSet_singleton _), Real.volume_singleton]
+      rfl
+    rw [lintegral_congr_ae hae_zero]
+    simp
+  rw [hypMu, withDensity_apply hypDensity hmB]
+  exact setLIntegral_measure_zero B hypDensity hvolB
+
+private lemma hyp_croftonDist_inv (z₁ z₂ : UpperHalfPlane) :
+    croftonDist (hypInv z₁) (hypInv z₂) = croftonDist z₁ z₂ := by
+  let S₁ : Set (ℝ × ℝ) := separatingWalls (letI := Classical.propDecidable; ({z₁, z₂} : Finset UpperHalfPlane))
+  let S₂ : Set (ℝ × ℝ) := separatingWalls (letI := Classical.propDecidable; ({hypInv z₁, hypInv z₂} : Finset UpperHalfPlane))
+  let Z0 : Set (ℝ × ℝ) := {w : ℝ × ℝ | w.1 = 0 ∨ w.2 = 0}
+  let Bz : UpperHalfPlane → Set (ℝ × ℝ) := fun z =>
+    {w : ℝ × ℝ | (z.re - w.1) * (z.re - w.2) + z.im ^ 2 = 0}
+  let N₁ := Z0 ∪ Bz z₁ ∪ Bz z₂
+  let N₂ := Z0 ∪ Bz (hypInv z₁) ∪ Bz (hypInv z₂)
+  have hmZ0 : MeasurableSet Z0 := (measurable_fst (measurableSet_singleton 0)).union
+    (measurable_snd (measurableSet_singleton 0))
+  have hmBz : ∀ z, MeasurableSet (Bz z) := fun z =>
+    measurableSet_eq_fun (((continuous_const.sub continuous_fst).mul
+      (continuous_const.sub continuous_snd)).add continuous_const).measurable measurable_const
+  have hmN₁ : MeasurableSet N₁ := (hmZ0.union (hmBz z₁)).union (hmBz z₂)
+  have hmN₂ : MeasurableSet N₂ := (hmZ0.union (hmBz (hypInv z₁))).union (hmBz (hypInv z₂))
+  have hmuN₁ : hypMu N₁ = 0 :=
+    le_antisymm (((measure_union_le _ _).trans (add_le_add
+      ((measure_union_le _ _).trans (add_le_add hypMu_zero_axes.le (hypMu_boundary_eq_zero z₁).le))
+      (hypMu_boundary_eq_zero z₂).le)).trans_eq (by simp)) bot_le
+  have hmuN₂ : hypMu N₂ = 0 :=
+    le_antisymm (((measure_union_le _ _).trans (add_le_add
+      ((measure_union_le _ _).trans (add_le_add hypMu_zero_axes.le (hypMu_boundary_eq_zero (hypInv z₁)).le))
+      (hypMu_boundary_eq_zero (hypInv z₂)).le)).trans_eq (by simp)) bot_le
+  have hmS₁ : MeasurableSet S₁ := measurableSet_hyp_separatingWalls _
+  have hmS₂ : MeasurableSet S₂ := measurableSet_hyp_separatingWalls _
+  let E₁ := S₁ \ N₁
+  let E₂ := S₂ \ N₂
+  have hmE₁ : MeasurableSet E₁ := hmS₁.diff hmN₁
+  have hmE₂ : MeasurableSet E₂ := hmS₂.diff hmN₂
+  have hmuE₁ : hypMu E₁ = hypMu S₁ := measure_sdiff_null hmuN₁
+  have hmuE₂ : hypMu E₂ = hypMu S₂ := measure_sdiff_null hmuN₂
+  have hquad : ∀ (a b : ℝ) (z : UpperHalfPlane), a ≠ 0 → b ≠ 0 →
+      ((hypInv z).re - (-a⁻¹)) * ((hypInv z).re - (-b⁻¹)) + (hypInv z).im ^ 2 =
+        ((z.re - a) * (z.re - b) + z.im ^ 2) / ((z.re ^ 2 + z.im ^ 2) * a * b) := by
+    intro a b z ha hb
+    have hN : 0 < z.re ^ 2 + z.im ^ 2 := add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos z.im_pos)
+    rw [hypInv_re, hypInv_im]
+    field_simp [ha, hb, hN.ne']
+    ring
+  have hin_same : ∀ (a b : ℝ) (z : UpperHalfPlane), a ≠ 0 → b ≠ 0 → 0 < a * b →
+      (inSemicircle (-a⁻¹, -b⁻¹) (hypInv z) ↔ inSemicircle (a, b) z) := by
+    intro a b z ha hb hab_pos
+    have hN : 0 < z.re ^ 2 + z.im ^ 2 := add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos z.im_pos)
+    have hord : -a⁻¹ < -b⁻¹ ↔ a < b := by
+      have heq : (-b⁻¹) - (-a⁻¹) = (b - a) / (a * b) := by field_simp [ha, hb]; ring
+      constructor <;> intro h
+      · have hpos : 0 < (b - a) / (a * b) := by linarith [heq]
+        have : 0 < b - a := by
+          by_contra hle
+          exact absurd (div_nonpos_of_nonpos_of_nonneg (not_lt.mp hle) hab_pos.le) (not_le.mpr hpos)
+        linarith
+      · have hpos : 0 < (b - a) / (a * b) := div_pos (by linarith) hab_pos
+        linarith [heq]
+    have hq := hquad a b z ha hb
+    have hden : 0 < (z.re ^ 2 + z.im ^ 2) * a * b := by
+      rw [mul_assoc]; exact mul_pos hN hab_pos
+    simp only [inSemicircle, hord, hq]
+    constructor
+    · rintro ⟨h1, hlt⟩
+      refine ⟨h1, ?_⟩
+      by_contra hge
+      have hnonneg : 0 ≤ ((z.re - a) * (z.re - b) + z.im ^ 2) / ((z.re ^ 2 + z.im ^ 2) * a * b) :=
+        div_nonneg (not_lt.mp hge) hden.le
+      linarith
+    · rintro ⟨h1, hlt⟩
+      exact ⟨h1, div_neg_of_neg_of_pos hlt hden⟩
+  have hin_opp : ∀ (a b : ℝ) (z : UpperHalfPlane), a < 0 → 0 < b →
+      ((z.re - a) * (z.re - b) + z.im ^ 2 ≠ 0) →
+      (inSemicircle (-b⁻¹, -a⁻¹) (hypInv z) ↔ ¬ inSemicircle (a, b) z) := by
+    intro a b z ha hb hnz
+    have hN : 0 < z.re ^ 2 + z.im ^ 2 := add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos z.im_pos)
+    have hlt1 : a < b := ha.trans hb
+    have hlt2 : -b⁻¹ < -a⁻¹ := by
+      have h1 : -b⁻¹ < 0 := neg_lt_zero.mpr (inv_pos.mpr hb)
+      have h2 : 0 < -a⁻¹ := neg_pos.mpr (inv_neg_iff.mpr ha)
+      linarith
+    have hq := hquad b a z hb.ne' ha.ne
+    have hq' : ((hypInv z).re - (-b⁻¹)) * ((hypInv z).re - (-a⁻¹)) + (hypInv z).im ^ 2 =
+        ((z.re - a) * (z.re - b) + z.im ^ 2) / ((z.re ^ 2 + z.im ^ 2) * b * a) := by
+      rw [hq]; ring
+    have hden : (z.re ^ 2 + z.im ^ 2) * b * a < 0 := mul_neg_of_pos_of_neg (mul_pos hN hb) ha
+    simp only [inSemicircle, hlt1, hlt2, true_and, hq']
+    constructor
+    · intro hlt hneg
+      have hpos : 0 < ((z.re - a) * (z.re - b) + z.im ^ 2) / ((z.re ^ 2 + z.im ^ 2) * b * a) :=
+        div_pos_of_neg_of_neg hneg hden
+      linarith
+    · intro hnlt
+      have hpos : 0 < (z.re - a) * (z.re - b) + z.im ^ 2 :=
+        lt_of_le_of_ne (not_lt.mp hnlt) hnz.symm
+      exact div_neg_of_pos_of_neg hpos hden
+  let Ppos : Set (ℝ × ℝ) := {w : ℝ × ℝ | 0 < w.1 * w.2}
+  let Pneg : Set (ℝ × ℝ) := {w : ℝ × ℝ | w.1 * w.2 < 0}
+  have hmPpos : MeasurableSet Ppos := measurableSet_lt measurable_const (measurable_fst.mul measurable_snd)
+  have hmPneg : MeasurableSet Pneg := measurableSet_lt (measurable_fst.mul measurable_snd) measurable_const
+  let E₁p := E₁ ∩ Ppos
+  let E₁n := E₁ ∩ Pneg
+  let E₂p := E₂ ∩ Ppos
+  let E₂n := E₂ ∩ Pneg
+  have hdisj₁ : Disjoint E₁p E₁n := by
+    rw [Set.disjoint_left]; intro w h1 h2
+    have hp : 0 < w.1 * w.2 := h1.2
+    have hn : w.1 * w.2 < 0 := h2.2
+    linarith
+  have hdisj₂ : Disjoint E₂p E₂n := by
+    rw [Set.disjoint_left]; intro w h1 h2
+    have hp : 0 < w.1 * w.2 := h1.2
+    have hn : w.1 * w.2 < 0 := h2.2
+    linarith
+  have hunion₁ : E₁ = E₁p ∪ E₁n := by
+    ext ⟨a, b⟩
+    simp only [E₁p, E₁n, Set.mem_union, Set.mem_inter_iff, Ppos, Pneg, Set.mem_ofPred_eq]
+    constructor
+    · intro h
+      have ha0 : a ≠ 0 := fun ha => h.2 (Or.inl (Or.inl (Or.inl ha)))
+      have hb0 : b ≠ 0 := fun hb => h.2 (Or.inl (Or.inl (Or.inr hb)))
+      rcases lt_or_gt_of_ne (mul_ne_zero ha0 hb0) with hn | hp
+      · exact Or.inr ⟨h, hn⟩
+      · exact Or.inl ⟨h, hp⟩
+    · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
+  have hunion₂ : E₂ = E₂p ∪ E₂n := by
+    ext ⟨a, b⟩
+    simp only [E₂p, E₂n, Set.mem_union, Set.mem_inter_iff, Ppos, Pneg, Set.mem_ofPred_eq]
+    constructor
+    · intro h
+      have ha0 : a ≠ 0 := fun ha => h.2 (Or.inl (Or.inl (Or.inl ha)))
+      have hb0 : b ≠ 0 := fun hb => h.2 (Or.inl (Or.inl (Or.inr hb)))
+      rcases lt_or_gt_of_ne (mul_ne_zero ha0 hb0) with hn | hp
+      · exact Or.inr ⟨h, hn⟩
+      · exact Or.inl ⟨h, hp⟩
+    · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
+  have hBz_inv : ∀ (a b : ℝ) (z : UpperHalfPlane), a ≠ 0 → b ≠ 0 →
+      (((hypInv z).re - (-a⁻¹)) * ((hypInv z).re - (-b⁻¹)) + (hypInv z).im ^ 2 = 0 ↔
+        (z.re - a) * (z.re - b) + z.im ^ 2 = 0) := by
+    intro a b z ha hb
+    have hN : 0 < z.re ^ 2 + z.im ^ 2 := add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos z.im_pos)
+    have hden : (z.re ^ 2 + z.im ^ 2) * a * b ≠ 0 := mul_ne_zero (mul_ne_zero hN.ne' ha) hb
+    rw [hquad a b z ha hb, div_eq_zero_iff]
+    simp [hden]
+  have hiff_p : ∀ a b : ℝ, (-a⁻¹, -b⁻¹) ∈ E₂p ↔ (a, b) ∈ E₁p := by
+    intro a b
+    by_cases ha : a = 0
+    · subst ha; simp [E₂p, E₂, N₂, Z0, E₁p, E₁, N₁, Ppos]
+    · by_cases hb : b = 0
+      · subst hb; simp [E₂p, E₂, N₂, Z0, E₁p, E₁, N₁, Ppos]
+      · have han : -a⁻¹ ≠ 0 := neg_ne_zero.mpr (inv_ne_zero ha)
+        have hbn : -b⁻¹ ≠ 0 := neg_ne_zero.mpr (inv_ne_zero hb)
+        have hmul_pos : 0 < (-a⁻¹) * (-b⁻¹) ↔ 0 < a * b := by
+          have : (-a⁻¹) * (-b⁻¹) = (a * b)⁻¹ := by ring
+          rw [this, inv_pos]
+        by_cases hmul : 0 < a * b
+        · have hmul' : 0 < (-a⁻¹) * (-b⁻¹) := hmul_pos.mpr hmul
+          have hNiff : (-a⁻¹, -b⁻¹) ∈ N₂ ↔ (a, b) ∈ N₁ := by
+            simp only [N₁, N₂, Z0, Bz, Set.mem_union, Set.mem_ofPred_eq, ha, hb, han, hbn, or_self,
+              false_or]
+            rw [hBz_inv a b z₁ ha hb, hBz_inv a b z₂ ha hb]
+          have hside₁ : hypSide (-a⁻¹, -b⁻¹) (hypInv z₁) = hypSide (a, b) z₁ :=
+            Bool.eq_iff_iff.mpr (by simpa only [hypSide_eq_true] using hin_same a b z₁ ha hb hmul)
+          have hside₂ : hypSide (-a⁻¹, -b⁻¹) (hypInv z₂) = hypSide (a, b) z₂ :=
+            Bool.eq_iff_iff.mpr (by simpa only [hypSide_eq_true] using hin_same a b z₂ ha hb hmul)
+          have hSiff : (-a⁻¹, -b⁻¹) ∈ S₂ ↔ (a, b) ∈ S₁ := by
+            dsimp only [S₁, S₂]
+            rw [mem_sepWalls_pair_iff, mem_sepWalls_pair_iff, hside₁, hside₂]
+          simp only [E₂p, E₁p, E₂, E₁, Set.mem_inter_iff, Set.mem_sdiff, hSiff, hNiff, Ppos,
+            Set.mem_ofPred_eq, hmul, hmul']
+        · have hmul' : ¬ 0 < (-a⁻¹) * (-b⁻¹) := fun h => hmul (hmul_pos.mp h)
+          exact ⟨fun h => absurd h.2 hmul', fun h => absurd h.2 hmul⟩
+  have hiff_n : ∀ a b : ℝ, (-b⁻¹, -a⁻¹) ∈ E₂n ↔ (a, b) ∈ E₁n := by
+    intro a b
+    by_cases ha : a = 0
+    · subst ha; simp [E₂n, E₂, N₂, Z0, E₁n, E₁, N₁, Pneg]
+    · by_cases hb : b = 0
+      · subst hb; simp [E₂n, E₂, N₂, Z0, E₁n, E₁, N₁, Pneg]
+      · have han : -a⁻¹ ≠ 0 := neg_ne_zero.mpr (inv_ne_zero ha)
+        have hbn : -b⁻¹ ≠ 0 := neg_ne_zero.mpr (inv_ne_zero hb)
+        have hmul_neg : (-b⁻¹) * (-a⁻¹) < 0 ↔ a * b < 0 := by
+          have : (-b⁻¹) * (-a⁻¹) = (a * b)⁻¹ := by ring
+          rw [this, inv_lt_zero]
+        by_cases hmul : a * b < 0
+        · have hmul' : (-b⁻¹) * (-a⁻¹) < 0 := hmul_neg.mpr hmul
+          have hNiff : (-b⁻¹, -a⁻¹) ∈ N₂ ↔ (a, b) ∈ N₁ := by
+            simp only [N₁, N₂, Z0, Bz, Set.mem_union, Set.mem_ofPred_eq, ha, hb, han, hbn, or_self,
+              false_or]
+            have hb1 : (((hypInv z₁).re - (-b⁻¹)) * ((hypInv z₁).re - (-a⁻¹)) + (hypInv z₁).im ^ 2 = 0) ↔
+                (z₁.re - a) * (z₁.re - b) + z₁.im ^ 2 = 0 := by
+              rw [hBz_inv b a z₁ hb ha]; ring_nf
+            have hb2 : (((hypInv z₂).re - (-b⁻¹)) * ((hypInv z₂).re - (-a⁻¹)) + (hypInv z₂).im ^ 2 = 0) ↔
+                (z₂.re - a) * (z₂.re - b) + z₂.im ^ 2 = 0 := by
+              rw [hBz_inv b a z₂ hb ha]; ring_nf
+            rw [hb1, hb2]
+          by_cases hN1 : (a, b) ∈ N₁
+          · have hN2 : (-b⁻¹, -a⁻¹) ∈ N₂ := hNiff.mpr hN1
+            exact ⟨fun h => absurd hN2 h.1.2, fun h => absurd hN1 h.1.2⟩
+          · have hN2 : (-b⁻¹, -a⁻¹) ∉ N₂ := fun h => hN1 (hNiff.mp h)
+            have hnz1 : (z₁.re - a) * (z₁.re - b) + z₁.im ^ 2 ≠ 0 := fun h =>
+              hN1 (Or.inl (Or.inr h))
+            have hnz2 : (z₂.re - a) * (z₂.re - b) + z₂.im ^ 2 ≠ 0 := fun h =>
+              hN1 (Or.inr h)
+            have hord : (a < 0 ∧ 0 < b) ∨ (b < 0 ∧ 0 < a) := by
+              rcases lt_or_gt_of_ne ha with ha' | ha' <;> rcases lt_or_gt_of_ne hb with hb' | hb'
+              · exact absurd (mul_pos_of_neg_of_neg ha' hb') (not_lt.mpr hmul.le)
+              · exact Or.inl ⟨ha', hb'⟩
+              · exact Or.inr ⟨hb', ha'⟩
+              · exact absurd (mul_pos ha' hb') (not_lt.mpr hmul.le)
+            rcases hord with ⟨ha_neg, hb_pos⟩ | ⟨hb_neg, ha_pos⟩
+            · have hin1 := hin_opp a b z₁ ha_neg hb_pos hnz1
+              have hin2 := hin_opp a b z₂ ha_neg hb_pos hnz2
+              have hside1 : hypSide (-b⁻¹, -a⁻¹) (hypInv z₁) = !(hypSide (a, b) z₁) := by
+                cases h1 : hypSide (a, b) z₁ <;> simp_all [hypSide_eq_true, hypSide_eq_false]
+              have hside2 : hypSide (-b⁻¹, -a⁻¹) (hypInv z₂) = !(hypSide (a, b) z₂) := by
+                cases h2 : hypSide (a, b) z₂ <;> simp_all [hypSide_eq_true, hypSide_eq_false]
+              have hSiff : (-b⁻¹, -a⁻¹) ∈ S₂ ↔ (a, b) ∈ S₁ := by
+                dsimp only [S₁, S₂]
+                rw [mem_sepWalls_pair_iff, mem_sepWalls_pair_iff, hside1, hside2]
+                cases hypSide (a, b) z₁ <;> cases hypSide (a, b) z₂ <;> simp
+              exact ⟨fun h => ⟨⟨hSiff.mp h.1.1, hN1⟩, hmul⟩,
+                fun h => ⟨⟨hSiff.mpr h.1.1, hN2⟩, hmul'⟩⟩
+            · have hs1 : hypSide (a, b) z₁ = false := by
+                rw [hypSide_eq_false]; intro h; linarith [h.1, ha_pos, hb_neg]
+              have hs2 : hypSide (a, b) z₂ = false := by
+                rw [hypSide_eq_false]; intro h; linarith [h.1, ha_pos, hb_neg]
+              have hs1' : hypSide (-b⁻¹, -a⁻¹) (hypInv z₁) = false := by
+                rw [hypSide_eq_false]; intro h
+                have h1 : 0 < -b⁻¹ := neg_pos.mpr (inv_neg_iff.mpr hb_neg)
+                have h2 : -a⁻¹ < 0 := neg_lt_zero.mpr (inv_pos.mpr ha_pos)
+                linarith [h.1]
+              have hs2' : hypSide (-b⁻¹, -a⁻¹) (hypInv z₂) = false := by
+                rw [hypSide_eq_false]; intro h
+                have h1 : 0 < -b⁻¹ := neg_pos.mpr (inv_neg_iff.mpr hb_neg)
+                have h2 : -a⁻¹ < 0 := neg_lt_zero.mpr (inv_pos.mpr ha_pos)
+                linarith [h.1]
+              have hS₁n : (a, b) ∉ S₁ := by dsimp [S₁]; rw [mem_sepWalls_pair_iff, hs1, hs2]; simp
+              have hS₂n : (-b⁻¹, -a⁻¹) ∉ S₂ := by dsimp [S₂]; rw [mem_sepWalls_pair_iff, hs1', hs2']; simp
+              exact ⟨fun h => absurd h.1.1 hS₂n, fun h => absurd h.1.1 hS₁n⟩
+        · have hmul' : ¬ (-b⁻¹) * (-a⁻¹) < 0 := fun h => hmul (hmul_neg.mp h)
+          exact ⟨fun h => absurd h.2 hmul', fun h => absurd h.2 hmul⟩
+  have hdens_inv : ∀ a b : ℝ, a ≠ 0 → b ≠ 0 → 0 < a * b →
+      ENNReal.ofReal ((a ^ 2)⁻¹ * (b ^ 2)⁻¹) * hypDensity (-a⁻¹, -b⁻¹) = hypDensity (a, b) := by
+    intro a b ha hb hmul
+    have hmul_sq : (0 : ℝ) < (a ^ 2)⁻¹ * (b ^ 2)⁻¹ := by positivity
+    unfold hypDensity
+    have hord : -a⁻¹ < -b⁻¹ ↔ a < b := by
+      have heq : (-b⁻¹) - (-a⁻¹) = (b - a) / (a * b) := by field_simp [ha, hb]; ring
+      constructor <;> intro h
+      · have : 0 < (b - a) / (a * b) := by linarith [heq]
+        have : 0 < b - a := by
+          by_contra hle
+          exact absurd ((div_nonpos_of_nonpos_of_nonneg (not_lt.mp hle) hmul.le)) (not_le.mpr this)
+        linarith
+      · have : 0 < (b - a) / (a * b) := div_pos (by linarith) hmul
+        linarith [heq]
+    by_cases hab : a < b
+    · have hab' : -a⁻¹ < -b⁻¹ := hord.mpr hab
+      have hsub2 : b - a ≠ 0 := sub_ne_zero.mpr hab.ne'
+      have hsub_inv : (-b⁻¹) - (-a⁻¹) = (b - a) / (a * b) := by field_simp [ha, hb]; ring
+      simp only [hab, hab', ↓reduceIte]
+      rw [← ENNReal.ofReal_mul hmul_sq.le]
+      congr 1
+      rw [hsub_inv, div_pow, mul_pow]
+      field_simp [ha, hb, hsub2]
+    · have hab' : ¬ (-a⁻¹ < -b⁻¹) := fun h => hab (hord.mp h)
+      simp [hab, hab']
+  have hmu_p : hypMu E₂p = hypMu E₁p := by
+    have hm2 : MeasurableSet E₂p := hmE₂.inter hmPpos
+    have hm1 : MeasurableSet E₁p := hmE₁.inter hmPpos
+    rw [hypMu, withDensity_apply hypDensity hm2, ← lintegral_indicator hm2,
+      lintegral_prod _ (measurable_hypDensity.indicator hm2).aemeasurable]
+    rw [lintegral_neg_inv_mul]
+    conv_lhs =>
+      arg 2; ext a
+      rw [lintegral_neg_inv_mul]
+    have hpt : ∀ a : ℝ,
+        ENNReal.ofReal ((a ^ 2)⁻¹) *
+          ∫⁻ b, ENNReal.ofReal ((b ^ 2)⁻¹) * E₂p.indicator hypDensity (-a⁻¹, -b⁻¹) =
+        ∫⁻ b, E₁p.indicator hypDensity (a, b) := by
+      intro a
+      by_cases ha : a = 0
+      · subst ha; simp [E₁p, E₁, N₁, Z0]
+      · rw [← lintegral_const_mul _ (by
+          refine (ENNReal.continuous_ofReal.measurable.comp
+            ((measurable_id (α := ℝ)).pow_const 2).inv).mul ?_
+          have hcomp : Measurable fun b : ℝ => (-a⁻¹, -b⁻¹) :=
+            measurable_const.prodMk (measurable_id (α := ℝ)).inv.neg
+          exact (measurable_hypDensity.indicator hm2).comp hcomp)]
+        refine lintegral_congr fun b => ?_
+        by_cases hb : b = 0
+        · subst hb; simp [E₁p, E₁, N₁, Z0]
+        · by_cases hmem : (a, b) ∈ E₁p
+          · have hmem2 : (-a⁻¹, -b⁻¹) ∈ E₂p := (hiff_p a b).mpr hmem
+            rw [Set.indicator_of_mem hmem2, Set.indicator_of_mem hmem,
+              ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+            exact hdens_inv a b ha hb hmem.2
+          · have hmem2 : (-a⁻¹, -b⁻¹) ∉ E₂p := fun hc => hmem ((hiff_p a b).mp hc)
+            simp [hmem, hmem2]
+    simp_rw [hpt]
+    rw [← lintegral_prod _ (measurable_hypDensity.indicator hm1).aemeasurable,
+      lintegral_indicator hm1, ← withDensity_apply hypDensity hm1, ← hypMu]
+  have hmu_n : hypMu E₂n = hypMu E₁n := by
+    have hm2 : MeasurableSet E₂n := hmE₂.inter hmPneg
+    have hm1 : MeasurableSet E₁n := hmE₁.inter hmPneg
+    rw [hypMu, withDensity_apply hypDensity hm2, ← lintegral_indicator hm2,
+      lintegral_prod_symm _ (measurable_hypDensity.indicator hm2).aemeasurable]
+    rw [lintegral_neg_inv_mul]
+    conv_lhs =>
+      arg 2; ext a
+      rw [lintegral_neg_inv_mul]
+    have hpt : ∀ a : ℝ,
+        ENNReal.ofReal ((a ^ 2)⁻¹) *
+          ∫⁻ b, ENNReal.ofReal ((b ^ 2)⁻¹) * E₂n.indicator hypDensity (-b⁻¹, -a⁻¹) =
+        ∫⁻ b, E₁n.indicator hypDensity (a, b) := by
+      intro a
+      by_cases ha : a = 0
+      · subst ha; simp [E₁n, E₁, N₁, Z0]
+      · rw [← lintegral_const_mul _ (by
+          refine (ENNReal.continuous_ofReal.measurable.comp
+            ((measurable_id (α := ℝ)).pow_const 2).inv).mul ?_
+          have hcomp : Measurable fun b : ℝ => (-b⁻¹, -a⁻¹) :=
+            (measurable_id (α := ℝ)).inv.neg.prodMk measurable_const
+          exact (measurable_hypDensity.indicator hm2).comp hcomp)]
+        refine lintegral_congr fun b => ?_
+        by_cases hb : b = 0
+        · subst hb; simp [E₁n, E₁, N₁, Z0]
+        · by_cases hmem : (a, b) ∈ E₁n
+          · have hmem2 : (-b⁻¹, -a⁻¹) ∈ E₂n := (hiff_n a b).mpr hmem
+            rw [Set.indicator_of_mem hmem2, Set.indicator_of_mem hmem,
+              ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+            have hmul_sq : (0 : ℝ) < (a ^ 2)⁻¹ * (b ^ 2)⁻¹ := by positivity
+            have hsep : hypSide (a, b) z₁ ≠ hypSide (a, b) z₂ :=
+              (mem_sepWalls_pair_iff z₁ z₂ (a, b)).mp hmem.1.1
+            have hab_lt : a < b := by
+              by_cases h1 : hypSide (a, b) z₁ = true
+              · exact ((hypSide_eq_true (a, b) z₁).mp h1).1
+              · have h2 : hypSide (a, b) z₂ = true := by
+                  cases h1c : hypSide (a, b) z₁ <;> cases h2c : hypSide (a, b) z₂ <;> simp_all
+                exact ((hypSide_eq_true (a, b) z₂).mp h2).1
+            rcases lt_or_gt_of_ne ha with ha_neg | ha_pos <;>
+              rcases lt_or_gt_of_ne hb with hb_neg | hb_pos
+            · exact absurd (mul_pos_of_neg_of_neg ha_neg hb_neg) (not_lt.mpr hmem.2.le)
+            · have hba' : -b⁻¹ < -a⁻¹ := by
+                have h1 : -b⁻¹ < 0 := neg_lt_zero.mpr (inv_pos.mpr hb_pos)
+                have h2 : 0 < -a⁻¹ := neg_pos.mpr (inv_neg_iff.mpr ha_neg)
+                linarith
+              have hsub2 : b - a ≠ 0 := sub_ne_zero.mpr hab_lt.ne'
+              have hsub_inv : (-a⁻¹) - (-b⁻¹) = (a - b) / (a * b) := by
+                field_simp [ha, hb]; ring
+              simp only [hypDensity, hba', hab_lt, ↓reduceIte]
+              rw [← ENNReal.ofReal_mul hmul_sq.le]
+              congr 1
+              rw [hsub_inv, div_pow, mul_pow, show (a - b) ^ 2 = (b - a) ^ 2 by ring]
+              field_simp [ha, hb, hsub2]
+            · linarith
+            · exact absurd (mul_pos ha_pos hb_pos) (not_lt.mpr hmem.2.le)
+          · have hmem2 : (-b⁻¹, -a⁻¹) ∉ E₂n := fun hc => hmem ((hiff_n a b).mp hc)
+            simp [hmem, hmem2]
+    simp_rw [hpt]
+    rw [← lintegral_prod _ (measurable_hypDensity.indicator hm1).aemeasurable,
+      lintegral_indicator hm1, ← withDensity_apply hypDensity hm1, ← hypMu]
+  have hmu_eq : hypMu S₂ = hypMu S₁ := by
+    rw [← hmuE₂, ← hmuE₁, hunion₂, hunion₁,
+      measure_union hdisj₂ (hmE₂.inter hmPneg),
+      measure_union hdisj₁ (hmE₁.inter hmPneg),
+      hmu_p, hmu_n]
+  unfold croftonDist croftonWidth
+  change (1 / 2 : ℝ) * (hypMu S₂).toReal = (1 / 2 : ℝ) * (hypMu S₁).toReal
+  rw [hmu_eq]
+
+/-- **General Hyperbolic Crofton Distance Calibration:**
+For ANY two points `z₁, z₂ : UpperHalfPlane`, the Crofton distance induced by `hypMu`
+equals the exact hyperbolic Riemannian distance `dist z₁ z₂`. -/
+theorem hyp_croftonDist_eq_dist (z₁ z₂ : UpperHalfPlane) :
+    croftonDist z₁ z₂ = dist z₁ z₂ := by
+  by_cases hre : z₁.re = z₂.re
+  · rcases le_total z₁.im z₂.im with him | him
+    · exact (hyp_croftonDist_vertical z₁ z₂ hre him).1
+    · rw [croftonDist_symm, dist_comm]
+      exact (hyp_croftonDist_vertical z₂ z₁ hre.symm him).1
+  · let c : ℝ := (z₂.re ^ 2 + z₂.im ^ 2 - (z₁.re ^ 2 + z₁.im ^ 2)) / (2 * (z₂.re - z₁.re))
+    let R : ℝ := Real.sqrt ((z₁.re - c) ^ 2 + z₁.im ^ 2)
+    have hR : 0 < R := Real.sqrt_pos.mpr (add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos z₁.im_pos))
+    have hRsq : R ^ 2 = (z₁.re - c) ^ 2 + z₁.im ^ 2 :=
+      Real.sq_sqrt (add_nonneg (sq_nonneg _) (sq_nonneg _))
+    have hdiff : z₂.re - z₁.re ≠ 0 := sub_ne_zero.mpr (Ne.symm hre)
+    have hrad₂ : (z₂.re - c) ^ 2 + z₂.im ^ 2 = R ^ 2 := by
+      rw [hRsq]
+      dsimp [c]
+      field_simp [hdiff]
+      ring
+    let t : ℝ := R - c
+    let w₁ := hypShift t z₁
+    let w₂ := hypShift t z₂
+    have hw₁_sq : w₁.re ^ 2 + w₁.im ^ 2 = 2 * R * w₁.re := by
+      simp only [w₁, hypShift_re, hypShift_im]
+      nlinarith [hRsq]
+    have hw₂_sq : w₂.re ^ 2 + w₂.im ^ 2 = 2 * R * w₂.re := by
+      simp only [w₂, hypShift_re, hypShift_im]
+      nlinarith [hrad₂]
+    have hw₁_pos : 0 < w₁.re := by
+      have hpos : 0 < w₁.re ^ 2 + w₁.im ^ 2 :=
+        add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos w₁.im_pos)
+      nlinarith [hR, hw₁_sq]
+    have hw₂_pos : 0 < w₂.re := by
+      have hpos : 0 < w₂.re ^ 2 + w₂.im ^ 2 :=
+        add_pos_of_nonneg_of_pos (sq_nonneg _) (sq_pos_of_pos w₂.im_pos)
+      nlinarith [hR, hw₂_sq]
+    have hinv_re : (hypInv w₁).re = (hypInv w₂).re := by
+      rw [hypInv_re, hypInv_re, hw₁_sq, hw₂_sq]
+      field_simp [hR.ne', hw₁_pos.ne', hw₂_pos.ne']
+    have hvert : croftonDist (hypInv w₁) (hypInv w₂) = dist (hypInv w₁) (hypInv w₂) := by
+      rcases le_total (hypInv w₁).im (hypInv w₂).im with him | him
+      · exact (hyp_croftonDist_vertical (hypInv w₁) (hypInv w₂) hinv_re him).1
+      · rw [croftonDist_symm, dist_comm]
+        exact (hyp_croftonDist_vertical (hypInv w₂) (hypInv w₁) hinv_re.symm him).1
+    rw [← hyp_croftonDist_shift t z₁ z₂, ← hyp_croftonDist_inv w₁ w₂, hvert,
+      dist_hypInv, dist_hypShift]
 
 end ATG.Geometry

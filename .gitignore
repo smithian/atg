@@ -3,5 +3,6 @@ build/
 *.olean
 *.ilean
 *.trace
+.local_notes/
 docs/gemini_conversation.md
 docs/outreach_draft.md

@@ -16,7 +16,7 @@ namespace ATG.Tier1
 
 /-!
 ## 1. Explicit Smith Normal Form Certificate over `ℤ`
-Rather than trusting an opaque SNF function, we certify the unimodular equivalence
+Rather than trusting a black-box SNF function, we certify the unimodular equivalence
 `P * M * Q = diag(d)` directly using `Matrix.GeneralLinearGroup _ ℤ`, which guarantees
 `det P = ±1` and `det Q = ±1` over `ℤ`.
 -/

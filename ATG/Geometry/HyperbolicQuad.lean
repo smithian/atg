@@ -659,7 +659,8 @@ theorem cw4_curvature_phase_shift {X : Type*} [CroftonSpace X]
           (sys.phi emb _ (PlacedTensor.sharedIndex (Finset.univ.erase (1 : Fin 4)) (d - 1)) +
            (sys.phi emb _ (PlacedTensor.sharedIndex (Finset.univ.erase (2 : Fin 4)) (d - 1)) +
             sys.phi emb _ (PlacedTensor.sharedIndex (Finset.univ.erase (3 : Fin 4)) (d - 1)))) := by
-            rw [sys.add_dsum, sys.add_dsum, sys.add_dsum]
+            rw [sys.add_dsum _ _ _ hΔpos', sys.add_dsum _ _ _ hΔpos',
+                sys.add_dsum _ _ _ hΔpos']
       _ = 4 * ((d - 1 : ℕ) : ℝ) ^ ((L + D_diag / 2) / (2 * L)) := by
             have hd1 : 0 < d - 1 := by omega
             rw [sys.calib_shared emb (Finset.univ.erase 0) (d - 1) hd1 hΔpos',
@@ -734,6 +735,346 @@ theorem cw4_flat_upper_exceeds_ghz_at_254 (L : ℝ) (hL : 0 < L) :
   have hscaled := mul_lt_mul_of_pos_left hlog (by positivity : 0 < L / 10)
   have hmid : (2 * L) * Real.logb 2 254 < (17 / 10 * L) * Real.logb 2 253 + (2 * L) * Real.logb 2 4 := by
     linarith
+  nlinarith
+
+/-!
+## 5. Concrete Finite-`ℍ` Regular Square Witness & Flat Comparison at `d = 360`
+-/
+
+/-- Explicit four-point regular hyperbolic square in `UpperHalfPlane` parametrized by `s > 1`:
+`z₀ = (0, 1/s)`, `z₁ = ((s²-1)/(s²+1), 2s/(s²+1))`, `z₂ = (0, s)`, `z₃ = (-(s²-1)/(s²+1), 2s/(s²+1))`.
+Every boundary geodesic side has hyperbolic length `L = arccosh((s²+1)² / (4s²))` and both
+diagonals have hyperbolic length `D_diag = 2 ln s < L + ln 2`. -/
+def hypRegularSquare (s : ℝ) (hs : 1 < s) : Fin 4 ↪ UpperHalfPlane where
+  toFun
+    | 0 => ⟨⟨0, 1 / s⟩, by change 0 < 1 / s; positivity⟩
+    | 1 => ⟨⟨(s ^ 2 - 1) / (s ^ 2 + 1), 2 * s / (s ^ 2 + 1)⟩, by
+        change 0 < 2 * s / (s ^ 2 + 1); positivity⟩
+    | 2 => ⟨⟨0, s⟩, by change 0 < s; linarith⟩
+    | 3 => ⟨⟨-(s ^ 2 - 1) / (s ^ 2 + 1), 2 * s / (s ^ 2 + 1)⟩, by
+        change 0 < 2 * s / (s ^ 2 + 1); positivity⟩
+  inj' := by
+    have hs1 : s ^ 2 - 1 ≠ 0 := by nlinarith
+    have hs2 : 0 < s ^ 2 + 1 := by positivity
+    intro i j h
+    fin_cases i <;> fin_cases j
+    · rfl
+    · have hre := congrArg UpperHalfPlane.re h
+      change (0 : ℝ) = (s ^ 2 - 1) / (s ^ 2 + 1) at hre
+      have : s ^ 2 - 1 = 0 := by field_simp [hs2.ne'] at hre; linarith
+      exact absurd this hs1
+    · have him := congrArg UpperHalfPlane.im h
+      change 1 / s = s at him
+      have : s ^ 2 = 1 := by field_simp at him; linarith
+      nlinarith
+    · have hre := congrArg UpperHalfPlane.re h
+      change (0 : ℝ) = -(s ^ 2 - 1) / (s ^ 2 + 1) at hre
+      have : s ^ 2 - 1 = 0 := by field_simp [hs2.ne'] at hre; linarith
+      exact absurd this hs1
+    · have hre := congrArg UpperHalfPlane.re h
+      change (s ^ 2 - 1) / (s ^ 2 + 1) = (0 : ℝ) at hre
+      have : s ^ 2 - 1 = 0 := by field_simp [hs2.ne'] at hre; linarith
+      exact absurd this hs1
+    · rfl
+    · have hre := congrArg UpperHalfPlane.re h
+      change (s ^ 2 - 1) / (s ^ 2 + 1) = (0 : ℝ) at hre
+      have : s ^ 2 - 1 = 0 := by field_simp [hs2.ne'] at hre; linarith
+      exact absurd this hs1
+    · have hre := congrArg UpperHalfPlane.re h
+      change (s ^ 2 - 1) / (s ^ 2 + 1) = -(s ^ 2 - 1) / (s ^ 2 + 1) at hre
+      have : s ^ 2 - 1 = 0 := by field_simp [hs2.ne'] at hre; linarith
+      exact absurd this hs1
+    · have him := congrArg UpperHalfPlane.im h
+      change s = 1 / s at him
+      have : s ^ 2 = 1 := by field_simp at him; linarith
+      nlinarith
+    · have hre := congrArg UpperHalfPlane.re h
+      change (0 : ℝ) = (s ^ 2 - 1) / (s ^ 2 + 1) at hre
+      have : s ^ 2 - 1 = 0 := by field_simp [hs2.ne'] at hre; linarith
+      exact absurd this hs1
+    · rfl
+    · have hre := congrArg UpperHalfPlane.re h
+      change (0 : ℝ) = -(s ^ 2 - 1) / (s ^ 2 + 1) at hre
+      have : s ^ 2 - 1 = 0 := by field_simp [hs2.ne'] at hre; linarith
+      exact absurd this hs1
+    · have hre := congrArg UpperHalfPlane.re h
+      change -(s ^ 2 - 1) / (s ^ 2 + 1) = (0 : ℝ) at hre
+      have : s ^ 2 - 1 = 0 := by field_simp [hs2.ne'] at hre; linarith
+      exact absurd this hs1
+    · have hre := congrArg UpperHalfPlane.re h
+      change -(s ^ 2 - 1) / (s ^ 2 + 1) = (s ^ 2 - 1) / (s ^ 2 + 1) at hre
+      have : s ^ 2 - 1 = 0 := by field_simp [hs2.ne'] at hre; linarith
+      exact absurd this hs1
+    · have hre := congrArg UpperHalfPlane.re h
+      change -(s ^ 2 - 1) / (s ^ 2 + 1) = (0 : ℝ) at hre
+      have : s ^ 2 - 1 = 0 := by field_simp [hs2.ne'] at hre; linarith
+      exact absurd this hs1
+    · rfl
+
+/-- No hyperbolic semicircle geodesic puts `{emb 0, emb 2}` on one side and `{emb 1, emb 3}` on
+the other (`crossingWalls = ∅`), proved by an exact convex quadratic combination identity. -/
+theorem hypRegularSquare_crossingWalls_empty (s : ℝ) (hs : 1 < s) :
+    let emb := hypRegularSquare s hs
+    crossingWalls (emb 0) (emb 1) (emb 2) (emb 3) = ∅ := by
+  intro emb
+  rw [Set.eq_empty_iff_forall_notMem]
+  rintro ⟨u, v⟩ ⟨h02, h13, h01⟩
+  let Q : UpperHalfPlane → ℝ := fun z => (z.re - u) * (z.re - v) + z.im ^ 2
+  have hs0 : 0 < s := by linarith
+  have hs2 : 0 < s ^ 2 + 1 := by positivity
+  have hpoly1 : (1 / 2 : ℝ) * (Q (emb 1) + Q (emb 3)) = 1 + u * v := by
+    simp only [Q, emb, hypRegularSquare]
+    change (1 / 2 : ℝ) * ((((s ^ 2 - 1) / (s ^ 2 + 1) - u) * ((s ^ 2 - 1) / (s ^ 2 + 1) - v) +
+      (2 * s / (s ^ 2 + 1)) ^ 2) + ((-(s ^ 2 - 1) / (s ^ 2 + 1) - u) *
+      (-(s ^ 2 - 1) / (s ^ 2 + 1) - v) + (2 * s / (s ^ 2 + 1)) ^ 2)) = 1 + u * v
+    field_simp [hs2.ne']
+    ring
+  have hpoly2 : (s ^ 2 / (s ^ 2 + 1)) * Q (emb 0) + (1 / (s ^ 2 + 1)) * Q (emb 2) = 1 + u * v := by
+    simp only [Q, emb, hypRegularSquare]
+    change (s ^ 2 / (s ^ 2 + 1)) * ((0 - u) * (0 - v) + (1 / s) ^ 2) +
+      (1 / (s ^ 2 + 1)) * ((0 - u) * (0 - v) + s ^ 2) = 1 + u * v
+    field_simp [hs0.ne', hs2.ne']
+    ring
+  have h0_eq : (CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 0) = true) ↔
+      u < v ∧ Q (emb 0) < 0 := by
+    change (hypSide (u, v) (emb 0) = true) ↔ _
+    rw [hypSide_eq_true]; rfl
+  have h1_eq : (CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 1) = true) ↔
+      u < v ∧ Q (emb 1) < 0 := by
+    change (hypSide (u, v) (emb 1) = true) ↔ _
+    rw [hypSide_eq_true]; rfl
+  have h2_eq : (CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 2) = true) ↔
+      u < v ∧ Q (emb 2) < 0 := by
+    change (hypSide (u, v) (emb 2) = true) ↔ _
+    rw [hypSide_eq_true]; rfl
+  have h3_eq : (CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 3) = true) ↔
+      u < v ∧ Q (emb 3) < 0 := by
+    change (hypSide (u, v) (emb 3) = true) ↔ _
+    rw [hypSide_eq_true]; rfl
+  cases hs0b : CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 0)
+  · have hs1b : CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 1) = true := by
+      cases hc : CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 1)
+      · exact absurd (hs0b.trans hc.symm) h01
+      · rfl
+    have hs2b : CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 2) = false := h02.symm.trans hs0b
+    have hs3b : CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 3) = true := h13.symm.trans hs1b
+    obtain ⟨huv, hq1⟩ := h1_eq.mp hs1b
+    obtain ⟨_, hq3⟩ := h3_eq.mp hs3b
+    have hq0 : 0 ≤ Q (emb 0) := by
+      by_contra hlt
+      exact absurd (h0_eq.mpr ⟨huv, not_le.mp hlt⟩) (by simp [hs0b])
+    have hq2 : 0 ≤ Q (emb 2) := by
+      by_contra hlt
+      exact absurd (h2_eq.mpr ⟨huv, not_le.mp hlt⟩) (by simp [hs2b])
+    have hneg : (1 / 2 : ℝ) * (Q (emb 1) + Q (emb 3)) < 0 := by linarith
+    have hnonneg : 0 ≤ (s ^ 2 / (s ^ 2 + 1)) * Q (emb 0) + (1 / (s ^ 2 + 1)) * Q (emb 2) :=
+      add_nonneg (mul_nonneg (by positivity) hq0) (mul_nonneg (by positivity) hq2)
+    linarith
+  · have hs1b : CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 1) = false := by
+      cases hc : CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 1)
+      · rfl
+      · exact absurd (hs0b.trans hc.symm) h01
+    have hs2b : CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 2) = true := h02.symm.trans hs0b
+    have hs3b : CroftonSpace.side (X := UpperHalfPlane) (u, v) (emb 3) = false := h13.symm.trans hs1b
+    obtain ⟨huv, hq0⟩ := h0_eq.mp hs0b
+    obtain ⟨_, hq2⟩ := h2_eq.mp hs2b
+    have hq1 : 0 ≤ Q (emb 1) := by
+      by_contra hlt
+      exact absurd (h1_eq.mpr ⟨huv, not_le.mp hlt⟩) (by simp [hs1b])
+    have hq3 : 0 ≤ Q (emb 3) := by
+      by_contra hlt
+      exact absurd (h3_eq.mpr ⟨huv, not_le.mp hlt⟩) (by simp [hs3b])
+    have hneg : (s ^ 2 / (s ^ 2 + 1)) * Q (emb 0) + (1 / (s ^ 2 + 1)) * Q (emb 2) < 0 :=
+      add_neg (mul_neg_of_pos_of_neg (by positivity) hq0)
+        (mul_neg_of_pos_of_neg (by positivity) hq2)
+    have hnonneg : 0 ≤ (1 / 2 : ℝ) * (Q (emb 1) + Q (emb 3)) := by linarith
+    linarith
+
+/-- Exact calibrated hyperbolic Crofton geometry of `hypRegularSquare s hs`:
+all four sides equal `L = arccosh((s²+1)²/(4s²)) > 0`, both diagonals equal
+`D_diag = 2 ln s > 0`, and `D_diag < L + ln 2`. -/
+theorem hypRegularSquare_crofton_geometry (s : ℝ) (hs : 1 < s) :
+    let emb := hypRegularSquare s hs
+    let L := Real.arcosh (((s ^ 2 + 1) ^ 2) / (4 * s ^ 2))
+    let D_diag := 2 * Real.log s
+    0 < L ∧ 0 < D_diag ∧ D_diag < L + Real.log 2 ∧
+      (croftonDist (emb 0) (emb 1) = L ∧ croftonDist (emb 1) (emb 2) = L ∧
+       croftonDist (emb 2) (emb 3) = L ∧ croftonDist (emb 3) (emb 0) = L) ∧
+      (croftonDist (emb 0) (emb 2) = D_diag ∧ croftonDist (emb 1) (emb 3) = D_diag) := by
+  intro emb L D_diag
+  have hs0 : 0 < s := by linarith
+  have hs2 : 0 < s ^ 2 + 1 := by positivity
+  have hratio_gt1 : 1 < ((s ^ 2 + 1) ^ 2) / (4 * s ^ 2) := by
+    rw [lt_div_iff₀ (by positivity)]
+    nlinarith [sq_pos_of_pos (sub_pos.mpr hs)]
+  have hL : 0 < L := Real.arcosh_pos hratio_gt1
+  have hD : 0 < D_diag := by
+    change 0 < 2 * Real.log s
+    exact mul_pos (by norm_num) (Real.log_pos hs)
+  have hcoshL : Real.cosh L = ((s ^ 2 + 1) ^ 2) / (4 * s ^ 2) :=
+    Real.cosh_arcosh hratio_gt1.le
+  have hcoshD : Real.cosh D_diag = (s ^ 4 + 1) / (2 * s ^ 2) := by
+    change Real.cosh (2 * Real.log s) = _
+    rw [Real.cosh_eq, show (2 : ℝ) * Real.log s = ((2 : ℕ) : ℝ) * Real.log s by norm_num,
+      Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hs0]
+    field_simp [hs0.ne']
+  have hD_lt : D_diag < L + Real.log 2 := by
+    have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    refine (Real.cosh_strictMonoOn.lt_iff_lt (le_of_lt hD) (add_nonneg hL.le hlog2.le)).mp ?_
+    have hexp_neg_lt1 : Real.exp (-L) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+    have hsinh_gt : Real.cosh L - 1 < Real.sinh L := by
+      have hsub : Real.cosh L - Real.sinh L = Real.exp (-L) := by
+        rw [Real.cosh_eq, Real.sinh_eq]; ring
+      linarith
+    have hcosh_log2 : Real.cosh (Real.log 2) = 5 / 4 := by
+      rw [Real.cosh_eq, Real.exp_neg, Real.exp_log (by norm_num)]; norm_num
+    have hsinh_log2 : Real.sinh (Real.log 2) = 3 / 4 := by
+      rw [Real.sinh_eq, Real.exp_neg, Real.exp_log (by norm_num)]; norm_num
+    have hadd : 2 * Real.cosh L - 3 / 4 < Real.cosh (L + Real.log 2) := by
+      rw [Real.cosh_add, hcosh_log2, hsinh_log2]
+      linarith
+    have hdiff : Real.cosh D_diag = 2 * Real.cosh L - 1 := by
+      rw [hcoshD, hcoshL]
+      field_simp [hs0.ne']
+      ring
+    linarith
+  have hc_sq : ∀ u v : ℂ, dist u v ^ 2 = (u.re - v.re) ^ 2 + (u.im - v.im) ^ 2 := by
+    intro u v
+    rw [Complex.dist_eq, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply,
+      Complex.sub_re, Complex.sub_im]
+    ring
+  have h01 : croftonDist (emb 0) (emb 1) = L := by
+    rw [hyp_croftonDist_eq_dist]
+    apply Real.cosh_injOn dist_nonneg hL.le
+    rw [UpperHalfPlane.cosh_dist, hc_sq, hcoshL]
+    change 1 + ((0 - (s ^ 2 - 1) / (s ^ 2 + 1)) ^ 2 + (1 / s - 2 * s / (s ^ 2 + 1)) ^ 2) /
+      (2 * (1 / s) * (2 * s / (s ^ 2 + 1))) = (s ^ 2 + 1) ^ 2 / (4 * s ^ 2)
+    field_simp [hs0.ne', hs2.ne']
+    ring
+  have h12 : croftonDist (emb 1) (emb 2) = L := by
+    rw [hyp_croftonDist_eq_dist]
+    apply Real.cosh_injOn dist_nonneg hL.le
+    rw [UpperHalfPlane.cosh_dist, hc_sq, hcoshL]
+    change 1 + (((s ^ 2 - 1) / (s ^ 2 + 1) - 0) ^ 2 + (2 * s / (s ^ 2 + 1) - s) ^ 2) /
+      (2 * (2 * s / (s ^ 2 + 1)) * s) = (s ^ 2 + 1) ^ 2 / (4 * s ^ 2)
+    field_simp [hs0.ne', hs2.ne']
+    ring
+  have h23 : croftonDist (emb 2) (emb 3) = L := by
+    rw [hyp_croftonDist_eq_dist]
+    apply Real.cosh_injOn dist_nonneg hL.le
+    rw [UpperHalfPlane.cosh_dist, hc_sq, hcoshL]
+    change 1 + ((0 - -(s ^ 2 - 1) / (s ^ 2 + 1)) ^ 2 + (s - 2 * s / (s ^ 2 + 1)) ^ 2) /
+      (2 * s * (2 * s / (s ^ 2 + 1))) = (s ^ 2 + 1) ^ 2 / (4 * s ^ 2)
+    field_simp [hs0.ne', hs2.ne']
+    ring
+  have h30 : croftonDist (emb 3) (emb 0) = L := by
+    rw [hyp_croftonDist_eq_dist]
+    apply Real.cosh_injOn dist_nonneg hL.le
+    rw [UpperHalfPlane.cosh_dist, hc_sq, hcoshL]
+    change 1 + ((-(s ^ 2 - 1) / (s ^ 2 + 1) - 0) ^ 2 + (2 * s / (s ^ 2 + 1) - 1 / s) ^ 2) /
+      (2 * (2 * s / (s ^ 2 + 1)) * (1 / s)) = (s ^ 2 + 1) ^ 2 / (4 * s ^ 2)
+    field_simp [hs0.ne', hs2.ne']
+    ring
+  have h02 : croftonDist (emb 0) (emb 2) = D_diag := by
+    rw [hyp_croftonDist_eq_dist]
+    apply Real.cosh_injOn dist_nonneg hD.le
+    rw [UpperHalfPlane.cosh_dist, hc_sq, hcoshD]
+    change 1 + (((0 : ℝ) - 0) ^ 2 + (1 / s - s) ^ 2) / (2 * (1 / s) * s) = (s ^ 4 + 1) / (2 * s ^ 2)
+    field_simp [hs0.ne']
+    ring
+  have h13 : croftonDist (emb 1) (emb 3) = D_diag := by
+    rw [hyp_croftonDist_eq_dist]
+    apply Real.cosh_injOn dist_nonneg hD.le
+    rw [UpperHalfPlane.cosh_dist, hc_sq, hcoshD]
+    change 1 + (((s ^ 2 - 1) / (s ^ 2 + 1) - -(s ^ 2 - 1) / (s ^ 2 + 1)) ^ 2 +
+      (2 * s / (s ^ 2 + 1) - 2 * s / (s ^ 2 + 1)) ^ 2) /
+      (2 * (2 * s / (s ^ 2 + 1)) * (2 * s / (s ^ 2 + 1))) = (s ^ 4 + 1) / (2 * s ^ 2)
+    field_simp [hs0.ne', hs2.ne']
+    ring
+  exact ⟨hL, hD, hD_lt, ⟨h01, h12, h23, h30⟩, ⟨h02, h13⟩⟩
+
+/-- **Concrete Finite-`ℍ` Separation Witness at `d = 360`:**
+On the explicit rational-coordinate regular square `hypRegularSquare 600` (`L ≈ 12.1007`,
+`D_diag ≈ 12.7939`, critical `d* = 356`), `littleCW4 360` has strictly smaller `softRank` than
+the 4-party GHZ tensor—whereas in flat `ℝ²` separation does not occur until `d* = 12,911`. -/
+theorem hypRegularSquare_600_strict_separation_at_360
+    (sys : CroftonSpectralSystem UpperHalfPlane) :
+    let emb := hypRegularSquare 600 (by norm_num)
+    softRank sys emb (littleCW4 360) <
+      softRank sys emb (PlacedTensor.sharedIndex Finset.univ 360) := by
+  intro emb
+  let L : ℝ := Real.arcosh ((((600 : ℝ) ^ 2 + 1) ^ 2) / (4 * (600 : ℝ) ^ 2))
+  let D_diag : ℝ := 2 * Real.log 600
+  obtain ⟨hL, hD, hD_lt, hsides, hdiags⟩ := hypRegularSquare_crofton_geometry 600 (by norm_num)
+  have hcross : CroftonSpace.mu (crossingWalls (emb 0) (emb 1) (emb 2) (emb 3)) = 0 := by
+    rw [hypRegularSquare_crossingWalls_empty 600 (by norm_num), measure_empty]
+  obtain ⟨hupper, hshared⟩ :=
+    cw4_curvature_phase_shift sys emb L D_diag hL hD
+      (fun i => measurableSet_hypSide_false (emb i)) hcross hsides hdiags 360 (by norm_num)
+  rw [hshared]
+  have h17log2 : 17 * Real.log 2 < L := by
+    have hlog2_nn : 0 ≤ 17 * Real.log (2 : ℝ) :=
+      mul_nonneg (by norm_num) (Real.log_pos (by norm_num)).le
+    refine (Real.cosh_strictMonoOn.lt_iff_lt hlog2_nn hL.le).mp ?_
+    have hcosh17 : Real.cosh (17 * Real.log 2) =
+        ((2 : ℝ) ^ 17 + ((2 : ℝ) ^ 17)⁻¹) / 2 := by
+      rw [Real.cosh_eq, show (17 : ℝ) * Real.log 2 = ((17 : ℕ) : ℝ) * Real.log 2 by norm_num,
+        Real.exp_neg, Real.exp_natCast_mul, Real.exp_log (by norm_num)]
+    have hcoshL : Real.cosh L = (((600 : ℝ) ^ 2 + 1) ^ 2) / (4 * (600 : ℝ) ^ 2) := by
+      apply Real.cosh_arcosh
+      norm_num
+    rw [hcosh17, hcoshL]
+    norm_num
+  have hcoef : L + D_diag / 2 < (26 / 17 : ℝ) * L := by
+    have hD_lt' : D_diag < L + Real.log 2 := hD_lt
+    linarith
+  have hlog359_pos : 0 < Real.logb 2 ((360 - 1 : ℕ) : ℝ) := by
+    have : ((360 - 1 : ℕ) : ℝ) = 359 := by norm_num
+    rw [this]
+    exact Real.logb_pos (by norm_num) (by norm_num)
+  have hbound : (L + D_diag / 2) * Real.logb 2 ((360 - 1 : ℕ) : ℝ) + (2 * L) * Real.logb 2 4 <
+      ((26 / 17 : ℝ) * L) * Real.logb 2 359 + (2 * L) * Real.logb 2 4 := by
+    have hcast : ((360 - 1 : ℕ) : ℝ) = 359 := by norm_num
+    rw [hcast] at hlog359_pos ⊢
+    nlinarith
+  have hpoly : (359 : ℝ) ^ 13 < (90 : ℝ) ^ 17 := by
+    exact_mod_cast (by norm_num : 359 ^ 13 < 90 ^ 17)
+  have hlog : Real.logb 2 ((359 : ℝ) ^ 13) < Real.logb 2 ((90 : ℝ) ^ 17) :=
+    Real.logb_lt_logb (by norm_num) (pow_pos (by norm_num) 13) hpoly
+  rw [Real.logb_pow, Real.logb_pow] at hlog
+  push_cast at hlog
+  have h360 : Real.logb 2 (360 : ℝ) = Real.logb 2 4 + Real.logb 2 90 := by
+    rw [show (360 : ℝ) = 4 * 90 by norm_num, Real.logb_mul (by norm_num) (by norm_num)]
+  push_cast
+  rw [h360]
+  have hscaled : (2 * L / 17) * (13 * Real.logb 2 359) <
+      (2 * L / 17) * (17 * Real.logb 2 90) :=
+    mul_lt_mul_of_pos_left hlog (by positivity)
+  linarith
+
+/-- **Flat Euclidean Counterpoint at `d = 360`:**
+On a flat `ℝ²` square (`D_diag = √2 L`), the `littleCW4 360` upper bound strictly exceeds the
+4-party GHZ cost `2L · log₂ 360` (flat separation fails until `d* = 12,911`). -/
+theorem cw4_flat_upper_exceeds_ghz_at_360 (L : ℝ) (hL : 0 < L) :
+    (2 * L) * Real.logb 2 360 <
+      (L + Real.sqrt 2 * L / 2) * Real.logb 2 359 + (2 * L) * Real.logb 2 4 := by
+  have hsqrt : (14 / 10 : ℝ) < Real.sqrt 2 :=
+    Real.lt_sqrt_of_sq_lt (by norm_num)
+  have hlog359 : 0 < Real.logb 2 359 := Real.logb_pos (by norm_num) (by norm_num)
+  have hcoef : (17 / 10 : ℝ) * L < L + Real.sqrt 2 * L / 2 := by nlinarith
+  have hpoly : (360 : ℝ) ^ 20 < (359 : ℝ) ^ 17 * 4 ^ 20 := by norm_num
+  have hlog : Real.logb 2 ((360 : ℝ) ^ 20) < Real.logb 2 ((359 : ℝ) ^ 17 * 4 ^ 20) :=
+    Real.logb_lt_logb (by norm_num) (by positivity) hpoly
+  have hlhs : Real.logb 2 ((360 : ℝ) ^ 20) = 20 * Real.logb 2 360 := by
+    rw [Real.logb_pow]; push_cast; ring
+  have hrhs : Real.logb 2 ((359 : ℝ) ^ 17 * 4 ^ 20) =
+      17 * Real.logb 2 359 + 20 * Real.logb 2 4 := by
+    rw [Real.logb_mul (by positivity) (by positivity), Real.logb_pow, Real.logb_pow]
+    push_cast; ring
+  rw [hlhs, hrhs] at hlog
+  have hmul : (L / 10) * (20 * Real.logb 2 360) <
+      (L / 10) * (17 * Real.logb 2 359 + 20 * Real.logb 2 4) :=
+    mul_lt_mul_of_pos_left hlog (by linarith)
   nlinarith
 
 end ATG.Geometry

@@ -1,7 +1,10 @@
 import Mathlib.MeasureTheory.Measure.Basic
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Data.Finset.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.LinearAlgebra.Matrix.Rank
+import Mathlib.LinearAlgebra.Matrix.Kronecker
+import Mathlib.LinearAlgebra.Projection
 
 noncomputable section
 open scoped BigOperators ENNReal
@@ -173,6 +176,7 @@ structure CroftonSpectralSystem (X : Type*) [CroftonSpace X] where
   /-- Additivity under sitewise disjoint direct sums (`H` obeys log-sum-exp at temp `Δ(S)`). -/
   add_dsum : ∀ {S : Type} [Fintype S] [DecidableEq S] (emb : S ↪ X) {n₁ n₂}
     (T₁ : PlacedTensor ℂ S n₁) (T₂ : PlacedTensor ℂ S n₂),
+    0 < croftonWidth (Finset.univ.map emb) →
     phi emb _ (PlacedTensor.dsum T₁ T₂) = phi emb n₁ T₁ + phi emb n₂ T₂
   /-- Exact Crofton calibration on shared indices: `Δ(S) log₂ φ_S(D_I(d)) = Δ(I) log₂ d`. -/
   calib_shared : ∀ {S : Type} [Fintype S] [DecidableEq S] (emb : S ↪ X)
@@ -630,7 +634,7 @@ theorem cw_holographic_separation {X : Type*} [CroftonSpace X]
       _ = sys.phi emb _ (PlacedTensor.sharedIndex ({1, 2} : Finset (Fin 3)) (d - 1)) +
           (sys.phi emb _ (PlacedTensor.sharedIndex ({0, 2} : Finset (Fin 3)) (d - 1)) +
            sys.phi emb _ (PlacedTensor.sharedIndex ({0, 1} : Finset (Fin 3)) (d - 1))) := by
-            rw [sys.add_dsum, sys.add_dsum]
+            rw [sys.add_dsum _ _ _ hΔ₃_pos, sys.add_dsum _ _ _ hΔ₃_pos]
       _ = 3 * ((d - 1 : ℕ) : ℝ) ^ (L / Δ₃) := by
             have hd1 : 0 < d - 1 := by omega
             rw [sys.calib_shared emb {1, 2} (d - 1) hd1 hΔ₃_pos,
@@ -910,5 +914,658 @@ theorem cw_strict_separation_at_25 {X : Type*} [CroftonSpace X]
       (L / 2) * (3 * Real.logb 2 (d : ℝ)) :=
     mul_lt_mul_of_pos_left hlog (by linarith)
   linarith
+
+/-!
+## 5. Anti-Vacuity Consistency Witness (`Nonempty (CroftonSpectralSystem TwoPoint)`)
+
+OpenAI Theorem 1.1 defines the exponential potential `φ_S` and its direct-sum additivity only
+when `Δ(S) > 0` (`0 < croftonWidth (Finset.univ.map emb)`): on a single-point configuration
+`S = {x₀}`, local restriction allows `[1] ∈ ℂ¹` and `[1, 1] ∈ ℂ²` to simulate each other
+(`φ([1, 1]) = φ([1]) = 1`), contradicting unguarded `φ([1] ⊕ [1]) = 2`. Guarding `add_dsum`
+with `0 < croftonWidth (Finset.univ.map emb)` restores consistency; we prove this unconditionally
+inside the Lean kernel by constructing an inhabited `CroftonSpectralSystem` on `TwoPoint := Fin 2`
+using bipartite matrix rank.
+-/
+
+/-- Canonical two-point metric/Crofton space with a single separating wall of measure `2`. -/
+abbrev TwoPoint := Fin 2
+
+instance instCroftonSpaceTwoPoint : CroftonSpace TwoPoint where
+  Wall := Unit
+  instMeas := inferInstance
+  mu := (2 : ℝ≥0∞) • Measure.dirac ()
+  side := fun _ x => decide (x = 1)
+  cut_finite := fun _ => by
+    refine lt_of_le_of_lt (measure_mono (Set.subset_univ _)) ?_
+    simp
+
+theorem twoPoint_croftonWidth_eq (I : Finset TwoPoint) :
+    croftonWidth I = if (0 : TwoPoint) ∈ I ∧ (1 : TwoPoint) ∈ I then 1 else 0 := by
+  unfold croftonWidth separatingWalls
+  change (1 / 2 : ℝ) * (((2 : ℝ≥0∞) • Measure.dirac ())
+      {w : Unit | (∃ x ∈ I, decide (x = 1) = false) ∧
+        (∃ y ∈ I, decide (y = 1) = true)}).toReal = _
+  by_cases h : (0 : TwoPoint) ∈ I ∧ (1 : TwoPoint) ∈ I
+  · have hset : {w : Unit | (∃ x ∈ I, decide (x = 1) = false) ∧
+        (∃ y ∈ I, decide (y = 1) = true)} = Set.univ := by
+      ext ⟨⟩
+      simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
+      exact ⟨⟨0, h.1, decide_eq_false (by decide)⟩, ⟨1, h.2, decide_eq_true rfl⟩⟩
+    rw [hset]
+    simp [h]
+  · have hset : {w : Unit | (∃ x ∈ I, decide (x = 1) = false) ∧
+        (∃ y ∈ I, decide (y = 1) = true)} = ∅ := by
+      ext ⟨⟩
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+      rintro ⟨⟨x, hxI, hx0⟩, ⟨y, hyI, hy1⟩⟩
+      fin_cases x <;> fin_cases y <;> simp_all
+    rw [hset]
+    simp [h]
+
+private lemma twoPoint_emb_pos_iff {S : Type*} [Fintype S] [DecidableEq S]
+    (emb : S ↪ TwoPoint) :
+    0 < croftonWidth (Finset.univ.map emb) ↔
+      (∃ x₀ : S, emb x₀ = 0) ∧ (∃ x₁ : S, emb x₁ = 1) := by
+  rw [twoPoint_croftonWidth_eq]
+  simp only [Finset.mem_map, Finset.mem_univ, true_and]
+  split_ifs with h
+  · exact ⟨fun _ => h, fun _ => by norm_num⟩
+  · exact ⟨fun h0 => by linarith, fun h0 => False.elim (h h0)⟩
+
+private lemma exists_full_rank_factorization {m n : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (A : Matrix m n ℂ) :
+    ∃ (L : Matrix m (Fin A.rank) ℂ) (R : Matrix (Fin A.rank) n ℂ)
+      (L' : Matrix (Fin A.rank) m ℂ) (R' : Matrix n (Fin A.rank) ℂ),
+      A = L * R ∧ L' * L = 1 ∧ R * R' = 1 := by
+  let b : Module.Basis (Fin A.rank) ℂ (LinearMap.range A.mulVecLin) :=
+    Module.finBasisOfFinrankEq ℂ (LinearMap.range A.mulVecLin) (Matrix.finrank_range_mulVecLin A)
+  let L : Matrix m (Fin A.rank) ℂ := fun i k => (b k).1 i
+  let R : Matrix (Fin A.rank) n ℂ := fun k j =>
+    b.repr ⟨A.mulVecLin (Pi.single j 1), ⟨Pi.single j 1, rfl⟩⟩ k
+  have hAR : A = L * R := by
+    ext i j
+    rw [Matrix.mul_apply]
+    have hsum := congrArg (fun v : LinearMap.range A.mulVecLin => v.1 i)
+      (b.sum_repr ⟨A.mulVecLin (Pi.single j 1), ⟨Pi.single j 1, rfl⟩⟩)
+    simp only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply,
+      smul_eq_mul] at hsum
+    have hmul : A.mulVecLin (Pi.single j 1) i = A i j := by
+      simp [Matrix.mulVec_single]
+    rw [← hmul]
+    change A.mulVecLin (Pi.single j 1) i = ∑ k, (b k).1 i * R k j
+    rw [← hsum]
+    exact Finset.sum_congr rfl fun k _ => mul_comm _ _
+  let w : Fin A.rank → (n → ℂ) := fun k => Classical.choose (b k).2
+  have hw : ∀ k, A.mulVecLin (w k) = (b k).1 := fun k => Classical.choose_spec (b k).2
+  let R' : Matrix n (Fin A.rank) ℂ := fun j k => w k j
+  have hRR' : R * R' = 1 := by
+    have hLRR' : L * (R * R') = L := by
+      rw [← Matrix.mul_assoc, ← hAR]
+      ext i k
+      have hwk := congrFun (hw k) i
+      rw [Matrix.mul_apply]
+      change (∑ j, A i j * w k j) = (b k).1 i
+      simpa [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] using hwk
+    ext k₁ k₂
+    have hvec : (∑ k : Fin A.rank, (R * R') k k₂ • b k) = b k₂ := by
+      apply Subtype.ext
+      ext i
+      have hcol := congrFun (congrFun hLRR' i) k₂
+      change (L * (R * R')) i k₂ = L i k₂ at hcol
+      rw [Matrix.mul_apply] at hcol
+      simp only [Submodule.coe_sum, Finset.sum_apply, SetLike.val_smul, Pi.smul_apply, smul_eq_mul]
+      exact (Finset.sum_congr rfl fun k _ => mul_comm _ _).trans hcol
+    have hrepr := congrArg (fun y => (b.equivFun y) k₁) hvec
+    rw [map_sum, Finset.sum_apply] at hrepr
+    simp only [map_smul, Pi.smul_apply, smul_eq_mul, Module.Basis.equivFun_self,
+      mul_ite, mul_one, mul_zero] at hrepr
+    have hsum1 : (∑ k : Fin A.rank, if k = k₁ then (R * R') k k₂ else 0) = (R * R') k₁ k₂ :=
+      by simp [Finset.sum_ite_eq']
+    have hsum2 : (if k₂ = k₁ then (1 : ℂ) else 0) = (1 : Matrix (Fin A.rank) (Fin A.rank) ℂ) k₁ k₂ := by
+      rw [Matrix.one_apply]
+      simp [eq_comm]
+    rw [← hsum1, hrepr, hsum2]
+  obtain ⟨Q, hQ⟩ := Submodule.exists_isCompl (LinearMap.range A.mulVecLin)
+  let ψ : (m → ℂ) →ₗ[ℂ] (Fin A.rank → ℂ) := LinearMap.ofIsCompl hQ b.equivFun.toLinearMap 0
+  let L' : Matrix (Fin A.rank) m ℂ := LinearMap.toMatrix' ψ
+  have hL'L : L' * L = 1 := by
+    ext k₁ k₂
+    have hcol : Matrix.mulVec L' (b k₂).1 = ψ (b k₂).1 := by
+      simp [L', LinearMap.toMatrix'_mulVec]
+    have hψ : ψ (b k₂).1 = Pi.single k₂ 1 := by
+      dsimp [ψ]
+      rw [LinearMap.ofIsCompl_apply_left hQ (b k₂)]
+      ext k
+      simp [Module.Basis.equivFun_self, Pi.single_apply, eq_comm]
+    have hk := congrFun (hcol.trans hψ) k₁
+    rw [Matrix.mul_apply, Matrix.one_apply]
+    simpa [Matrix.mulVec, dotProduct, L, Pi.single_apply, eq_comm] using hk
+  exact ⟨L, R, L', R', hAR, hL'L, hRR'⟩
+
+private lemma rank_fromBlocks_diag {m₁ n₁ m₂ n₂ : Type*}
+    [Fintype m₁] [Fintype n₁] [Fintype m₂] [Fintype n₂]
+    [DecidableEq m₁] [DecidableEq n₁] [DecidableEq m₂] [DecidableEq n₂]
+    (A : Matrix m₁ n₁ ℂ) (B : Matrix m₂ n₂ ℂ) :
+    (Matrix.fromBlocks A 0 0 B).rank = A.rank + B.rank := by
+  obtain ⟨LA, RA, LA', RA', hA, hL'A, hR'A⟩ := exists_full_rank_factorization A
+  obtain ⟨LB, RB, LB', RB', hB, hL'B, hR'B⟩ := exists_full_rank_factorization B
+  have hle : (Matrix.fromBlocks A 0 0 B).rank ≤ A.rank + B.rank := by
+    have hfac : Matrix.fromBlocks A 0 0 B =
+        Matrix.fromBlocks LA 0 0 LB * Matrix.fromBlocks RA 0 0 RB := by
+      rw [Matrix.fromBlocks_multiply]
+      simp [← hA, ← hB]
+    rw [hfac]
+    calc
+      (Matrix.fromBlocks LA 0 0 LB * Matrix.fromBlocks RA 0 0 RB).rank
+          ≤ (Matrix.fromBlocks LA 0 0 LB).rank := Matrix.rank_mul_le_left _ _
+      _ ≤ Fintype.card (Fin A.rank ⊕ Fin B.rank) := Matrix.rank_le_card_width _
+      _ = A.rank + B.rank := by simp
+  have hge : A.rank + B.rank ≤ (Matrix.fromBlocks A 0 0 B).rank := by
+    have hid : Matrix.fromBlocks LA' 0 0 LB' * Matrix.fromBlocks A 0 0 B *
+        Matrix.fromBlocks RA' 0 0 RB' = (1 : Matrix (Fin A.rank ⊕ Fin B.rank) _ ℂ) := by
+      rw [Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
+      have h1 : LA' * A * RA' = 1 := by
+        calc
+          LA' * A * RA' = LA' * (LA * RA) * RA' := congrArg (fun M => LA' * M * RA') hA
+          _ = (LA' * LA) * (RA * RA') := by simp only [Matrix.mul_assoc]
+          _ = 1 := by rw [hL'A, hR'A, Matrix.mul_one]
+      have h2 : LB' * B * RB' = 1 := by
+        calc
+          LB' * B * RB' = LB' * (LB * RB) * RB' := congrArg (fun M => LB' * M * RB') hB
+          _ = (LB' * LB) * (RB * RB') := by simp only [Matrix.mul_assoc]
+          _ = 1 := by rw [hL'B, hR'B, Matrix.mul_one]
+      simp [h1, h2, Matrix.fromBlocks_one]
+    calc
+      A.rank + B.rank = Fintype.card (Fin A.rank ⊕ Fin B.rank) := by simp
+      _ = (1 : Matrix (Fin A.rank ⊕ Fin B.rank) _ ℂ).rank := Matrix.rank_one.symm
+      _ = (Matrix.fromBlocks LA' 0 0 LB' * Matrix.fromBlocks A 0 0 B *
+          Matrix.fromBlocks RA' 0 0 RB').rank := by rw [hid]
+      _ ≤ (Matrix.fromBlocks LA' 0 0 LB' * Matrix.fromBlocks A 0 0 B).rank :=
+        Matrix.rank_mul_le_left _ _
+      _ ≤ (Matrix.fromBlocks A 0 0 B).rank := Matrix.rank_mul_le_right _ _
+  exact le_antisymm hle hge
+
+private lemma rank_kron_mul {m₁ n₁ m₂ n₂ : Type*}
+    [Fintype m₁] [Fintype n₁] [Fintype m₂] [Fintype n₂]
+    [DecidableEq m₁] [DecidableEq n₁] [DecidableEq m₂] [DecidableEq n₂]
+    (A : Matrix m₁ n₁ ℂ) (B : Matrix m₂ n₂ ℂ) :
+    (Matrix.kroneckerMap (· * ·) A B).rank = A.rank * B.rank := by
+  open scoped Kronecker in
+  obtain ⟨LA, RA, LA', RA', hA, hL'A, hR'A⟩ := exists_full_rank_factorization A
+  obtain ⟨LB, RB, LB', RB', hB, hL'B, hR'B⟩ := exists_full_rank_factorization B
+  have hle : (A ⊗ₖ B).rank ≤ A.rank * B.rank := by
+    have hfac : A ⊗ₖ B = (LA ⊗ₖ LB) * (RA ⊗ₖ RB) := by
+      rw [← Matrix.mul_kronecker_mul]
+      exact congrArg₂ (· ⊗ₖ ·) hA hB
+    rw [hfac]
+    calc
+      ((LA ⊗ₖ LB) * (RA ⊗ₖ RB)).rank ≤ (LA ⊗ₖ LB).rank := Matrix.rank_mul_le_left _ _
+      _ ≤ Fintype.card (Fin A.rank × Fin B.rank) := Matrix.rank_le_card_width _
+      _ = A.rank * B.rank := by simp
+  have hge : A.rank * B.rank ≤ (A ⊗ₖ B).rank := by
+    have hid : (LA' ⊗ₖ LB') * (A ⊗ₖ B) * (RA' ⊗ₖ RB') =
+        (1 : Matrix (Fin A.rank × Fin B.rank) _ ℂ) := by
+      rw [← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul]
+      have h1 : LA' * A * RA' = 1 := by
+        calc
+          LA' * A * RA' = LA' * (LA * RA) * RA' := congrArg (fun M => LA' * M * RA') hA
+          _ = (LA' * LA) * (RA * RA') := by simp only [Matrix.mul_assoc]
+          _ = 1 := by rw [hL'A, hR'A, Matrix.mul_one]
+      have h2 : LB' * B * RB' = 1 := by
+        calc
+          LB' * B * RB' = LB' * (LB * RB) * RB' := congrArg (fun M => LB' * M * RB') hB
+          _ = (LB' * LB) * (RB * RB') := by simp only [Matrix.mul_assoc]
+          _ = 1 := by rw [hL'B, hR'B, Matrix.mul_one]
+      rw [h1, h2, Matrix.one_kronecker_one]
+    calc
+      A.rank * B.rank = Fintype.card (Fin A.rank × Fin B.rank) := by simp
+      _ = (1 : Matrix (Fin A.rank × Fin B.rank) _ ℂ).rank := Matrix.rank_one.symm
+      _ = ((LA' ⊗ₖ LB') * (A ⊗ₖ B) * (RA' ⊗ₖ RB')).rank := by rw [hid]
+      _ ≤ ((LA' ⊗ₖ LB') * (A ⊗ₖ B)).rank := Matrix.rank_mul_le_left _ _
+      _ ≤ (A ⊗ₖ B).rank := Matrix.rank_mul_le_right _ _
+  exact le_antisymm hle hge
+
+private def twoPointPairIdxEquiv {S : Type*} [DecidableEq S]
+    (x₀ x₁ : S) (hne : x₀ ≠ x₁) (hcov : ∀ x : S, x = x₀ ∨ x = x₁)
+    (n : BondProfile S) :
+    ((x : S) → Fin (n x)) ≃ Fin (n x₀) × Fin (n x₁) where
+  toFun idx := (idx x₀, idx x₁)
+  invFun p x := if hx : x = x₀ then hx ▸ p.1 else (hcov x |>.resolve_left hx) ▸ p.2
+  left_inv idx := by
+    ext x
+    by_cases hx : x = x₀
+    · subst hx; simp
+    · have hx1 : x = x₁ := (hcov x).resolve_left hx
+      subst hx1; simp [hne.symm]
+  right_inv p := by
+    ext <;> simp [hne, hne.symm]
+
+private lemma twoPointPairIdxEquiv_symm_x0 {S : Type*} [DecidableEq S]
+    (x₀ x₁ : S) (hne : x₀ ≠ x₁) (hcov : ∀ x : S, x = x₀ ∨ x = x₁)
+    (n : BondProfile S) (a : Fin (n x₀)) (b : Fin (n x₁)) :
+    (twoPointPairIdxEquiv x₀ x₁ hne hcov n).symm (a, b) x₀ = a := by
+  simp [twoPointPairIdxEquiv]
+
+private lemma twoPointPairIdxEquiv_symm_x1 {S : Type*} [DecidableEq S]
+    (x₀ x₁ : S) (hne : x₀ ≠ x₁) (hcov : ∀ x : S, x = x₀ ∨ x = x₁)
+    (n : BondProfile S) (a : Fin (n x₀)) (b : Fin (n x₁)) :
+    (twoPointPairIdxEquiv x₀ x₁ hne hcov n).symm (a, b) x₁ = b := by
+  simp [twoPointPairIdxEquiv, hne.symm]
+
+private def twoPointToMat {S : Type*} [DecidableEq S]
+    (x₀ x₁ : S) (hne : x₀ ≠ x₁) (hcov : ∀ x : S, x = x₀ ∨ x = x₁)
+    {n : BondProfile S} (T : PlacedTensor ℂ S n) :
+    Matrix (Fin (n x₀)) (Fin (n x₁)) ℂ :=
+  fun i j => T ((twoPointPairIdxEquiv x₀ x₁ hne hcov n).symm (i, j))
+
+private lemma twoPointToMat_restrict {S : Type*} [Fintype S] [DecidableEq S]
+    (x₀ x₁ : S) (hne : x₀ ≠ x₁) (hcov : ∀ x : S, x = x₀ ∨ x = x₁)
+    {n m : BondProfile S}
+    (f : ∀ x : S, Matrix (Fin (m x)) (Fin (n x)) ℂ) (T : PlacedTensor ℂ S n) :
+    twoPointToMat x₀ x₁ hne hcov (PlacedTensor.restrict f T) =
+      f x₀ * twoPointToMat x₀ x₁ hne hcov T * (f x₁).transpose := by
+  have huniv : (Finset.univ : Finset S) = {x₀, x₁} := by
+    ext x
+    simp [hcov x]
+  ext i₀ i₁
+  simp only [twoPointToMat, PlacedTensor.restrict]
+  let e := twoPointPairIdxEquiv x₀ x₁ hne hcov n
+  let em := twoPointPairIdxEquiv x₀ x₁ hne hcov m
+  have hp0 : (em.symm (i₀, i₁)) x₀ = i₀ := by simp [em, twoPointPairIdxEquiv]
+  have hp1 : (em.symm (i₀, i₁)) x₁ = i₁ := by simp [em, twoPointPairIdxEquiv, hne.symm]
+  have hsum : (∑ i : (x : S) → Fin (n x),
+      (∏ x : S, f x ((twoPointPairIdxEquiv x₀ x₁ hne hcov m).symm (i₀, i₁) x) (i x)) * T i) =
+      ∑ ab : Fin (n x₀) × Fin (n x₁), (f x₀ i₀ ab.1 * f x₁ i₁ ab.2) * T (e.symm ab) := by
+    refine Fintype.sum_equiv e _ _ (fun i => ?_)
+    have hp0' : (twoPointPairIdxEquiv x₀ x₁ hne hcov m).symm (i₀, i₁) x₀ = i₀ := hp0
+    have hp1' : (twoPointPairIdxEquiv x₀ x₁ hne hcov m).symm (i₀, i₁) x₁ = i₁ := hp1
+    rw [huniv, Finset.prod_pair hne, hp0', hp1']
+    change (f x₀ i₀ (i x₀) * f x₁ i₁ (i x₁)) * T i =
+      (f x₀ i₀ (e i).1 * f x₁ i₁ (e i).2) * T (e.symm (e i))
+    congr 2
+    exact (e.symm_apply_apply i).symm
+  rw [hsum, Fintype.sum_prod_type]
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun a _ => ?_
+  dsimp [twoPointToMat, e]
+  ring
+
+private lemma rank_const_one_col {a : ℕ} (ha : 0 < a) (c : ℂ) (hc : c ≠ 0) :
+    Matrix.rank (fun (_ : Fin a) (_ : Fin 1) => c) = 1 := by
+  haveI : NeZero a := ⟨ha.ne'⟩
+  let M : Matrix (Fin a) (Fin 1) ℂ := fun _ _ => c
+  have hle : M.rank ≤ 1 := by simpa using Matrix.rank_le_card_width M
+  let L' : Matrix (Fin 1) (Fin a) ℂ := fun _ i => if i = 0 then c⁻¹ else 0
+  have hid : L' * M = 1 := by
+    ext i j
+    rw [Matrix.mul_apply, Matrix.one_apply, if_pos (Subsingleton.elim i j)]
+    simp [L', M, hc, Fin.eq_zero]
+  have hge : 1 ≤ M.rank := by
+    calc
+      1 = Fintype.card (Fin 1) := by simp
+      _ = (1 : Matrix (Fin 1) (Fin 1) ℂ).rank := Matrix.rank_one.symm
+      _ = (L' * M).rank := by rw [hid]
+      _ ≤ M.rank := Matrix.rank_mul_le_right L' M
+  exact le_antisymm hle hge
+
+private lemma rank_const_one_row {a : ℕ} (ha : 0 < a) (c : ℂ) (hc : c ≠ 0) :
+    Matrix.rank (fun (_ : Fin 1) (_ : Fin a) => c) = 1 := by
+  let M : Matrix (Fin 1) (Fin a) ℂ := fun _ _ => c
+  change M.rank = 1
+  have hcol : M.transpose.rank = 1 := rank_const_one_col ha c hc
+  rw [← Matrix.rank_transpose]
+  exact hcol
+
+private lemma twoPoint_cov {S : Type*} [DecidableEq S]
+    (emb : S ↪ TwoPoint) (x₀ x₁ : S) (hx₀ : emb x₀ = 0) (hx₁ : emb x₁ = 1) (x : S) :
+    x = x₀ ∨ x = x₁ := by
+  have h : emb x = 0 ∨ emb x = 1 := by generalize emb x = y; fin_cases y <;> simp
+  rcases h with h0 | h1
+  · exact Or.inl (emb.injective (h0.trans hx₀.symm))
+  · exact Or.inr (emb.injective (h1.trans hx₁.symm))
+
+/-- **Anti-Vacuity Consistency Witness:**
+`CroftonSpectralSystem TwoPoint` is constructively inhabited in the Lean kernel (modulo zero
+custom axioms), proving that the gated `CroftonSpectralSystem` axioms are mutually consistent. -/
+theorem nonempty_twoPoint_croftonSpectralSystem :
+    Nonempty (CroftonSpectralSystem TwoPoint) := by
+  classical
+  refine ⟨{
+    phi := fun emb n T =>
+      if h : 0 < croftonWidth (Finset.univ.map emb) then
+        let ex := (twoPoint_emb_pos_iff emb).mp h
+        let x₀ := Classical.choose ex.1
+        let x₁ := Classical.choose ex.2
+        have hx₀ : emb x₀ = 0 := Classical.choose_spec ex.1
+        have hx₁ : emb x₁ = 1 := Classical.choose_spec ex.2
+        have hne : x₀ ≠ x₁ := fun h01 => by
+          have : (0 : TwoPoint) = 1 := by rw [← hx₀, ← hx₁, h01]
+          exact absurd this (by decide)
+        have hcov : ∀ x, x = x₀ ∨ x = x₁ := twoPoint_cov emb x₀ x₁ hx₀ hx₁
+        ((twoPointToMat x₀ x₁ hne hcov T).rank : ℝ)
+      else
+        if T = 0 then 0 else 1
+    phi_nonneg := by
+      intro S _ _ emb n T
+      by_cases h : 0 < croftonWidth (Finset.univ.map emb)
+      · simp only [dif_pos h]; positivity
+      · simp only [dif_neg h]; split_ifs <;> norm_num
+    phi_zero := by
+      intro S _ _ emb n
+      by_cases h : 0 < croftonWidth (Finset.univ.map emb)
+      · simp only [dif_pos h]
+        have hz : ∀ x₀ x₁ hne hcov,
+            twoPointToMat x₀ x₁ hne hcov (0 : PlacedTensor ℂ S n) = 0 :=
+          fun _ _ _ _ => by ext i j; rfl
+        rw [hz, Matrix.rank_zero, Nat.cast_zero]
+      · simp [dif_neg h]
+    mono_restrict := by
+      intro S _ _ emb n m f T
+      by_cases h : 0 < croftonWidth (Finset.univ.map emb)
+      · simp only [dif_pos h]
+        norm_cast
+        rw [twoPointToMat_restrict]
+        exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_mul_le_right _ _)
+      · simp only [dif_neg h]
+        by_cases hT : T = 0
+        · subst hT
+          have h0 : PlacedTensor.restrict f (0 : PlacedTensor ℂ S n) = 0 := by
+            ext j; simp [PlacedTensor.restrict]
+          simp [h0]
+        · split_ifs <;> norm_num
+    mul_tprod := by
+      intro S _ _ emb n₁ n₂ T₁ T₂
+      by_cases h : 0 < croftonWidth (Finset.univ.map emb)
+      · simp only [dif_pos h]
+        norm_cast
+        set ex := (twoPoint_emb_pos_iff emb).mp h
+        set x₀ := Classical.choose ex.1
+        set x₁ := Classical.choose ex.2
+        have hx₀ : emb x₀ = 0 := Classical.choose_spec ex.1
+        have hx₁ : emb x₁ = 1 := Classical.choose_spec ex.2
+        have hne : x₀ ≠ x₁ := fun h01 => by
+          have : (0 : TwoPoint) = 1 := by rw [← hx₀, ← hx₁, h01]
+          exact absurd this (by decide)
+        have hcov : ∀ x, x = x₀ ∨ x = x₁ := twoPoint_cov emb x₀ x₁ hx₀ hx₁
+        have hre : twoPointToMat x₀ x₁ hne hcov (PlacedTensor.tprod T₁ T₂) =
+            Matrix.reindex finProdFinEquiv finProdFinEquiv
+              (Matrix.kroneckerMap (· * ·)
+                (twoPointToMat x₀ x₁ hne hcov T₁) (twoPointToMat x₀ x₁ hne hcov T₂)) := by
+          ext i j
+          simp only [twoPointToMat, PlacedTensor.tprod, Matrix.reindex_apply,
+            Matrix.submatrix_apply, Matrix.kroneckerMap_apply]
+          have h0 : (twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x * n₂ x)).symm (i, j) x₀ = i := by
+            simp [twoPointPairIdxEquiv]
+          have h1 : (twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x * n₂ x)).symm (i, j) x₁ = j := by
+            simp [twoPointPairIdxEquiv, hne.symm]
+          have he₁ : (twoPointPairIdxEquiv x₀ x₁ hne hcov n₁).symm
+              ((finProdFinEquiv.symm i).1, (finProdFinEquiv.symm j).1) =
+              fun x => (finProdFinEquiv.symm
+                ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x * n₂ x)).symm (i, j) x)).1 := by
+            ext x
+            rcases hcov x with rfl | rfl <;> simp [twoPointPairIdxEquiv, hne.symm]
+          have he₂ : (twoPointPairIdxEquiv x₀ x₁ hne hcov n₂).symm
+              ((finProdFinEquiv.symm i).2, (finProdFinEquiv.symm j).2) =
+              fun x => (finProdFinEquiv.symm
+                ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x * n₂ x)).symm (i, j) x)).2 := by
+            ext x
+            rcases hcov x with rfl | rfl <;> simp [twoPointPairIdxEquiv, hne.symm]
+          rw [← he₁, ← he₂]
+        rw [hre, Matrix.rank_reindex, rank_kron_mul]
+      · simp only [dif_neg h]
+        have hzero : PlacedTensor.tprod T₁ T₂ = 0 ↔ T₁ = 0 ∨ T₂ = 0 := by
+          constructor
+          · intro hp
+            by_contra hne
+            push Not at hne
+            have hT₁ : ∃ idx₁, T₁ idx₁ ≠ 0 := by
+              by_contra h0; apply hne.1; ext idx₁; by_contra hc; exact h0 ⟨idx₁, hc⟩
+            have hT₂ : ∃ idx₂, T₂ idx₂ ≠ 0 := by
+              by_contra h0; apply hne.2; ext idx₂; by_contra hc; exact h0 ⟨idx₂, hc⟩
+            obtain ⟨idx₁, h1⟩ := hT₁
+            obtain ⟨idx₂, h2⟩ := hT₂
+            have hp0 := congrFun hp (fun x => finProdFinEquiv (idx₁ x, idx₂ x))
+            simp only [PlacedTensor.tprod, Equiv.symm_apply_apply, Pi.zero_apply] at hp0
+            exact mul_ne_zero h1 h2 hp0
+          · rintro (rfl | rfl) <;> ext idx <;> simp [PlacedTensor.tprod]
+        by_cases h1 : T₁ = 0 <;> by_cases h2 : T₂ = 0
+        · subst h1; subst h2
+          simp [show PlacedTensor.tprod (0 : PlacedTensor ℂ S n₁) (0 : PlacedTensor ℂ S n₂) = 0 by
+            ext idx; simp [PlacedTensor.tprod]]
+        · subst h1
+          simp [h2, show PlacedTensor.tprod (0 : PlacedTensor ℂ S n₁) T₂ = 0 by
+            ext idx; simp [PlacedTensor.tprod]]
+        · subst h2
+          simp [h1, show PlacedTensor.tprod T₁ (0 : PlacedTensor ℂ S n₂) = 0 by
+            ext idx; simp [PlacedTensor.tprod]]
+        · have hnz : PlacedTensor.tprod T₁ T₂ ≠ 0 := by
+            intro hc
+            rcases hzero.mp hc with h' | h'
+            · exact h1 h'
+            · exact h2 h'
+          simp [h1, h2, hnz]
+    add_dsum := by
+      intro S _ _ emb n₁ n₂ T₁ T₂ h
+      simp only [dif_pos h]
+      norm_cast
+      set ex := (twoPoint_emb_pos_iff emb).mp h
+      set x₀ := Classical.choose ex.1
+      set x₁ := Classical.choose ex.2
+      have hx₀ : emb x₀ = 0 := Classical.choose_spec ex.1
+      have hx₁ : emb x₁ = 1 := Classical.choose_spec ex.2
+      have hne : x₀ ≠ x₁ := fun h01 => by
+        have : (0 : TwoPoint) = 1 := by rw [← hx₀, ← hx₁, h01]
+        exact absurd this (by decide)
+      have hcov : ∀ x, x = x₀ ∨ x = x₁ := twoPoint_cov emb x₀ x₁ hx₀ hx₁
+      have hre : twoPointToMat x₀ x₁ hne hcov (PlacedTensor.dsum T₁ T₂) =
+          Matrix.reindex finSumFinEquiv finSumFinEquiv
+            (Matrix.fromBlocks (twoPointToMat x₀ x₁ hne hcov T₁) 0 0
+              (twoPointToMat x₀ x₁ hne hcov T₂)) := by
+        ext i j
+        simp only [twoPointToMat, PlacedTensor.dsum, Matrix.reindex_apply, Matrix.submatrix_apply]
+        obtain ⟨si, rfl⟩ := finSumFinEquiv.surjective i
+        obtain ⟨sj, rfl⟩ := finSumFinEquiv.surjective j
+        simp only [Equiv.symm_apply_apply]
+        rcases si with a | a <;> rcases sj with b | b
+        · have hall : ∀ x, ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x + n₂ x)).symm
+              (finSumFinEquiv (Sum.inl a), finSumFinEquiv (Sum.inl b)) x : ℕ) < n₁ x := fun x => by
+            rcases hcov x with rfl | rfl <;> simp [twoPointPairIdxEquiv, hne.symm, a.isLt, b.isLt]
+          rw [dif_pos hall]
+          simp only [Matrix.fromBlocks_apply₁₁]
+          congr 1
+          ext x
+          rcases hcov x with rfl | rfl <;> simp [twoPointPairIdxEquiv, hne.symm]
+        · have hn1 : ¬ ∀ x, ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x + n₂ x)).symm
+              (finSumFinEquiv (Sum.inl a), finSumFinEquiv (Sum.inr b)) x : ℕ) < n₁ x := fun hc => by
+            have := hc x₁
+            simp [twoPointPairIdxEquiv, hne.symm] at this
+          have hn2 : ¬ ∀ x, n₁ x ≤ ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x + n₂ x)).symm
+              (finSumFinEquiv (Sum.inl a), finSumFinEquiv (Sum.inr b)) x : ℕ) := fun hc => by
+            have := hc x₀
+            simp [twoPointPairIdxEquiv] at this
+            omega
+          rw [dif_neg hn1, dif_neg hn2]
+          simp
+        · have hn1 : ¬ ∀ x, ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x + n₂ x)).symm
+              (finSumFinEquiv (Sum.inr a), finSumFinEquiv (Sum.inl b)) x : ℕ) < n₁ x := fun hc => by
+            have := hc x₀
+            simp [twoPointPairIdxEquiv] at this
+          have hn2 : ¬ ∀ x, n₁ x ≤ ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x + n₂ x)).symm
+              (finSumFinEquiv (Sum.inr a), finSumFinEquiv (Sum.inl b)) x : ℕ) := fun hc => by
+            have := hc x₁
+            simp [twoPointPairIdxEquiv, hne.symm] at this
+            omega
+          rw [dif_neg hn1, dif_neg hn2]
+          simp
+        · have hn1 : ¬ ∀ x, ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x + n₂ x)).symm
+              (finSumFinEquiv (Sum.inr a), finSumFinEquiv (Sum.inr b)) x : ℕ) < n₁ x := fun hc => by
+            have := hc x₀
+            simp [twoPointPairIdxEquiv] at this
+          have hall : ∀ x, n₁ x ≤ ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x + n₂ x)).symm
+              (finSumFinEquiv (Sum.inr a), finSumFinEquiv (Sum.inr b)) x : ℕ) := fun x => by
+            rcases hcov x with rfl | rfl <;> simp [twoPointPairIdxEquiv, hne.symm]
+          rw [dif_neg hn1, dif_pos hall]
+          simp only [Matrix.fromBlocks_apply₂₂]
+          congr 1
+          ext x
+          rcases hcov x with rfl | rfl <;> simp [twoPointPairIdxEquiv, hne.symm]
+      rw [hre, Matrix.rank_reindex, rank_fromBlocks_diag]
+    calib_shared := by
+      intro S _ _ emb I d hd h
+      simp only [dif_pos h]
+      set ex := (twoPoint_emb_pos_iff emb).mp h
+      set x₀ := Classical.choose ex.1
+      set x₁ := Classical.choose ex.2
+      have hx₀ : emb x₀ = 0 := Classical.choose_spec ex.1
+      have hx₁ : emb x₁ = 1 := Classical.choose_spec ex.2
+      have hne : x₀ ≠ x₁ := fun h01 => by
+        have : (0 : TwoPoint) = 1 := by rw [← hx₀, ← hx₁, h01]
+        exact absurd this (by decide)
+      have hcov : ∀ x, x = x₀ ∨ x = x₁ := twoPoint_cov emb x₀ x₁ hx₀ hx₁
+      have hΔuniv : croftonWidth (Finset.univ.map emb) = 1 := by
+        rw [twoPoint_croftonWidth_eq, if_pos]
+        simp only [Finset.mem_map, Finset.mem_univ, true_and]
+        exact ⟨⟨x₀, hx₀⟩, ⟨x₁, hx₁⟩⟩
+      have hΔI : croftonWidth (I.map emb) =
+          if x₀ ∈ I ∧ x₁ ∈ I then 1 else 0 := by
+        rw [twoPoint_croftonWidth_eq]
+        have h0 : (0 : TwoPoint) ∈ I.map emb ↔ x₀ ∈ I := by
+          simp only [Finset.mem_map]
+          exact ⟨fun ⟨x, hx, hfx⟩ => emb.injective (hfx.trans hx₀.symm) ▸ hx,
+            fun hx => ⟨x₀, hx, hx₀⟩⟩
+        have h1 : (1 : TwoPoint) ∈ I.map emb ↔ x₁ ∈ I := by
+          simp only [Finset.mem_map]
+          exact ⟨fun ⟨x, hx, hfx⟩ => emb.injective (hfx.trans hx₁.symm) ▸ hx,
+            fun hx => ⟨x₁, hx, hx₁⟩⟩
+        simp [h0, h1]
+      rw [hΔuniv, hΔI]
+      by_cases hx0 : x₀ ∈ I <;> by_cases hx1 : x₁ ∈ I
+      · have hpos : croftonWidth (I.map emb) = 1 := by simp [hΔI, hx0, hx1]
+        have heq_w : (if x₀ ∈ I ∧ x₁ ∈ I then (1 : ℝ) else 0) / 1 = 1 := by simp [hx0, hx1]
+        rw [heq_w, Real.rpow_one]
+        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin d := finCongr (if_pos hx0)
+        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin d := finCongr (if_pos hx1)
+        have hmat : Matrix.reindex e₀ e₁
+            (twoPointToMat x₀ x₁ hne hcov (PlacedTensor.sharedIndex (R := ℂ) I d)) =
+            (1 : Matrix (Fin d) (Fin d) ℂ) := by
+          ext i j
+          simp only [Matrix.reindex_apply, Matrix.submatrix_apply, twoPointToMat,
+            PlacedTensor.sharedIndex, Matrix.one_apply]
+          have hcond : ∀ k : Fin d,
+              (∀ x, x ∈ I →
+                (((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => if x ∈ I then d else 1)).symm (e₀.symm i, e₁.symm j) x).val) =
+                  k.val) ↔ (k = i ∧ k = j) := by
+            intro k
+            constructor
+            · intro hf
+              have h0 := hf x₀ hx0
+              have h1 := hf x₁ hx1
+              rw [twoPointPairIdxEquiv_symm_x0] at h0
+              rw [twoPointPairIdxEquiv_symm_x1] at h1
+              simp only [e₀, e₁, finCongr_symm_apply, Fin.val_cast] at h0 h1
+              exact ⟨Fin.ext h0.symm, Fin.ext h1.symm⟩
+            · rintro ⟨rfl, hij⟩ x hxI
+              rcases hcov x with rfl | rfl
+              · simp [twoPointPairIdxEquiv, e₀]
+              · simp [twoPointPairIdxEquiv, hne.symm, e₁, hij]
+          simp_rw [hcond]
+          by_cases hij : i = j
+          · subst hij; simp
+          · have hnone : ∀ k : Fin d, ¬ (k = i ∧ k = j) := by rintro k ⟨rfl, h⟩; exact hij h
+            simp [hij, hnone]
+        have hrank : (twoPointToMat x₀ x₁ hne hcov
+            (PlacedTensor.sharedIndex (R := ℂ) I d)).rank = d := by
+          rw [← Matrix.rank_reindex e₀ e₁, hmat, Matrix.rank_one, Fintype.card_fin]
+        rw [hrank]
+      · have heq_w : (if x₀ ∈ I ∧ x₁ ∈ I then (1 : ℝ) else 0) / 1 = 0 := by simp [hx0, hx1]
+        rw [heq_w, Real.rpow_zero]
+        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin d := finCongr (if_pos hx0)
+        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin 1 := finCongr (if_neg hx1)
+        have hmat : Matrix.reindex e₀ e₁
+            (twoPointToMat x₀ x₁ hne hcov (PlacedTensor.sharedIndex (R := ℂ) I d)) =
+            fun (_ : Fin d) (_ : Fin 1) => (1 : ℂ) := by
+          ext i j
+          simp only [Matrix.reindex_apply, Matrix.submatrix_apply, twoPointToMat,
+            PlacedTensor.sharedIndex]
+          have hcond : ∀ k : Fin d,
+              (∀ x, x ∈ I →
+                (((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => if x ∈ I then d else 1)).symm (e₀.symm i, e₁.symm j) x).val) =
+                  k.val) ↔ k = i := by
+            intro k
+            constructor
+            · intro hf
+              have h0 := hf x₀ hx0
+              rw [twoPointPairIdxEquiv_symm_x0] at h0
+              simp only [e₀, finCongr_symm_apply, Fin.val_cast] at h0
+              exact Fin.ext h0.symm
+            · rintro rfl x hxI
+              rcases hcov x with rfl | rfl
+              · simp [twoPointPairIdxEquiv, e₀]
+              · exact absurd hxI hx1
+          simp_rw [hcond]
+          simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+        have hrank : (twoPointToMat x₀ x₁ hne hcov
+            (PlacedTensor.sharedIndex (R := ℂ) I d)).rank = 1 := by
+          rw [← Matrix.rank_reindex e₀ e₁, hmat]
+          exact rank_const_one_col hd 1 one_ne_zero
+        rw [hrank, Nat.cast_one]
+      · have heq_w : (if x₀ ∈ I ∧ x₁ ∈ I then (1 : ℝ) else 0) / 1 = 0 := by simp [hx0, hx1]
+        rw [heq_w, Real.rpow_zero]
+        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin 1 := finCongr (if_neg hx0)
+        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin d := finCongr (if_pos hx1)
+        have hmat : Matrix.reindex e₀ e₁
+            (twoPointToMat x₀ x₁ hne hcov (PlacedTensor.sharedIndex (R := ℂ) I d)) =
+            fun (_ : Fin 1) (_ : Fin d) => (1 : ℂ) := by
+          ext i j
+          simp only [Matrix.reindex_apply, Matrix.submatrix_apply, twoPointToMat,
+            PlacedTensor.sharedIndex]
+          have hcond : ∀ k : Fin d,
+              (∀ x, x ∈ I →
+                (((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => if x ∈ I then d else 1)).symm (e₀.symm i, e₁.symm j) x).val) =
+                  k.val) ↔ k = j := by
+            intro k
+            constructor
+            · intro hf
+              have h1 := hf x₁ hx1
+              rw [twoPointPairIdxEquiv_symm_x1] at h1
+              simp only [e₁, finCongr_symm_apply, Fin.val_cast] at h1
+              exact Fin.ext h1.symm
+            · rintro rfl x hxI
+              rcases hcov x with rfl | rfl
+              · exact absurd hxI hx0
+              · simp [twoPointPairIdxEquiv, hne.symm, e₁]
+          simp_rw [hcond]
+          simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+        have hrank : (twoPointToMat x₀ x₁ hne hcov
+            (PlacedTensor.sharedIndex (R := ℂ) I d)).rank = 1 := by
+          rw [← Matrix.rank_reindex e₀ e₁, hmat]
+          exact rank_const_one_row hd 1 one_ne_zero
+        rw [hrank, Nat.cast_one]
+      · have heq_w : (if x₀ ∈ I ∧ x₁ ∈ I then (1 : ℝ) else 0) / 1 = 0 := by simp [hx0, hx1]
+        rw [heq_w, Real.rpow_zero]
+        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin 1 := finCongr (if_neg hx0)
+        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin 1 := finCongr (if_neg hx1)
+        have hmat : Matrix.reindex e₀ e₁
+            (twoPointToMat x₀ x₁ hne hcov (PlacedTensor.sharedIndex (R := ℂ) I d)) =
+            fun (_ : Fin 1) (_ : Fin 1) => (d : ℂ) := by
+          ext i j
+          simp only [Matrix.reindex_apply, Matrix.submatrix_apply, twoPointToMat,
+            PlacedTensor.sharedIndex]
+          have hcond : ∀ k : Fin d,
+              (∀ x, x ∈ I →
+                (((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => if x ∈ I then d else 1)).symm (e₀.symm i, e₁.symm j) x).val) =
+                  k.val) ↔ True := fun k => iff_true_intro fun x hxI => by
+            rcases hcov x with rfl | rfl
+            · exact absurd hxI hx0
+            · exact absurd hxI hx1
+          simp only [hcond, ite_true, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+            nsmul_eq_mul, mul_one]
+        have hrank : (twoPointToMat x₀ x₁ hne hcov
+            (PlacedTensor.sharedIndex (R := ℂ) I d)).rank = 1 := by
+          rw [← Matrix.rank_reindex e₀ e₁, hmat]
+          exact rank_const_one_col Nat.one_pos (d : ℂ) (Nat.cast_ne_zero.mpr hd.ne')
+        rw [hrank, Nat.cast_one]
+  }⟩
 
 end ATG.Tier2
