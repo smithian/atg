@@ -408,21 +408,299 @@ private lemma frob_norm_one_sub_le {d : ℕ} (M : Matrix (Fin d) (Fin d) ℂ) :
   exact Real.sqrt_le_iff.mpr ⟨by positivity, hsum_le⟩
 
 /-!
-## 3. Main Simultaneous Two-Error Matrix Theorem (`L ≠ 0`, `2^q G ≠ 0`)
+## 3. General Prime-`p` Two-Error Decomposition & Matrix Rank Bound
 -/
 
-/-- **Simultaneous Two-Error Matrix Bound on `Fin 2` (`0 < d`, `0 < q`, `‖L‖_F < 1`):**
-Unconditionally connects integer Smith-Normal-Form unimodular elimination, `2^q` wraparound
-noise `G`, and continuous Frobenius residual error `L`:
-`(1 - β) * d - r ≤ (d / (b + q)) * log₂(1 + ‖L‖_F / √d)`. -/
-theorem two_error_matrix_rank_lower_bound
-    {d b q : ℕ} (hd : 0 < d)
-    (dec : TwoErrorDecomp (PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d) b q)
+/-- Certified prime-`p` two-error decomposition `Y = Z + G + L` over an arbitrary prime `p`:
+- `Z = p^{-b} • Z_int` has `p`-adic precision `b`,
+- `G = p^q • G_int` is entrywise divisible by `p^q` (`q ≥ 1`, arbitrary norm!),
+- `L = Y - Z - G` is the residual archimedean norm error. -/
+structure PrimeTwoErrorDecomp {S : Type} [Fintype S] [DecidableEq S]
+    {n : BondProfile S} (Y : PlacedTensor ℂ S n) (p b q : ℕ) where
+  hp     : Nat.Prime p
+  hq_pos : 0 < q
+  Z_int  : PlacedTensor ℤ S n
+  G_int  : PlacedTensor ℤ S n
+
+namespace PrimeTwoErrorDecomp
+
+variable {S : Type} [Fintype S] [DecidableEq S] {n : BondProfile S}
+  {Y : PlacedTensor ℂ S n} {p b q : ℕ}
+
+def Z (dec : PrimeTwoErrorDecomp Y p b q) : PlacedTensor ℂ S n :=
+  fun idx => (p : ℂ) ^ (-(b : ℤ)) * (dec.Z_int idx : ℂ)
+
+def G (dec : PrimeTwoErrorDecomp Y p b q) : PlacedTensor ℂ S n :=
+  fun idx => (p : ℂ) ^ (q : ℕ) * (dec.G_int idx : ℂ)
+
+def L (dec : PrimeTwoErrorDecomp Y p b q) : PlacedTensor ℂ S n :=
+  fun idx => Y idx - dec.Z idx - dec.G idx
+
+def modularLeakage (_dec : PrimeTwoErrorDecomp Y p b q) : ℝ :=
+  (b : ℝ) / ((b : ℝ) + (q : ℝ))
+
+end PrimeTwoErrorDecomp
+
+/-- **Core Matrix-Level Prime-`p` Simultaneous Two-Error Rank Lower Bound:**
+Given any `d × d` complex perturbation `M_L` (`‖M_L‖_F < 1`) and integer matrices `Z_int, G_int`
+with `I_d - M_L = p^{-b} Z_int + p^q G_int`, the rank `r` of `p^{-b} Z_int` obeys:
+`(1 - b / (b + q)) * d - r ≤ (d / ((b + q) * log₂ p)) * log₂(1 + ‖M_L‖_F / √d)`. -/
+theorem prime_matrix_two_error_rank_lower_bound
+    {d p b q : ℕ} (hd : 0 < d) (hp : Nat.Prime p) (hq : 0 < q)
+    (Z_int G_int : Matrix (Fin d) (Fin d) ℤ)
+    (M_L : Matrix (Fin d) (Fin d) ℂ)
+    (hdecomp : (1 : Matrix (Fin d) (Fin d) ℂ) - M_L =
+      ((p : ℂ) ^ (-(b : ℤ))) • (Z_int.map (Int.castRingHom ℂ)) +
+      ((p : ℂ) ^ (q : ℕ)) • (G_int.map (Int.castRingHom ℂ)))
+    (hML : Real.sqrt (∑ i : Fin d, ∑ j : Fin d, ‖M_L i j‖ ^ 2) < 1) :
+    let r : ℝ := ((((p : ℂ) ^ (-(b : ℤ))) • (Z_int.map (Int.castRingHom ℂ))).rank : ℝ)
+    let β : ℝ := (b : ℝ) / ((b : ℝ) + (q : ℝ))
+    (1 - β) * (d : ℝ) - r ≤
+      ((d : ℝ) / (((b : ℝ) + (q : ℝ)) * Real.logb 2 (p : ℝ))) *
+        Real.logb 2 (1 + Real.sqrt (∑ i : Fin d, ∑ j : Fin d, ‖M_L i j‖ ^ 2) / Real.sqrt (d : ℝ)) := by
+  classical
+  have hp_gt1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast hp.one_lt
+  have hpC_ne : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
+  have hpR_pos : (0 : ℝ) < (p : ℝ) := lt_trans zero_lt_one hp_gt1
+  let fL : ℝ := Real.sqrt (∑ i : Fin d, ∑ j : Fin d, ‖M_L i j‖ ^ 2)
+  have hfL_nn : 0 ≤ fL := Real.sqrt_nonneg _
+  have hML_lt1 : ∑ i : Fin d, ∑ j : Fin d, ‖M_L i j‖ ^ 2 < 1 := by
+    have hsq := pow_lt_pow_left₀ hML hfL_nn (by norm_num : 2 ≠ 0)
+    rw [one_pow, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _)] at hsq
+    exact hsq
+  let M_Z : Matrix (Fin d) (Fin d) ℂ := ((p : ℂ) ^ (-(b : ℤ))) • (Z_int.map (Int.castRingHom ℂ))
+  have hAC_rank : (Z_int.map (Int.castRingHom ℂ)).rank = M_Z.rank := by
+    have hsm1 : M_Z = ((p : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
+        (Z_int.map (Int.castRingHom ℂ)) := by
+      dsimp [M_Z]; rw [Matrix.smul_mul, Matrix.one_mul]
+    rw [hsm1]
+    have h1 : (((p : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
+        Z_int.map (Int.castRingHom ℂ)).rank ≤ (Z_int.map (Int.castRingHom ℂ)).rank :=
+      Matrix.rank_mul_le_right _ _
+    have h2 : (Z_int.map (Int.castRingHom ℂ)).rank ≤
+        (((p : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
+          Z_int.map (Int.castRingHom ℂ)).rank := by
+      have hinv : ((p : ℂ) ^ (b : ℤ) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
+          (((p : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
+            Z_int.map (Int.castRingHom ℂ)) = Z_int.map (Int.castRingHom ℂ) := by
+        rw [← Matrix.mul_assoc, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, ← smul_assoc,
+          smul_eq_mul, ← zpow_add₀ hpC_ne, add_neg_cancel, zpow_zero,
+          one_smul, Matrix.one_mul]
+      calc (Z_int.map (Int.castRingHom ℂ)).rank
+          = (((p : ℂ) ^ (b : ℤ) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
+              (((p : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
+                Z_int.map (Int.castRingHom ℂ))).rank := by rw [hinv]
+        _ ≤ (((p : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
+              Z_int.map (Int.castRingHom ℂ)).rank := Matrix.rank_mul_le_right _ _
+    exact (le_antisymm h1 h2).symm
+  obtain ⟨P, Pinv, Zrows, hPPinv, hZ_card, hZ_zero⟩ := int_matrix_unimodular_annihilate_rows Z_int
+  let rNat : ℕ := (Z_int.map (Int.castRingHom ℂ)).rank
+  have hrNat_eq : rNat = M_Z.rank := hAC_rank
+  have hrNat_le : rNat ≤ d := by
+    calc rNat ≤ Fintype.card (Fin d) := Matrix.rank_le_card_height _
+      _ = d := Fintype.card_fin d
+  let P_C : Matrix (Fin d) (Fin d) ℂ := P.map (Int.castRingHom ℂ)
+  let Pinv_C : Matrix (Fin d) (Fin d) ℂ := Pinv.map (Int.castRingHom ℂ)
+  have hP_C_inv : P_C * Pinv_C = 1 := by
+    have hm := congrArg (Matrix.map · (Int.castRingHom ℂ)) hPPinv
+    change Matrix.map P (Int.castRingHom ℂ) * Matrix.map Pinv (Int.castRingHom ℂ) = 1
+    rw [← Matrix.map_mul, hm, Matrix.map_one _ (map_zero _) (map_one _)]
+  have hP_C_det_ne : P_C.det ≠ 0 := by
+    intro h0
+    have h1 := congrArg Matrix.det hP_C_inv
+    rw [Matrix.det_mul, h0, zero_mul, Matrix.det_one] at h1
+    exact zero_ne_one h1
+  let W : Matrix (Fin d) (Fin d) ℂ := P_C * (1 - M_L)
+  let scaleVec : Fin d → ℂ := fun i =>
+    if i ∈ Zrows then (p : ℂ) ^ (-(q : ℤ)) else (p : ℂ) ^ (b : ℤ)
+  let W_int : Matrix (Fin d) (Fin d) ℤ := fun i j =>
+    if i ∈ Zrows then (P * G_int) i j else (p : ℤ) ^ (b + q) * (P * G_int) i j + (P * Z_int) i j
+  have hscaled_eq : Matrix.diagonal scaleVec * W = W_int.map (Int.castRingHom ℂ) := by
+    ext i j
+    rw [Matrix.diagonal_mul]
+    have hW_split : W = ((p : ℂ) ^ (-(b : ℤ))) • ((P * Z_int).map (Int.castRingHom ℂ)) +
+        ((p : ℂ) ^ (q : ℕ)) • ((P * G_int).map (Int.castRingHom ℂ)) := by
+      dsimp [W, P_C]
+      rw [hdecomp, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul]
+      change (p : ℂ) ^ (-(b : ℤ)) • (Matrix.map P (Int.castRingHom ℂ) * Matrix.map Z_int (Int.castRingHom ℂ)) +
+          (p : ℂ) ^ q • (Matrix.map P (Int.castRingHom ℂ) * Matrix.map G_int (Int.castRingHom ℂ)) =
+        (p : ℂ) ^ (-(b : ℤ)) • Matrix.map (P * Z_int) (Int.castRingHom ℂ) +
+          (p : ℂ) ^ q • Matrix.map (P * G_int) (Int.castRingHom ℂ)
+      rw [← Matrix.map_mul, ← Matrix.map_mul]
+    rw [hW_split]
+    by_cases hi : i ∈ Zrows
+    · have hPA0 : (P * Z_int) i j = 0 := hZ_zero i hi j
+      rw [Matrix.map_apply]
+      dsimp only [W_int]
+      rw [if_pos hi]
+      simp only [scaleVec, hi, ↓reduceIte, Matrix.add_apply, Matrix.smul_apply,
+        Matrix.map_apply, Int.coe_castRingHom, smul_eq_mul, hPA0, Int.cast_zero, mul_zero,
+        zero_add]
+      have hzpow : (p : ℂ) ^ (-(q : ℤ)) * (p : ℂ) ^ (q : ℕ) = 1 := by
+        rw [← zpow_natCast (p : ℂ) q, ← zpow_add₀ hpC_ne, neg_add_cancel, zpow_zero]
+      calc (p : ℂ) ^ (-(q : ℤ)) * ((p : ℂ) ^ (q : ℕ) * ((P * G_int) i j : ℂ))
+          = ((p : ℂ) ^ (-(q : ℤ)) * (p : ℂ) ^ (q : ℕ)) * ((P * G_int) i j : ℂ) := by ring
+        _ = ((P * G_int) i j : ℂ) := by rw [hzpow, one_mul]
+    · rw [Matrix.map_apply]
+      dsimp only [W_int]
+      rw [if_neg hi]
+      simp only [scaleVec, hi, ↓reduceIte, Matrix.add_apply, Matrix.smul_apply,
+        Matrix.map_apply, Int.coe_castRingHom, smul_eq_mul]
+      have hb_eq : (p : ℂ) ^ (b : ℤ) * (p : ℂ) ^ (-(b : ℤ)) = 1 := by
+        rw [← zpow_add₀ hpC_ne, add_neg_cancel, zpow_zero]
+      have hbq_eq : (p : ℂ) ^ (b : ℤ) * (p : ℂ) ^ (q : ℕ) = (p : ℂ) ^ (b + q) := by
+        rw [← zpow_natCast (p : ℂ) q, ← zpow_natCast (p : ℂ) (b + q),
+          ← zpow_add₀ hpC_ne, Nat.cast_add]
+      rw [mul_add, ← mul_assoc, hb_eq, one_mul, ← mul_assoc, hbq_eq]
+      push_cast
+      ring
+  let k : ℤ := W_int.det
+  have hk_det : (Matrix.diagonal scaleVec).det * W.det = (k : ℂ) := by
+    have hdet := congrArg Matrix.det hscaled_eq
+    have hdet_map : (W_int.map (Int.castRingHom ℂ)).det = (k : ℂ) := by
+      dsimp [k]
+      exact (RingHom.map_det (Int.castRingHom ℂ) W_int).symm
+    rw [Matrix.det_mul, hdet_map] at hdet
+    exact hdet
+  have hk_ne0 : k ≠ 0 := by
+    intro hk0
+    have h1ML_ne : (1 - M_L).det ≠ 0 := one_sub_det_ne_zero_of_frob_lt_one M_L hML_lt1
+    have hW_ne : W.det ≠ 0 := by
+      dsimp [W]; rw [Matrix.det_mul]; exact mul_ne_zero hP_C_det_ne h1ML_ne
+    have hdiag_ne : (Matrix.diagonal scaleVec).det ≠ 0 := by
+      rw [Matrix.det_diagonal]
+      refine Finset.prod_ne_zero_iff.mpr fun i _ => ?_
+      dsimp [scaleVec]
+      split_ifs <;> positivity
+    rw [hk0, Int.cast_zero] at hk_det
+    exact absurd hk_det (mul_ne_zero hdiag_ne hW_ne)
+  have hk_norm_ge1 : (1 : ℝ) ≤ ‖(k : ℂ)‖ := by
+    have h1 : (1 : ℤ) ≤ |k| := Int.one_le_abs hk_ne0
+    have h1R : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast h1
+    simpa using h1R
+  have hP_norm : ‖P_C.det‖ = 1 := by
+    have hPu : IsUnit P.det := by
+      have hm := congrArg Matrix.det hPPinv
+      rw [Matrix.det_mul, Matrix.det_one] at hm
+      exact isUnit_iff_exists_inv.mpr ⟨Pinv.det, hm⟩
+    have hmap : P_C.det = (P.det : ℂ) := (RingHom.map_det (Int.castRingHom ℂ) P).symm
+    rw [hmap]
+    rcases Int.isUnit_iff.mp hPu with h1 | hm1
+    · simp [h1]
+    · simp [hm1]
+  have hdiag_prod : ‖(Matrix.diagonal scaleVec).det‖ =
+      (p : ℝ) ^ ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) := by
+    rw [Matrix.det_diagonal]
+    have h_exp : (∏ i : Fin d, scaleVec i) =
+        (p : ℂ) ^ (∑ i : Fin d, if i ∈ Zrows then -(q : ℤ) else (b : ℤ)) := by
+      have hterm : ∀ i : Fin d, scaleVec i =
+          (p : ℂ) ^ (if i ∈ Zrows then -(q : ℤ) else (b : ℤ)) := fun i => by
+        dsimp [scaleVec]; split_ifs <;> rfl
+      simp_rw [hterm]
+      clear hterm
+      induction (Finset.univ : Finset (Fin d)) using Finset.induction_on with
+      | empty => simp
+      | insert a s ha ih =>
+        rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, zpow_add₀ hpC_ne]
+    rw [h_exp]
+    have hnorm_zpow : ∀ z : ℤ, ‖(p : ℂ) ^ z‖ = (p : ℝ) ^ (z : ℝ) := fun z => by
+      rw [norm_zpow, Complex.norm_natCast, Real.rpow_intCast]
+    rw [hnorm_zpow]
+    congr 1
+    have hcomp_card : (Finset.univ \ Zrows).card = rNat := by
+      rw [Finset.card_sdiff_of_subset (Finset.subset_univ Zrows), Finset.card_univ, Fintype.card_fin,
+        hZ_card]
+      omega
+    have hsum_split : (∑ i : Fin d, if i ∈ Zrows then -(q : ℤ) else (b : ℤ)) =
+        ((b : ℤ) * (rNat : ℤ) - (q : ℤ) * ((d - rNat : ℕ) : ℤ)) := by
+      have h1 : (∑ i : Fin d, if i ∈ Zrows then -(q : ℤ) else (b : ℤ)) =
+          (∑ i ∈ Zrows, -(q : ℤ)) + ∑ i ∈ Finset.univ \ Zrows, (b : ℤ) := by
+        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ Zrows)]
+        congr 1
+        · rw [Finset.filter_mem_eq_inter, Finset.univ_inter]
+          exact Finset.sum_congr rfl fun i hi => if_pos hi
+        · have hf : Finset.univ.filter (· ∉ Zrows) = Finset.univ \ Zrows := by
+            ext i; simp
+          rw [hf]
+          exact Finset.sum_congr rfl fun i hi => if_neg (Finset.mem_sdiff.mp hi).2
+      rw [h1, Finset.sum_const, Finset.sum_const, hZ_card, hcomp_card, nsmul_eq_mul, nsmul_eq_mul]
+      ring
+    rw [hsum_split]
+    push_cast
+    ring
+  have hnorm_det_bd : ‖(1 - M_L).det‖ ≤ (1 + fL / Real.sqrt (d : ℝ)) ^ d := by
+    have hd_pos : (0 : ℝ) < Real.sqrt (d : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hd)
+    have h1 := norm_det_le_frob_div_sqrt_pow hd (1 - M_L)
+    have h2 := frob_norm_one_sub_le M_L
+    have h3 : Real.sqrt (∑ i : Fin d, ∑ j : Fin d, ‖(1 - M_L) i j‖ ^ 2) / Real.sqrt (d : ℝ) ≤
+        1 + fL / Real.sqrt (d : ℝ) := by
+      calc Real.sqrt (∑ i : Fin d, ∑ j : Fin d, ‖(1 - M_L) i j‖ ^ 2) / Real.sqrt (d : ℝ)
+          ≤ (Real.sqrt (d : ℝ) + Real.sqrt (∑ i : Fin d, ∑ j : Fin d, ‖M_L i j‖ ^ 2)) /
+              Real.sqrt (d : ℝ) := div_le_div_of_nonneg_right h2 hd_pos.le
+        _ = 1 + fL / Real.sqrt (d : ℝ) := by
+            rw [add_div, div_self hd_pos.ne']
+    exact h1.trans (pow_le_pow_left₀ (div_nonneg (Real.sqrt_nonneg _) hd_pos.le) h3 d)
+  have hnorm_k_le : ‖(k : ℂ)‖ ≤
+      (p : ℝ) ^ ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) *
+        (1 + fL / Real.sqrt (d : ℝ)) ^ d := by
+    rw [← hk_det, norm_mul, hdiag_prod]
+    have hW_norm : ‖W.det‖ = ‖(1 - M_L).det‖ := by
+      dsimp [W]; rw [Matrix.det_mul, norm_mul, hP_norm, one_mul]
+    rw [hW_norm]
+    exact mul_le_mul_of_nonneg_left hnorm_det_bd (Real.rpow_nonneg hpR_pos.le _)
+  have h_ineq_prod : (1 : ℝ) ≤
+      (p : ℝ) ^ ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) *
+        (1 + fL / Real.sqrt (d : ℝ)) ^ d :=
+    hk_norm_ge1.trans hnorm_k_le
+  have hlogp_pos : 0 < Real.logb 2 (p : ℝ) := Real.logb_pos (by norm_num) hp_gt1
+  have hlog_le : (0 : ℝ) ≤
+      ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) * Real.logb 2 (p : ℝ) +
+      (d : ℝ) * Real.logb 2 (1 + fL / Real.sqrt (d : ℝ)) := by
+    have hsqrt_pos : 0 < Real.sqrt (d : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hd)
+    have h1L_pos : 0 < 1 + fL / Real.sqrt (d : ℝ) := by positivity
+    have hppow_pos : 0 < (p : ℝ) ^ ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) :=
+      Real.rpow_pos_of_pos hpR_pos _
+    have hprod_pos : 0 < (p : ℝ) ^ ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) *
+        (1 + fL / Real.sqrt (d : ℝ)) ^ d := by positivity
+    have hlogb := Real.logb_le_logb_of_le (b := 2) (by norm_num) (by norm_num : (0 : ℝ) < 1) h_ineq_prod
+    rw [Real.logb_one, Real.logb_mul hppow_pos.ne' (pow_ne_zero d h1L_pos.ne'),
+      Real.logb_rpow_eq_mul_logb_of_pos hpR_pos, Real.logb_pow] at hlogb
+    exact hlogb
+  have hsub_cast : ((d - rNat : ℕ) : ℝ) = (d : ℝ) - (rNat : ℝ) := by
+    rw [Nat.cast_sub hrNat_le]
+  have hbq_pos : (0 : ℝ) < (b : ℝ) + (q : ℝ) := by
+    have hq_pos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq
+    linarith [Nat.cast_nonneg (α := ℝ) b]
+  have hden_pos : 0 < ((b : ℝ) + (q : ℝ)) * Real.logb 2 (p : ℝ) := mul_pos hbq_pos hlogp_pos
+  rw [hsub_cast] at hlog_le
+  have hlin : ((q : ℝ) * (d : ℝ) - ((b : ℝ) + (q : ℝ)) * (rNat : ℝ)) * Real.logb 2 (p : ℝ) ≤
+      (d : ℝ) * Real.logb 2 (1 + fL / Real.sqrt (d : ℝ)) := by
+    linarith
+  have hdiv := div_le_div_of_nonneg_right hlin hden_pos.le
+  have hlhs_eq : (((q : ℝ) * (d : ℝ) - ((b : ℝ) + (q : ℝ)) * (rNat : ℝ)) * Real.logb 2 (p : ℝ)) /
+      (((b : ℝ) + (q : ℝ)) * Real.logb 2 (p : ℝ)) =
+      (1 - (b : ℝ) / ((b : ℝ) + (q : ℝ))) * (d : ℝ) - (rNat : ℝ) := by
+    field_simp [hbq_pos.ne', hlogp_pos.ne']
+    ring
+  have hrhs_eq : ((d : ℝ) * Real.logb 2 (1 + fL / Real.sqrt (d : ℝ))) /
+      (((b : ℝ) + (q : ℝ)) * Real.logb 2 (p : ℝ)) =
+      ((d : ℝ) / (((b : ℝ) + (q : ℝ)) * Real.logb 2 (p : ℝ))) *
+        Real.logb 2 (1 + fL / Real.sqrt (d : ℝ)) := by
+    ring
+  dsimp only [fL] at hdiv hrhs_eq ⊢
+  rw [← hrNat_eq, ← hlhs_eq, ← hrhs_eq]
+  exact hdiv
+
+/-- **Simultaneous Prime-`p` Two-Error Matrix Bound on `Fin 2` (`0 < d`, `p.Prime`, `0 < q`, `‖L‖_F < 1`):**
+`(1 - β) * d - r ≤ (d / ((b + q) * log₂ p)) * log₂(1 + ‖L‖_F / √d)`. -/
+theorem prime_two_error_matrix_rank_lower_bound
+    {d p b q : ℕ} (hd : 0 < d)
+    (dec : PrimeTwoErrorDecomp (PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d) p b q)
     (hL : tensorNorm dec.L < 1) :
     let r : ℝ := ((PlacedTensor.flattenCut dec.Z ({0} : Finset (Fin 2))).rank : ℝ)
     let β : ℝ := dec.modularLeakage
     (1 - β) * (d : ℝ) - r ≤
-      ((d : ℝ) / ((b : ℝ) + (q : ℝ))) *
+      ((d : ℝ) / (((b : ℝ) + (q : ℝ)) * Real.logb 2 (p : ℝ))) *
         Real.logb 2 (1 + tensorNorm dec.L / Real.sqrt (d : ℝ)) := by
   classical
   let Y := PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d
@@ -466,40 +744,14 @@ theorem two_error_matrix_rank_lower_bound
   let M_L : Matrix (Fin d) (Fin d) ℂ := fun i j => dec.L (idxOf i j)
   let M_Z : Matrix (Fin d) (Fin d) ℂ :=
     Matrix.reindex rowEq colEq (PlacedTensor.flattenCut dec.Z ({0} : Finset (Fin 2)))
-  have hMZ_eq : M_Z = ((2 : ℂ) ^ (-(b : ℤ))) • (A_int.map (Int.castRingHom ℂ)) := by
+  have hMZ_eq : M_Z = ((p : ℂ) ^ (-(b : ℤ))) • (A_int.map (Int.castRingHom ℂ)) := by
     ext i j
     simp only [M_Z, Matrix.reindex_apply, Matrix.submatrix_apply, PlacedTensor.flattenCut,
-      TwoErrorDecomp.Z, Matrix.smul_apply, smul_eq_mul, A_int]
+      PrimeTwoErrorDecomp.Z, Matrix.smul_apply, smul_eq_mul, A_int]
     rw [← idxOf_bij i j]
     rfl
   have hMZ_rank : M_Z.rank = (PlacedTensor.flattenCut dec.Z ({0} : Finset (Fin 2))).rank :=
     Matrix.rank_reindex rowEq colEq _
-  have hAC_rank : (A_int.map (Int.castRingHom ℂ)).rank = M_Z.rank := by
-    rw [hMZ_eq]
-    have hsm1 : ((2 : ℂ) ^ (-(b : ℤ)) • (A_int.map (Int.castRingHom ℂ))) =
-        ((2 : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
-          (A_int.map (Int.castRingHom ℂ)) := by
-      rw [Matrix.smul_mul, Matrix.one_mul]
-    rw [hsm1]
-    have h1 : (((2 : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
-        A_int.map (Int.castRingHom ℂ)).rank ≤ (A_int.map (Int.castRingHom ℂ)).rank :=
-      Matrix.rank_mul_le_right _ _
-    have h2 : (A_int.map (Int.castRingHom ℂ)).rank ≤
-        (((2 : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
-          A_int.map (Int.castRingHom ℂ)).rank := by
-      have hinv : ((2 : ℂ) ^ (b : ℤ) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
-          (((2 : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
-            A_int.map (Int.castRingHom ℂ)) = A_int.map (Int.castRingHom ℂ) := by
-        rw [← Matrix.mul_assoc, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, ← smul_assoc,
-          smul_eq_mul, ← zpow_add₀ (by norm_num : (2 : ℂ) ≠ 0), add_neg_cancel, zpow_zero,
-          one_smul, Matrix.one_mul]
-      calc (A_int.map (Int.castRingHom ℂ)).rank
-          = (((2 : ℂ) ^ (b : ℤ) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
-              (((2 : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
-                A_int.map (Int.castRingHom ℂ))).rank := by rw [hinv]
-        _ ≤ (((2 : ℂ) ^ (-(b : ℤ)) • (1 : Matrix (Fin d) (Fin d) ℂ)) *
-              A_int.map (Int.castRingHom ℂ)).rank := Matrix.rank_mul_le_right _ _
-    exact (le_antisymm h1 h2).symm
   have hY_id : ∀ i j : Fin d, Y (idxOf i j) = if i = j then 1 else 0 := by
     intro i j
     dsimp [Y, PlacedTensor.sharedIndex, idxOf]
@@ -523,18 +775,19 @@ theorem two_error_matrix_rank_lower_bound
       simp at h0 h1
       exact hij (Fin.ext (h0.trans h1.symm))
   have hdecomp_mat : (1 : Matrix (Fin d) (Fin d) ℂ) - M_L =
-      M_Z + ((2 : ℂ) ^ (q : ℕ)) • (G_intM.map (Int.castRingHom ℂ)) := by
+      ((p : ℂ) ^ (-(b : ℤ))) • (A_int.map (Int.castRingHom ℂ)) +
+      ((p : ℂ) ^ (q : ℕ)) • (G_intM.map (Int.castRingHom ℂ)) := by
     ext i j
-    have hZij : M_Z i j = (2 : ℂ) ^ (-(b : ℤ)) * (A_int i j : ℂ) := by
-      simp [hMZ_eq]
-    have hLij : M_L i j = Y (idxOf i j) - (2 : ℂ) ^ (-(b : ℤ)) * (A_int i j : ℂ) -
-        (2 : ℂ) ^ (q : ℕ) * (G_intM i j : ℂ) := by
-      dsimp [M_L, TwoErrorDecomp.L, TwoErrorDecomp.Z, TwoErrorDecomp.G, A_int, G_intM]
+    have hLij : M_L i j = Y (idxOf i j) - (p : ℂ) ^ (-(b : ℤ)) * (A_int i j : ℂ) -
+        (p : ℂ) ^ (q : ℕ) * (G_intM i j : ℂ) := by
+      dsimp [M_L, PrimeTwoErrorDecomp.L, PrimeTwoErrorDecomp.Z, PrimeTwoErrorDecomp.G, A_int, G_intM]
     rw [Matrix.sub_apply, Matrix.one_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
-      Matrix.map_apply, hLij, hZij, hY_id i j]
-    change (if i = j then (1 : ℂ) else 0) - _ = _ + (2 : ℂ) ^ (q : ℕ) * (G_intM i j : ℂ)
+      Matrix.smul_apply, smul_eq_mul, Matrix.map_apply, Matrix.map_apply, hLij, hY_id i j]
+    change (if i = j then (1 : ℂ) else 0) - _ =
+      (p : ℂ) ^ (-(b : ℤ)) * (A_int i j : ℂ) + (p : ℂ) ^ (q : ℕ) * (G_intM i j : ℂ)
     ring
-  have hML_frob : ∑ i : Fin d, ∑ j : Fin d, ‖M_L i j‖ ^ 2 = tensorNormSq dec.L := by
+  have hML_frob : Real.sqrt (∑ i : Fin d, ∑ j : Fin d, ‖M_L i j‖ ^ 2) = tensorNorm dec.L := by
+    congr 1
     dsimp [tensorNormSq, M_L]
     let eIdx : Fin d × Fin d ≃ ((x : Fin 2) → Fin (n_si x)) :=
       { toFun := fun p => idxOf p.1 p.2
@@ -543,211 +796,37 @@ theorem two_error_matrix_rank_lower_bound
         right_inv := fun f => by ext x; fin_cases x <;> simp [idxOf] }
     rw [← Equiv.sum_comp eIdx (fun idx => ‖dec.L idx‖ ^ 2), Fintype.sum_prod_type]
     rfl
-  have hML_lt1 : ∑ i : Fin d, ∑ j : Fin d, ‖M_L i j‖ ^ 2 < 1 := by
-    rw [hML_frob]
-    have hL_nn : 0 ≤ tensorNorm dec.L := Real.sqrt_nonneg _
-    have hsq := pow_lt_pow_left₀ hL hL_nn (by norm_num : 2 ≠ 0)
-    dsimp only [tensorNorm, tensorNormSq] at hsq
-    rw [one_pow, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)] at hsq
-    exact hsq
-  obtain ⟨P, Pinv, Zrows, hPPinv, hZ_card, hZ_zero⟩ := int_matrix_unimodular_annihilate_rows A_int
-  let rNat : ℕ := (A_int.map (Int.castRingHom ℂ)).rank
-  have hrNat_eq : rNat = (PlacedTensor.flattenCut dec.Z ({0} : Finset (Fin 2))).rank := by
-    change (A_int.map (Int.castRingHom ℂ)).rank = _
-    rw [hAC_rank, hMZ_rank]
-  have hrNat_le : rNat ≤ d := by
-    calc rNat ≤ Fintype.card (Fin d) := Matrix.rank_le_card_height _
-      _ = d := Fintype.card_fin d
-  let P_C : Matrix (Fin d) (Fin d) ℂ := P.map (Int.castRingHom ℂ)
-  let Pinv_C : Matrix (Fin d) (Fin d) ℂ := Pinv.map (Int.castRingHom ℂ)
-  have hP_C_inv : P_C * Pinv_C = 1 := by
-    have hm := congrArg (Matrix.map · (Int.castRingHom ℂ)) hPPinv
-    change Matrix.map P (Int.castRingHom ℂ) * Matrix.map Pinv (Int.castRingHom ℂ) = 1
-    rw [← Matrix.map_mul, hm, Matrix.map_one _ (map_zero _) (map_one _)]
-  have hP_C_det_ne : P_C.det ≠ 0 := by
-    intro h0
-    have h1 := congrArg Matrix.det hP_C_inv
-    rw [Matrix.det_mul, h0, zero_mul, Matrix.det_one] at h1
-    exact zero_ne_one h1
-  let W : Matrix (Fin d) (Fin d) ℂ := P_C * (1 - M_L)
-  let scaleVec : Fin d → ℂ := fun i =>
-    if i ∈ Zrows then (2 : ℂ) ^ (-(q : ℤ)) else (2 : ℂ) ^ (b : ℤ)
-  let W_int : Matrix (Fin d) (Fin d) ℤ := fun i j =>
-    if i ∈ Zrows then (P * G_intM) i j else (2 : ℤ) ^ (b + q) * (P * G_intM) i j + (P * A_int) i j
-  have hscaled_eq : Matrix.diagonal scaleVec * W = W_int.map (Int.castRingHom ℂ) := by
-    ext i j
-    rw [Matrix.diagonal_mul]
-    have hW_split : W = ((2 : ℂ) ^ (-(b : ℤ))) • ((P * A_int).map (Int.castRingHom ℂ)) +
-        ((2 : ℂ) ^ (q : ℕ)) • ((P * G_intM).map (Int.castRingHom ℂ)) := by
-      dsimp [W, P_C]
-      rw [hdecomp_mat, hMZ_eq, Matrix.mul_add, Matrix.mul_smul, Matrix.mul_smul]
-      change (2 : ℂ) ^ (-(b : ℤ)) • (Matrix.map P (Int.castRingHom ℂ) * Matrix.map A_int (Int.castRingHom ℂ)) +
-          (2 : ℂ) ^ q • (Matrix.map P (Int.castRingHom ℂ) * Matrix.map G_intM (Int.castRingHom ℂ)) =
-        (2 : ℂ) ^ (-(b : ℤ)) • Matrix.map (P * A_int) (Int.castRingHom ℂ) +
-          (2 : ℂ) ^ q • Matrix.map (P * G_intM) (Int.castRingHom ℂ)
-      rw [← Matrix.map_mul, ← Matrix.map_mul]
-    rw [hW_split]
-    by_cases hi : i ∈ Zrows
-    · have hPA0 : (P * A_int) i j = 0 := hZ_zero i hi j
-      rw [Matrix.map_apply]
-      dsimp only [W_int]
-      rw [if_pos hi]
-      simp only [scaleVec, hi, ↓reduceIte, Matrix.add_apply, Matrix.smul_apply,
-        Matrix.map_apply, Int.coe_castRingHom, smul_eq_mul, hPA0, Int.cast_zero, mul_zero,
-        zero_add]
-      have hzpow : (2 : ℂ) ^ (-(q : ℤ)) * (2 : ℂ) ^ (q : ℕ) = 1 := by
-        rw [← zpow_natCast (2 : ℂ) q, ← zpow_add₀ (by norm_num), neg_add_cancel, zpow_zero]
-      calc (2 : ℂ) ^ (-(q : ℤ)) * ((2 : ℂ) ^ (q : ℕ) * ((P * G_intM) i j : ℂ))
-          = ((2 : ℂ) ^ (-(q : ℤ)) * (2 : ℂ) ^ (q : ℕ)) * ((P * G_intM) i j : ℂ) := by ring
-        _ = ((P * G_intM) i j : ℂ) := by rw [hzpow, one_mul]
-    · rw [Matrix.map_apply]
-      dsimp only [W_int]
-      rw [if_neg hi]
-      simp only [scaleVec, hi, ↓reduceIte, Matrix.add_apply, Matrix.smul_apply,
-        Matrix.map_apply, Int.coe_castRingHom, smul_eq_mul]
-      have hb_eq : (2 : ℂ) ^ (b : ℤ) * (2 : ℂ) ^ (-(b : ℤ)) = 1 := by
-        rw [← zpow_add₀ (by norm_num), add_neg_cancel, zpow_zero]
-      have hbq_eq : (2 : ℂ) ^ (b : ℤ) * (2 : ℂ) ^ (q : ℕ) = (2 : ℂ) ^ (b + q) := by
-        rw [← zpow_natCast (2 : ℂ) q, ← zpow_natCast (2 : ℂ) (b + q),
-          ← zpow_add₀ (by norm_num), Nat.cast_add]
-      rw [mul_add, ← mul_assoc, hb_eq, one_mul, ← mul_assoc, hbq_eq]
-      push_cast
-      ring
-  let k : ℤ := W_int.det
-  have hk_det : (Matrix.diagonal scaleVec).det * W.det = (k : ℂ) := by
-    have hdet := congrArg Matrix.det hscaled_eq
-    have hdet_map : (W_int.map (Int.castRingHom ℂ)).det = (k : ℂ) := by
-      dsimp [k]
-      exact (RingHom.map_det (Int.castRingHom ℂ) W_int).symm
-    rw [Matrix.det_mul, hdet_map] at hdet
-    exact hdet
-  have hk_ne0 : k ≠ 0 := by
-    intro hk0
-    have h1ML_ne : (1 - M_L).det ≠ 0 := one_sub_det_ne_zero_of_frob_lt_one M_L hML_lt1
-    have hW_ne : W.det ≠ 0 := by
-      dsimp [W]; rw [Matrix.det_mul]; exact mul_ne_zero hP_C_det_ne h1ML_ne
-    have hdiag_ne : (Matrix.diagonal scaleVec).det ≠ 0 := by
-      rw [Matrix.det_diagonal]
-      refine Finset.prod_ne_zero_iff.mpr fun i _ => ?_
-      dsimp [scaleVec]
-      split_ifs <;> positivity
-    rw [hk0, Int.cast_zero] at hk_det
-    exact absurd hk_det (mul_ne_zero hdiag_ne hW_ne)
-  have hk_norm_ge1 : (1 : ℝ) ≤ ‖(k : ℂ)‖ := by
-    have h1 : (1 : ℤ) ≤ |k| := Int.one_le_abs hk_ne0
-    have h1R : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast h1
-    simpa using h1R
-  have hP_norm : ‖P_C.det‖ = 1 := by
-    have hPu : IsUnit P.det := by
-      have hm := congrArg Matrix.det hPPinv
-      rw [Matrix.det_mul, Matrix.det_one] at hm
-      exact isUnit_iff_exists_inv.mpr ⟨Pinv.det, hm⟩
-    have hmap : P_C.det = (P.det : ℂ) := (RingHom.map_det (Int.castRingHom ℂ) P).symm
-    rw [hmap]
-    rcases Int.isUnit_iff.mp hPu with h1 | hm1
-    · simp [h1]
-    · simp [hm1]
-  have hdiag_prod : ‖(Matrix.diagonal scaleVec).det‖ =
-      (2 : ℝ) ^ ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) := by
-    rw [Matrix.det_diagonal]
-    have h_exp : (∏ i : Fin d, scaleVec i) =
-        (2 : ℂ) ^ (∑ i : Fin d, if i ∈ Zrows then -(q : ℤ) else (b : ℤ)) := by
-      have hterm : ∀ i : Fin d, scaleVec i =
-          (2 : ℂ) ^ (if i ∈ Zrows then -(q : ℤ) else (b : ℤ)) := fun i => by
-        dsimp [scaleVec]; split_ifs <;> rfl
-      simp_rw [hterm]
-      clear hterm
-      induction (Finset.univ : Finset (Fin d)) using Finset.induction_on with
-      | empty => simp
-      | insert a s ha ih =>
-        rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, zpow_add₀ (by norm_num)]
-    rw [h_exp]
-    have hnorm_zpow : ∀ z : ℤ, ‖(2 : ℂ) ^ z‖ = (2 : ℝ) ^ (z : ℝ) := fun z => by
-      rw [norm_zpow, Complex.norm_ofNat, Real.rpow_intCast]
-    rw [hnorm_zpow]
-    congr 1
-    have hcomp_card : (Finset.univ \ Zrows).card = rNat := by
-      rw [Finset.card_sdiff_of_subset (Finset.subset_univ Zrows), Finset.card_univ, Fintype.card_fin,
-        hZ_card]
-      omega
-    have hsum_split : (∑ i : Fin d, if i ∈ Zrows then -(q : ℤ) else (b : ℤ)) =
-        ((b : ℤ) * (rNat : ℤ) - (q : ℤ) * ((d - rNat : ℕ) : ℤ)) := by
-      have h1 : (∑ i : Fin d, if i ∈ Zrows then -(q : ℤ) else (b : ℤ)) =
-          (∑ i ∈ Zrows, -(q : ℤ)) + ∑ i ∈ Finset.univ \ Zrows, (b : ℤ) := by
-        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ Zrows)]
-        congr 1
-        · rw [Finset.filter_mem_eq_inter, Finset.univ_inter]
-          exact Finset.sum_congr rfl fun i hi => if_pos hi
-        · have hf : Finset.univ.filter (· ∉ Zrows) = Finset.univ \ Zrows := by
-            ext i; simp
-          rw [hf]
-          exact Finset.sum_congr rfl fun i hi => if_neg (Finset.mem_sdiff.mp hi).2
-      rw [h1, Finset.sum_const, Finset.sum_const, hZ_card, hcomp_card, nsmul_eq_mul, nsmul_eq_mul]
-      ring
-    rw [hsum_split]
-    push_cast
-    ring
-  have hnorm_det_bd : ‖(1 - M_L).det‖ ≤ (1 + tensorNorm dec.L / Real.sqrt (d : ℝ)) ^ d := by
-    have hd_pos : (0 : ℝ) < Real.sqrt (d : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hd)
-    have h1 := norm_det_le_frob_div_sqrt_pow hd (1 - M_L)
-    have h2 := frob_norm_one_sub_le M_L
-    have h3 : Real.sqrt (∑ i : Fin d, ∑ j : Fin d, ‖(1 - M_L) i j‖ ^ 2) / Real.sqrt (d : ℝ) ≤
-        1 + tensorNorm dec.L / Real.sqrt (d : ℝ) := by
-      calc Real.sqrt (∑ i : Fin d, ∑ j : Fin d, ‖(1 - M_L) i j‖ ^ 2) / Real.sqrt (d : ℝ)
-          ≤ (Real.sqrt (d : ℝ) + Real.sqrt (∑ i : Fin d, ∑ j : Fin d, ‖M_L i j‖ ^ 2)) /
-              Real.sqrt (d : ℝ) := div_le_div_of_nonneg_right h2 hd_pos.le
-        _ = 1 + tensorNorm dec.L / Real.sqrt (d : ℝ) := by
-            rw [hML_frob, add_div, div_self hd_pos.ne']
-            rfl
-    exact h1.trans (pow_le_pow_left₀ (div_nonneg (Real.sqrt_nonneg _) hd_pos.le) h3 d)
-  have hnorm_k_le : ‖(k : ℂ)‖ ≤
-      (2 : ℝ) ^ ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) *
-        (1 + tensorNorm dec.L / Real.sqrt (d : ℝ)) ^ d := by
-    rw [← hk_det, norm_mul, hdiag_prod]
-    have hW_norm : ‖W.det‖ = ‖(1 - M_L).det‖ := by
-      dsimp [W]; rw [Matrix.det_mul, norm_mul, hP_norm, one_mul]
-    rw [hW_norm]
-    exact mul_le_mul_of_nonneg_left hnorm_det_bd (Real.rpow_nonneg (by norm_num) _)
-  have h_ineq_prod : (1 : ℝ) ≤
-      (2 : ℝ) ^ ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) *
-        (1 + tensorNorm dec.L / Real.sqrt (d : ℝ)) ^ d :=
-    hk_norm_ge1.trans hnorm_k_le
-  have hlog_le : (0 : ℝ) ≤ ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) +
-      (d : ℝ) * Real.logb 2 (1 + tensorNorm dec.L / Real.sqrt (d : ℝ)) := by
-    have hsqrt_pos : 0 < Real.sqrt (d : ℝ) := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hd)
-    have h1L_pos : 0 < 1 + tensorNorm dec.L / Real.sqrt (d : ℝ) := by
-      have : 0 ≤ tensorNorm dec.L := Real.sqrt_nonneg _
-      positivity
-    have h2pow_pos : 0 < (2 : ℝ) ^ ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) :=
-      Real.rpow_pos_of_pos (by norm_num) _
-    have hprod_pos : 0 < (2 : ℝ) ^ ((b : ℝ) * (rNat : ℝ) - (q : ℝ) * ((d - rNat : ℕ) : ℝ)) *
-        (1 + tensorNorm dec.L / Real.sqrt (d : ℝ)) ^ d := by positivity
-    have hlogb := Real.logb_le_logb_of_le (b := 2) (by norm_num) (by norm_num : (0 : ℝ) < 1) h_ineq_prod
-    rw [Real.logb_one, Real.logb_mul h2pow_pos.ne' (pow_ne_zero d h1L_pos.ne'),
-      Real.logb_rpow (by norm_num) (by norm_num : (2 : ℝ) ≠ 1), Real.logb_pow] at hlogb
-    simpa using hlogb
-  have hsub_cast : ((d - rNat : ℕ) : ℝ) = (d : ℝ) - (rNat : ℝ) := by
-    rw [Nat.cast_sub hrNat_le]
-  have hbq_pos : (0 : ℝ) < (b : ℝ) + (q : ℝ) := by
-    have hq_pos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr dec.hq_pos
-    linarith [Nat.cast_nonneg (α := ℝ) b]
-  rw [hsub_cast] at hlog_le
-  have hlin : (q : ℝ) * (d : ℝ) - ((b : ℝ) + (q : ℝ)) * (rNat : ℝ) ≤
-      (d : ℝ) * Real.logb 2 (1 + tensorNorm dec.L / Real.sqrt (d : ℝ)) := by
-    linarith
-  have hdiv := div_le_div_of_nonneg_right hlin hbq_pos.le
-  have hlhs_eq : ((q : ℝ) * (d : ℝ) - ((b : ℝ) + (q : ℝ)) * (rNat : ℝ)) / ((b : ℝ) + (q : ℝ)) =
-      (1 - dec.modularLeakage) * (d : ℝ) - (rNat : ℝ) := by
-    dsimp [TwoErrorDecomp.modularLeakage]
-    field_simp [hbq_pos.ne']
-    ring
-  have hrhs_eq : ((d : ℝ) * Real.logb 2 (1 + tensorNorm dec.L / Real.sqrt (d : ℝ))) /
-      ((b : ℝ) + (q : ℝ)) =
+  have hML_lt1 : Real.sqrt (∑ i : Fin d, ∑ j : Fin d, ‖M_L i j‖ ^ 2) < 1 := by
+    rwa [hML_frob]
+  have hmain := prime_matrix_two_error_rank_lower_bound hd dec.hp dec.hq_pos A_int G_intM M_L hdecomp_mat hML_lt1
+  dsimp only at hmain ⊢
+  rw [← hMZ_eq, hMZ_rank] at hmain
+  simpa [PrimeTwoErrorDecomp.modularLeakage, hML_frob] using hmain
+
+/-- **Simultaneous Two-Error Matrix Bound on `Fin 2` (`0 < d`, `0 < q`, `‖L‖_F < 1`):**
+Unconditionally connects integer Smith-Normal-Form unimodular elimination, `2^q` wraparound
+noise `G`, and continuous Frobenius residual error `L`:
+`(1 - β) * d - r ≤ (d / (b + q)) * log₂(1 + ‖L‖_F / √d)`. -/
+theorem two_error_matrix_rank_lower_bound
+    {d b q : ℕ} (hd : 0 < d)
+    (dec : TwoErrorDecomp (PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d) b q)
+    (hL : tensorNorm dec.L < 1) :
+    let r : ℝ := ((PlacedTensor.flattenCut dec.Z ({0} : Finset (Fin 2))).rank : ℝ)
+    let β : ℝ := dec.modularLeakage
+    (1 - β) * (d : ℝ) - r ≤
       ((d : ℝ) / ((b : ℝ) + (q : ℝ))) *
         Real.logb 2 (1 + tensorNorm dec.L / Real.sqrt (d : ℝ)) := by
-    ring
-  dsimp only
-  rw [← hrNat_eq, ← hlhs_eq, ← hrhs_eq]
-  exact hdiv
+  let pdec : PrimeTwoErrorDecomp (PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d) 2 b q :=
+    ⟨Nat.prime_two, dec.hq_pos, dec.Z_int, dec.G_int⟩
+  have hZ : pdec.Z = dec.Z := by ext idx; simp [pdec, PrimeTwoErrorDecomp.Z, TwoErrorDecomp.Z]
+  have hG : pdec.G = dec.G := by ext idx; simp [pdec, PrimeTwoErrorDecomp.G, TwoErrorDecomp.G]
+  have hL_eq : pdec.L = dec.L := by
+    ext idx; simp [PrimeTwoErrorDecomp.L, TwoErrorDecomp.L, hZ, hG]
+  have hres := prime_two_error_matrix_rank_lower_bound hd pdec (by simpa [hL_eq] using hL)
+  dsimp only at hres ⊢
+  rw [hZ, hL_eq] at hres
+  have hlog2 : Real.logb 2 ((2 : ℕ) : ℝ) = 1 := by norm_num
+  rw [hlog2, mul_one] at hres
+  exact hres
 
 end ATG.Tier3

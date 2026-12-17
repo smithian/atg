@@ -1192,7 +1192,7 @@ theorem flattenCut_dsum_rank {S : Type*} [Fintype S] [DecidableEq S]
   rw [heq]
   exact rank_fromBlocks_diag M₁ M₂
 
-private lemma croftonWidth_univ_eq_sum_cutWalls {X : Type*} [CroftonSpace X]
+lemma croftonWidth_univ_eq_sum_cutWalls {X : Type*} [CroftonSpace X]
     {S : Type} [Fintype S] [DecidableEq S]
     (emb : S ↪ X)
     (hmeas : ∀ x : S, MeasurableSet {w : CroftonSpace.Wall X | CroftonSpace.side w (emb x) = false}) :
@@ -1356,5 +1356,395 @@ theorem croftonCutEnergy_dsum_self {X : Type*} [CroftonSpace X]
   rw [hsum]
   simp_rw [mul_add, mul_one, Finset.sum_add_distrib]
   ring
+
+/-!
+## 8. 5-Party Holographic Entropy Cone: Cyclic Inequality & 4/6-GHZ Violations
+-/
+
+private def partIdx6 {S : Type} [DecidableEq S]
+    (A B C D E : Finset S) (x : S) : Fin 6 :=
+  if x ∈ A then 0 else
+  if x ∈ B then 1 else
+  if x ∈ C then 2 else
+  if x ∈ D then 3 else
+  if x ∈ E then 4 else 5
+
+private def unionMask5 {S : Type}
+    (A B C D E : Finset S) (f0 f1 f2 f3 f4 : Bool) : Finset S :=
+  (if f0 then A else ∅) ∪ (if f1 then B else ∅) ∪ (if f2 then C else ∅) ∪
+    (if f3 then D else ∅) ∪ (if f4 then E else ∅)
+
+private def boolCount3 (a b c d eb r : Bool) : Bool :=
+  decide (a.toNat + b.toNat + c.toNat + d.toNat + eb.toNat + r.toNat ≤ 3)
+
+private def fiveCyclicBoolCheck (a b c d eb r : Bool) : Bool :=
+  let n (p : Bool) : Nat := if p = true then 1 else 0
+  decide (n ((a || b) && (c || (d || (eb || r)))) +
+      n ((b || c) && (a || (d || (eb || r)))) +
+      n ((c || d) && (a || (b || (eb || r)))) +
+      n ((d || eb) && (a || (b || (c || r)))) +
+      n ((a || eb) && (b || (c || (d || r)))) +
+      n ((a || (b || (c || (d || eb)))) && r) ≤
+    n ((a || (b || c)) && (d || (eb || r))) +
+      n ((b || (c || d)) && (a || (eb || r))) +
+      n ((c || (d || eb)) && (a || (b || r))) +
+      n ((a || (d || eb)) && (b || (c || r))) +
+      n ((a || (b || eb)) && (c || (d || r))))
+
+private lemma fiveCyclicBoolCheck_of_count3 :
+    ∀ a b c d eb r : Bool, boolCount3 a b c d eb r = true → fiveCyclicBoolCheck a b c d eb r = true := by
+  decide
+
+private lemma crossesCut_unionMask5 {S : Type} [DecidableEq S]
+    (e : Hyperedge S) (A B C D E : Finset S)
+    (hAB : Disjoint A B) (hAC : Disjoint A C) (hAD : Disjoint A D) (hAE : Disjoint A E)
+    (hBC : Disjoint B C) (hBD : Disjoint B D) (hBE : Disjoint B E)
+    (hCD : Disjoint C D) (hCE : Disjoint C E) (hDE : Disjoint D E)
+    (f0 f1 f2 f3 f4 : Bool) :
+    let K := e.sites.image (partIdx6 A B C D E)
+    crossesCut e (unionMask5 A B C D E f0 f1 f2 f3 f4) =
+      (((f0 && decide ((0 : Fin 6) ∈ K)) || (f1 && decide ((1 : Fin 6) ∈ K)) ||
+        (f2 && decide ((2 : Fin 6) ∈ K)) || (f3 && decide ((3 : Fin 6) ∈ K)) ||
+        (f4 && decide ((4 : Fin 6) ∈ K))) &&
+       (((!f0) && decide ((0 : Fin 6) ∈ K)) || ((!f1) && decide ((1 : Fin 6) ∈ K)) ||
+        ((!f2) && decide ((2 : Fin 6) ∈ K)) || ((!f3) && decide ((3 : Fin 6) ∈ K)) ||
+        ((!f4) && decide ((4 : Fin 6) ∈ K)) || decide ((5 : Fin 6) ∈ K))) := by
+  intro K
+  have hmem_union : ∀ x : S, x ∈ unionMask5 A B C D E f0 f1 f2 f3 f4 ↔
+      (f0 = true ∧ x ∈ A) ∨ (f1 = true ∧ x ∈ B) ∨ (f2 = true ∧ x ∈ C) ∨
+      (f3 = true ∧ x ∈ D) ∨ (f4 = true ∧ x ∈ E) := fun x => by
+    dsimp only [unionMask5]
+    simp only [Finset.mem_union]
+    cases f0 <;> cases f1 <;> cases f2 <;> cases f3 <;> cases f4 <;>
+      simp [or_assoc]
+  have hidx_eq : ∀ x : S,
+      (partIdx6 A B C D E x = 0 ↔ x ∈ A) ∧
+      (partIdx6 A B C D E x = 1 ↔ x ∈ B) ∧
+      (partIdx6 A B C D E x = 2 ↔ x ∈ C) ∧
+      (partIdx6 A B C D E x = 3 ↔ x ∈ D) ∧
+      (partIdx6 A B C D E x = 4 ↔ x ∈ E) ∧
+      (partIdx6 A B C D E x = 5 ↔ x ∉ A ∧ x ∉ B ∧ x ∉ C ∧ x ∉ D ∧ x ∉ E) := fun x => by
+    dsimp [partIdx6]
+    by_cases hxA : x ∈ A
+    · have hB := Finset.disjoint_left.mp hAB hxA
+      have hC := Finset.disjoint_left.mp hAC hxA
+      have hD := Finset.disjoint_left.mp hAD hxA
+      have hE := Finset.disjoint_left.mp hAE hxA
+      simp [hxA, hB, hC, hD, hE]
+    · by_cases hxB : x ∈ B
+      · have hC := Finset.disjoint_left.mp hBC hxB
+        have hD := Finset.disjoint_left.mp hBD hxB
+        have hE := Finset.disjoint_left.mp hBE hxB
+        simp [hxA, hxB, hC, hD, hE]
+      · by_cases hxC : x ∈ C
+        · have hD := Finset.disjoint_left.mp hCD hxC
+          have hE := Finset.disjoint_left.mp hCE hxC
+          simp [hxA, hxB, hxC, hD, hE]
+        · by_cases hxD : x ∈ D
+          · have hE := Finset.disjoint_left.mp hDE hxD
+            simp [hxA, hxB, hxC, hxD, hE]
+          · by_cases hxE : x ∈ E
+            · simp [hxA, hxB, hxC, hxD, hxE]
+            · simp [hxA, hxB, hxC, hxD, hxE]
+  have hK : ∀ m : Fin 6, m ∈ K ↔ ∃ x ∈ e.sites, partIdx6 A B C D E x = m := fun m => by
+    simp [K, Finset.mem_image]
+  apply Bool.eq_iff_iff.mpr
+  simp only [crossesCut, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, Finset.Nonempty,
+    Finset.mem_inter, Finset.mem_sdiff]
+  simp only [hmem_union, hK]
+  refine and_congr ?_ ?_
+  · constructor
+    · rintro ⟨x, hx_e, hux⟩
+      rcases hux with ⟨hf, hx⟩ | ⟨hf, hx⟩ | ⟨hf, hx⟩ | ⟨hf, hx⟩ | ⟨hf, hx⟩
+      · left; left; left; left; exact ⟨hf, x, hx_e, (hidx_eq x).1.mpr hx⟩
+      · left; left; left; right; exact ⟨hf, x, hx_e, (hidx_eq x).2.1.mpr hx⟩
+      · left; left; right; exact ⟨hf, x, hx_e, (hidx_eq x).2.2.1.mpr hx⟩
+      · left; right; exact ⟨hf, x, hx_e, (hidx_eq x).2.2.2.1.mpr hx⟩
+      · right; exact ⟨hf, x, hx_e, (hidx_eq x).2.2.2.2.1.mpr hx⟩
+    · rintro ((((⟨hf, x, hx_e, hi⟩ | ⟨hf, x, hx_e, hi⟩) | ⟨hf, x, hx_e, hi⟩) | ⟨hf, x, hx_e, hi⟩) | ⟨hf, x, hx_e, hi⟩)
+      · exact ⟨x, hx_e, Or.inl ⟨hf, (hidx_eq x).1.mp hi⟩⟩
+      · exact ⟨x, hx_e, Or.inr (Or.inl ⟨hf, (hidx_eq x).2.1.mp hi⟩)⟩
+      · exact ⟨x, hx_e, Or.inr (Or.inr (Or.inl ⟨hf, (hidx_eq x).2.2.1.mp hi⟩))⟩
+      · exact ⟨x, hx_e, Or.inr (Or.inr (Or.inr (Or.inl ⟨hf, (hidx_eq x).2.2.2.1.mp hi⟩)))⟩
+      · exact ⟨x, hx_e, Or.inr (Or.inr (Or.inr (Or.inr ⟨hf, (hidx_eq x).2.2.2.2.1.mp hi⟩)))⟩
+  · constructor
+    · rintro ⟨y, hy_e, hy_not⟩
+      by_cases hyA : y ∈ A
+      · have hf0 : (!f0) = true := by
+          cases f0 with
+          | false => rfl
+          | true => exact False.elim (hy_not (Or.inl ⟨rfl, hyA⟩))
+        left; left; left; left; left
+        exact ⟨hf0, y, hy_e, (hidx_eq y).1.mpr hyA⟩
+      · by_cases hyB : y ∈ B
+        · have hf1 : (!f1) = true := by
+            cases f1 with
+            | false => rfl
+            | true => exact False.elim (hy_not (Or.inr (Or.inl ⟨rfl, hyB⟩)))
+          left; left; left; left; right
+          exact ⟨hf1, y, hy_e, (hidx_eq y).2.1.mpr hyB⟩
+        · by_cases hyC : y ∈ C
+          · have hf2 : (!f2) = true := by
+              cases f2 with
+              | false => rfl
+              | true => exact False.elim (hy_not (Or.inr (Or.inr (Or.inl ⟨rfl, hyC⟩))))
+            left; left; left; right
+            exact ⟨hf2, y, hy_e, (hidx_eq y).2.2.1.mpr hyC⟩
+          · by_cases hyD : y ∈ D
+            · have hf3 : (!f3) = true := by
+                cases f3 with
+                | false => rfl
+                | true => exact False.elim (hy_not (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hyD⟩)))))
+              left; left; right
+              exact ⟨hf3, y, hy_e, (hidx_eq y).2.2.2.1.mpr hyD⟩
+            · by_cases hyE : y ∈ E
+              · have hf4 : (!f4) = true := by
+                  cases f4 with
+                  | false => rfl
+                  | true => exact False.elim (hy_not (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hyE⟩)))))
+                left; right
+                exact ⟨hf4, y, hy_e, (hidx_eq y).2.2.2.2.1.mpr hyE⟩
+              · right
+                exact ⟨y, hy_e, (hidx_eq y).2.2.2.2.2.mpr ⟨hyA, hyB, hyC, hyD, hyE⟩⟩
+    · rintro (((((⟨hf, y, hy_e, hi⟩ | ⟨hf, y, hy_e, hi⟩) | ⟨hf, y, hy_e, hi⟩) | ⟨hf, y, hy_e, hi⟩) | ⟨hf, y, hy_e, hi⟩) | ⟨y, hy_e, hi⟩)
+      · have hyA := (hidx_eq y).1.mp hi
+        have hf0 : f0 = false := by cases f0 <;> simp at hf ⊢
+        refine ⟨y, hy_e, ?_⟩
+        rintro (⟨hft, _⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩)
+        · rw [hf0] at hft; cases hft
+        · exact Finset.disjoint_left.mp hAB hyA h
+        · exact Finset.disjoint_left.mp hAC hyA h
+        · exact Finset.disjoint_left.mp hAD hyA h
+        · exact Finset.disjoint_left.mp hAE hyA h
+      · have hyB := (hidx_eq y).2.1.mp hi
+        have hf1 : f1 = false := by cases f1 <;> simp at hf ⊢
+        refine ⟨y, hy_e, ?_⟩
+        rintro (⟨_, h⟩ | ⟨hft, _⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩)
+        · exact Finset.disjoint_right.mp hAB hyB h
+        · rw [hf1] at hft; cases hft
+        · exact Finset.disjoint_left.mp hBC hyB h
+        · exact Finset.disjoint_left.mp hBD hyB h
+        · exact Finset.disjoint_left.mp hBE hyB h
+      · have hyC := (hidx_eq y).2.2.1.mp hi
+        have hf2 : f2 = false := by cases f2 <;> simp at hf ⊢
+        refine ⟨y, hy_e, ?_⟩
+        rintro (⟨_, h⟩ | ⟨_, h⟩ | ⟨hft, _⟩ | ⟨_, h⟩ | ⟨_, h⟩)
+        · exact Finset.disjoint_right.mp hAC hyC h
+        · exact Finset.disjoint_right.mp hBC hyC h
+        · rw [hf2] at hft; cases hft
+        · exact Finset.disjoint_left.mp hCD hyC h
+        · exact Finset.disjoint_left.mp hCE hyC h
+      · have hyD := (hidx_eq y).2.2.2.1.mp hi
+        have hf3 : f3 = false := by cases f3 <;> simp at hf ⊢
+        refine ⟨y, hy_e, ?_⟩
+        rintro (⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨hft, _⟩ | ⟨_, h⟩)
+        · exact Finset.disjoint_right.mp hAD hyD h
+        · exact Finset.disjoint_right.mp hBD hyD h
+        · exact Finset.disjoint_right.mp hCD hyD h
+        · rw [hf3] at hft; cases hft
+        · exact Finset.disjoint_left.mp hDE hyD h
+      · have hyE := (hidx_eq y).2.2.2.2.1.mp hi
+        have hf4 : f4 = false := by cases f4 <;> simp at hf ⊢
+        refine ⟨y, hy_e, ?_⟩
+        rintro (⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨hft, _⟩)
+        · exact Finset.disjoint_right.mp hAE hyE h
+        · exact Finset.disjoint_right.mp hBE hyE h
+        · exact Finset.disjoint_right.mp hCE hyE h
+        · exact Finset.disjoint_right.mp hDE hyE h
+        · rw [hf4] at hft; cases hft
+      · have hn := (hidx_eq y).2.2.2.2.2.mp hi
+        refine ⟨y, hy_e, ?_⟩
+        rintro (⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩)
+        · exact hn.1 h
+        · exact hn.2.1 h
+        · exact hn.2.2.1 h
+        · exact hn.2.2.2.1 h
+        · exact hn.2.2.2.2 h
+
+private lemma hyperEdge_crossesCut_five_party_cyclic {S : Type} [DecidableEq S]
+    (e : Hyperedge S) (he3 : e.sites.card ≤ 3)
+    {A B C D E : Finset S}
+    (hAB : Disjoint A B) (hAC : Disjoint A C) (hAD : Disjoint A D) (hAE : Disjoint A E)
+    (hBC : Disjoint B C) (hBD : Disjoint B D) (hBE : Disjoint B E)
+    (hCD : Disjoint C D) (hCE : Disjoint C E) (hDE : Disjoint D E) :
+    (if crossesCut e (A ∪ B) = true then (1 : ℝ) else 0) +
+      (if crossesCut e (B ∪ C) = true then (1 : ℝ) else 0) +
+      (if crossesCut e (C ∪ D) = true then (1 : ℝ) else 0) +
+      (if crossesCut e (D ∪ E) = true then (1 : ℝ) else 0) +
+      (if crossesCut e (E ∪ A) = true then (1 : ℝ) else 0) +
+      (if crossesCut e (A ∪ B ∪ C ∪ D ∪ E) = true then (1 : ℝ) else 0) ≤
+    (if crossesCut e (A ∪ B ∪ C) = true then (1 : ℝ) else 0) +
+      (if crossesCut e (B ∪ C ∪ D) = true then (1 : ℝ) else 0) +
+      (if crossesCut e (C ∪ D ∪ E) = true then (1 : ℝ) else 0) +
+      (if crossesCut e (D ∪ E ∪ A) = true then (1 : ℝ) else 0) +
+      (if crossesCut e (E ∪ A ∪ B) = true then (1 : ℝ) else 0) := by
+  let K := e.sites.image (partIdx6 A B C D E)
+  let a : Bool := decide ((0 : Fin 6) ∈ K)
+  let b : Bool := decide ((1 : Fin 6) ∈ K)
+  let c : Bool := decide ((2 : Fin 6) ∈ K)
+  let d : Bool := decide ((3 : Fin 6) ∈ K)
+  let eb : Bool := decide ((4 : Fin 6) ∈ K)
+  let r : Bool := decide ((5 : Fin 6) ∈ K)
+  have hK_card : K.card ≤ 3 := Finset.card_image_le.trans he3
+  have hcount : boolCount3 a b c d eb r = true := by
+    have hsum_eq : a.toNat + b.toNat + c.toNat + d.toNat + eb.toNat + r.toNat = K.card := by
+      have huniv : K.card = ∑ m : Fin 6, (if m ∈ K then 1 else 0) := by
+        rw [Finset.card_eq_sum_ones, ← Finset.sum_filter]
+        simp
+      have htoNat : ∀ x : Bool, x.toNat = if x = true then 1 else 0 := fun x => by cases x <;> rfl
+      rw [huniv, Fin.sum_univ_six]
+      simp only [a, b, c, d, eb, r, htoNat, decide_eq_true_eq, Fin.isValue]
+    simp only [boolCount3, decide_eq_true_eq]
+    omega
+  have hcheck := fiveCyclicBoolCheck_of_count3 a b c d eb r hcount
+  simp only [fiveCyclicBoolCheck, decide_eq_true_eq] at hcheck
+  have hmask := fun f0 f1 f2 f3 f4 =>
+    crossesCut_unionMask5 e A B C D E hAB hAC hAD hAE hBC hBD hBE hCD hCE hDE f0 f1 f2 f3 f4
+  have hAB_eq : A ∪ B = unionMask5 A B C D E true true false false false := by
+    ext x; simp [unionMask5]
+  have hBC_eq : B ∪ C = unionMask5 A B C D E false true true false false := by
+    ext x; simp [unionMask5]
+  have hCD_eq : C ∪ D = unionMask5 A B C D E false false true true false := by
+    ext x; simp [unionMask5]
+  have hDE_eq : D ∪ E = unionMask5 A B C D E false false false true true := by
+    ext x; simp [unionMask5]
+  have hEA_eq : E ∪ A = unionMask5 A B C D E true false false false true := by
+    ext x; simp [unionMask5]; tauto
+  have hU_eq : A ∪ B ∪ C ∪ D ∪ E = unionMask5 A B C D E true true true true true := by
+    ext x; simp [unionMask5]; try tauto
+  have hABC_eq : A ∪ B ∪ C = unionMask5 A B C D E true true true false false := by
+    ext x; simp [unionMask5]
+  have hBCD_eq : B ∪ C ∪ D = unionMask5 A B C D E false true true true false := by
+    ext x; simp [unionMask5]
+  have hCDE_eq : C ∪ D ∪ E = unionMask5 A B C D E false false true true true := by
+    ext x; simp [unionMask5]
+  have hDEA_eq : D ∪ E ∪ A = unionMask5 A B C D E true false false true true := by
+    ext x; simp [unionMask5]; tauto
+  have hEAB_eq : E ∪ A ∪ B = unionMask5 A B C D E true true false false true := by
+    ext x; simp [unionMask5]; tauto
+  rw [hU_eq, hmask true true true true true,
+      hABC_eq, hmask true true true false false,
+      hBCD_eq, hmask false true true true false,
+      hCDE_eq, hmask false false true true true,
+      hDEA_eq, hmask true false false true true,
+      hEAB_eq, hmask true true false false true,
+      hAB_eq, hmask true true false false false,
+      hBC_eq, hmask false true true false false,
+      hCD_eq, hmask false false true true false,
+      hDE_eq, hmask false false false true true,
+      hEA_eq, hmask true false false false true]
+  simp only [Bool.false_and, Bool.true_and, Bool.not_true, Bool.not_false,
+    Bool.false_or, Bool.or_false, Bool.or_assoc] at hcheck ⊢
+  have hreal : ((((if ((a || b) && (c || (d || (eb || r)))) = true then 1 else 0) +
+        (if ((b || c) && (a || (d || (eb || r)))) = true then 1 else 0) +
+        (if ((c || d) && (a || (b || (eb || r)))) = true then 1 else 0) +
+        (if ((d || eb) && (a || (b || (c || r)))) = true then 1 else 0) +
+        (if ((a || eb) && (b || (c || (d || r)))) = true then 1 else 0) +
+        (if ((a || (b || (c || (d || eb)))) && r) = true then 1 else 0)) : ℕ) : ℝ) ≤
+      ((((if ((a || (b || c)) && (d || (eb || r))) = true then 1 else 0) +
+        (if ((b || (c || d)) && (a || (eb || r))) = true then 1 else 0) +
+        (if ((c || (d || eb)) && (a || (b || r))) = true then 1 else 0) +
+        (if ((a || (d || eb)) && (b || (c || r))) = true then 1 else 0) +
+        (if ((a || (b || eb)) && (c || (d || r))) = true then 1 else 0)) : ℕ) : ℝ) := by
+    exact_mod_cast hcheck
+  push_cast at hreal
+  exact hreal
+
+/-- **Holographic Entropy Cone — 5-Party Cyclic Inequality for `≤ 3`-Site Diagrams:**
+Every hypergraph `SharedIndexDiagram S` whose hyperedges have `≤ 3` terminals satisfies
+the 5-party cyclic holographic entropy cone facet (Bao et al., 2015) across any five
+pairwise disjoint boundary regions `A, B, C, D, E ⊆ S`. -/
+theorem wireDiagram_cutDim_five_party_cyclic {S : Type} [DecidableEq S]
+    (diag : SharedIndexDiagram S) (hle3 : ∀ e ∈ diag, e.sites.card ≤ 3)
+    {A B C D E : Finset S}
+    (hAB : Disjoint A B) (hAC : Disjoint A C) (hAD : Disjoint A D) (hAE : Disjoint A E)
+    (hBC : Disjoint B C) (hBD : Disjoint B D) (hBE : Disjoint B E)
+    (hCD : Disjoint C D) (hCE : Disjoint C E) (hDE : Disjoint D E) :
+    diagramCutEntropy diag (A ∪ B) + diagramCutEntropy diag (B ∪ C) +
+        diagramCutEntropy diag (C ∪ D) + diagramCutEntropy diag (D ∪ E) +
+        diagramCutEntropy diag (E ∪ A) + diagramCutEntropy diag (A ∪ B ∪ C ∪ D ∪ E) ≤
+      diagramCutEntropy diag (A ∪ B ∪ C) + diagramCutEntropy diag (B ∪ C ∪ D) +
+        diagramCutEntropy diag (C ∪ D ∪ E) + diagramCutEntropy diag (D ∪ E ∪ A) +
+        diagramCutEntropy diag (E ∪ A ∪ B) := by
+  simp only [diagramCutEntropy_eq_sum]
+  induction diag with
+  | nil => simp
+  | cons e es ih =>
+    simp only [List.map_cons, List.sum_cons]
+    have hlog_nn : 0 ≤ Real.logb 2 (e.dim : ℝ) :=
+      Real.logb_nonneg (by norm_num) (by exact_mod_cast Nat.succ_le_of_lt e.hdim)
+    have hm := mul_le_mul_of_nonneg_right
+      (hyperEdge_crossesCut_five_party_cyclic e (hle3 e (by simp))
+        hAB hAC hAD hAE hBC hBD hBE hCD hCE hDE) hlog_nn
+    simp only [add_mul, ite_mul, one_mul, zero_mul] at hm
+    have htail := ih fun e' he' => hle3 e' (by simp [he'])
+    linarith
+
+/-- **Non-Adjacent 4-Way Hyperedge Violates the 5-Party Cyclic Inequality:**
+Even on single-edge graphs of size `4`, the non-adjacent 4-party GHZ state `{1, 3, 4, 5}` on `Fin 6`
+violates the 5-party cyclic holographic inequality (`5 log₂ d < 6 log₂ d`, so `≤ 3` is sharp). -/
+theorem ghz4_nonadj_violates_five_party_cyclic (d : ℕ) (hd : 2 ≤ d) :
+    let sites : Finset (Fin 6) := {1, 3, 4, 5}
+    let diag : SharedIndexDiagram (Fin 6) := [⟨sites, by decide, d, by omega⟩]
+    let A : Finset (Fin 6) := {0}
+    let B : Finset (Fin 6) := {1}
+    let C : Finset (Fin 6) := {2}
+    let D : Finset (Fin 6) := {3}
+    let E : Finset (Fin 6) := {4}
+    diagramCutEntropy diag (A ∪ B ∪ C) + diagramCutEntropy diag (B ∪ C ∪ D) +
+        diagramCutEntropy diag (C ∪ D ∪ E) + diagramCutEntropy diag (D ∪ E ∪ A) +
+        diagramCutEntropy diag (E ∪ A ∪ B) <
+      diagramCutEntropy diag (A ∪ B) + diagramCutEntropy diag (B ∪ C) +
+        diagramCutEntropy diag (C ∪ D) + diagramCutEntropy diag (D ∪ E) +
+        diagramCutEntropy diag (E ∪ A) + diagramCutEntropy diag (A ∪ B ∪ C ∪ D ∪ E) := by
+  intro sites diag A B C D E
+  have hlog_pos : 0 < Real.logb 2 (d : ℝ) :=
+    Real.logb_pos (by norm_num) (by exact_mod_cast (by omega : 1 < d))
+  have hcut : ∀ X : Finset (Fin 6),
+      ((∃ x ∈ sites, x ∈ X) ∧ (∃ y ∈ sites, y ∉ X)) →
+      diagramCutEntropy diag X = Real.logb 2 (d : ℝ) := fun X hX => by
+    rw [diagramCutEntropy_eq_sum]
+    have hcr : crossesCut ⟨sites, by decide, d, by omega⟩ X = true := by
+      simp [crossesCut, hX.1, hX.2]
+    simp [diag, hcr]
+  rw [hcut (A ∪ B ∪ C) (by decide), hcut (B ∪ C ∪ D) (by decide),
+      hcut (C ∪ D ∪ E) (by decide), hcut (D ∪ E ∪ A) (by decide),
+      hcut (E ∪ A ∪ B) (by decide),
+      hcut (A ∪ B) (by decide), hcut (B ∪ C) (by decide),
+      hcut (C ∪ D) (by decide), hcut (D ∪ E) (by decide),
+      hcut (E ∪ A) (by decide), hcut (A ∪ B ∪ C ∪ D ∪ E) (by decide)]
+  linarith
+
+/-- **6-Party GHZ Strictly Violates the 5-Party Cyclic Inequality (`5 log₂ d < 6 log₂ d`):**
+A 6-way shared index across `{0, 1, 2, 3, 4, 5}` lies outside the 5-party holographic entropy cone. -/
+theorem ghz6_violates_five_party_cyclic (d : ℕ) (hd : 2 ≤ d) :
+    let diag : SharedIndexDiagram (Fin 6) := [⟨Finset.univ, Finset.univ_nonempty, d, by omega⟩]
+    let A : Finset (Fin 6) := {0}
+    let B : Finset (Fin 6) := {1}
+    let C : Finset (Fin 6) := {2}
+    let D : Finset (Fin 6) := {3}
+    let E : Finset (Fin 6) := {4}
+    diagramCutEntropy diag (A ∪ B ∪ C) + diagramCutEntropy diag (B ∪ C ∪ D) +
+        diagramCutEntropy diag (C ∪ D ∪ E) + diagramCutEntropy diag (D ∪ E ∪ A) +
+        diagramCutEntropy diag (E ∪ A ∪ B) <
+      diagramCutEntropy diag (A ∪ B) + diagramCutEntropy diag (B ∪ C) +
+        diagramCutEntropy diag (C ∪ D) + diagramCutEntropy diag (D ∪ E) +
+        diagramCutEntropy diag (E ∪ A) + diagramCutEntropy diag (A ∪ B ∪ C ∪ D ∪ E) := by
+  intro diag A B C D E
+  have hlog_pos : 0 < Real.logb 2 (d : ℝ) :=
+    Real.logb_pos (by norm_num) (by exact_mod_cast (by omega : 1 < d))
+  have hcut : ∀ X : Finset (Fin 6), ((∃ x : Fin 6, x ∈ X) ∧ (∃ y : Fin 6, y ∉ X)) →
+      diagramCutEntropy diag X = Real.logb 2 (d : ℝ) := fun X hX => by
+    rw [diagramCutEntropy_eq_sum]
+    have hcr : crossesCut ⟨Finset.univ, Finset.univ_nonempty, d, by omega⟩ X = true := by
+      simp [crossesCut, hX.1, hX.2]
+    simp [diag, hcr]
+  rw [hcut (A ∪ B ∪ C) (by decide), hcut (B ∪ C ∪ D) (by decide),
+      hcut (C ∪ D ∪ E) (by decide), hcut (D ∪ E ∪ A) (by decide),
+      hcut (E ∪ A ∪ B) (by decide),
+      hcut (A ∪ B) (by decide), hcut (B ∪ C) (by decide),
+      hcut (C ∪ D) (by decide), hcut (D ∪ E) (by decide),
+      hcut (E ∪ A) (by decide), hcut (A ∪ B ∪ C ∪ D ∪ E) (by decide)]
+  linarith
 
 end ATG.Tier3

@@ -9,18 +9,19 @@ if grep -rnE "(^|[^[:alnum:]_])(skipKernelTC|implemented_by|extern|native_decide
 fi
 echo "PASS: Zero cheat tokens in ATG/ and ATG.lean."
 
-echo "=== 2. Scanning 11 verified modules for proof sorrys ==="
+echo "=== 2. Scanning 12 verified modules for proof sorrys ==="
 if grep -rnE "^[[:space:]]*sorry([^[:alnum:]_]|$)|([^[:alnum:]_]|^)by[[:space:]]+sorry([^[:alnum:]_]|$)" \
   ATG/Tier1 ATG/Tier2 ATG/Geometry \
   ATG/Tier3/Mod2CutRigidity.lean \
   ATG/Tier3/Mod2SliceRank.lean \
   ATG/Tier3/CroftonCutEnergy.lean \
   ATG/Tier3/ChevalleySliceRank.lean \
-  ATG/Tier3/TwoErrorMatrix.lean; then
+  ATG/Tier3/TwoErrorMatrix.lean \
+  ATG/Tier3/TwoErrorDiagram.lean; then
   echo "FAIL: Found sorry in verified modules!"
   exit 1
 fi
-echo "PASS: Zero proof sorrys in all 11 verified modules."
+echo "PASS: Zero proof sorrys in all 12 verified modules."
 
 if [[ "${1:-}" == "--full-clean" ]]; then
   echo "=== 3. Running full clean Lean 4 build (lake clean && lake build) ==="
@@ -125,6 +126,22 @@ import ATG
 #print axioms ATG.Tier3.croftonCutEnergy_dsum_le_sum_max
 #print axioms ATG.Tier3.croftonCutEnergy_dsum_le
 #print axioms ATG.Tier3.croftonCutEnergy_dsum_self
+#print axioms ATG.Tier3.prime_matrix_two_error_rank_lower_bound
+#print axioms ATG.Tier3.prime_two_error_matrix_rank_lower_bound
+#print axioms ATG.Tier3.diagram_cut_two_error_rank_lower_bound
+#print axioms ATG.Tier3.unconditional_two_error_croftonCutEnergy_bound
+#print axioms ATG.Tier3.hyperbolic_two_error_croftonCutEnergy_bound
+#print axioms ATG.Tier3.mod2_two_error_cayleyHyperdet_ne_zero
+#print axioms ATG.Tier3.wireDiagram_cutDim_five_party_cyclic
+#print axioms ATG.Tier3.ghz4_nonadj_violates_five_party_cyclic
+#print axioms ATG.Tier3.ghz6_violates_five_party_cyclic
+#print axioms ATG.Geometry.hypCircle_sorted_nonConvexWalls_empty
+#print axioms ATG.Geometry.hypRegularPolygon_nonConvexWalls_empty
+#print axioms ATG.Geometry.hypCirclePt_croftonDist
+#print axioms ATG.Geometry.hypRegularPolygon_croftonWidth
+#print axioms ATG.Geometry.hypRegularPolygon_erase_croftonWidth
+#print axioms ATG.Geometry.hypRegularPentagon_strict_separation_at_5000
+#print axioms ATG.Geometry.cw5_flat_no_separation_at_5000
 EOF
 )"
 echo "${axioms_out}"
@@ -137,8 +154,8 @@ out = sys.argv[1]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 entries = re.findall(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", out, flags=re.S)
 dep_lines = [ln.strip() for ln in out.splitlines() if "depends on axioms:" in ln]
-if len(entries) != 90 or len(dep_lines) != 90:
-    print(f"FAIL: Expected 90 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
+if len(entries) != 106 or len(dep_lines) != 106:
+    print(f"FAIL: Expected 106 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
     sys.exit(1)
 for thm, body in entries:
     axs = {a.strip() for a in body.split(",") if a.strip()}

@@ -10,3 +10,4 @@ import ATG.Tier3.Mod2SliceRank
 import ATG.Tier3.CroftonCutEnergy
 import ATG.Tier3.ChevalleySliceRank
 import ATG.Tier3.TwoErrorMatrix
+import ATG.Tier3.TwoErrorDiagram

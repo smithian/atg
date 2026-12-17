@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "atg: Mechanized Crofton Tensor Geometry, Hyperbolic Multipartite Phase Transitions, and Unconditional Modulo-p Rigidity in Lean 4"
+authors:
+  - family-names: "Smith"
+    given-names: "Ian W."
+repository-code: "https://github.com/smithian/atg"
+url: "https://github.com/smithian/atg"
+license: Apache-2.0
+keywords:
+  - Lean 4
+  - Mathlib
+  - Arithmetic Tensor Geometry
+  - Crofton formula
+  - hyperbolic geometry
+  - Holographic Entropy Cone
+  - slice rank
+  - Smith Normal Form
+  - formal verification

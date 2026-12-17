@@ -41,6 +41,37 @@ def check_hyperbolic_k4_phase_shift() -> None:
     print(f"Ideal AdS_3 boundary:  D_diag/L -> 1.0000 | gamma = {gamma_ideal:.5f} | d* = {critical_d_k4(gamma_ideal)}\n")
 
 
+def critical_d_kgon(k: int, gamma: float) -> int:
+    """Smallest integer d >= 2 where gamma * log(d / k) > log(d - 1)."""
+    def gap(d: int) -> float:
+        return gamma * math.log(d / k) - math.log(d - 1)
+    lo, hi = k, 10 ** 12
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if gap(mid) > 0.0:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+
+def check_hyperbolic_k5_phase_shift() -> None:
+    print("=== 1b. Hyperbolic AdS_3 (H^2) vs Flat (R^2) k=5 Pentagon Crossover ===")
+    gamma_flat5 = 2.5 / (1.5 + math.cos(math.pi / 5.0))
+    d_flat5 = critical_d_kgon(5, gamma_flat5)
+    print(f"Flat R^2 pentagon:     gamma = {gamma_flat5:.6f} | d*_E(5) = {d_flat5:,}")
+
+    r = 9999.0 / 10000.0
+    L5 = math.acosh(1.0 + 8.0 * r * r * (math.sin(math.pi / 5.0) ** 2) / ((1.0 - r * r) ** 2))
+    D5 = math.acosh(1.0 + 8.0 * r * r * (math.sin(2.0 * math.pi / 5.0) ** 2) / ((1.0 - r * r) ** 2))
+    gamma_r = (2.5 * L5) / (0.5 * (3.0 * L5 + D5))
+    d_fin5 = critical_d_kgon(5, gamma_r)
+    print(f"Finite H^2 r=0.9999:   L = {L5:.6f}, D = {D5:.6f} | gamma = {gamma_r:.6f} | d* = {d_fin5:,} (< 5,000)")
+
+    gamma_ideal5 = 5.0 / 4.0
+    print(f"Ideal AdS_3 pentagon:  gamma = {gamma_ideal5:.6f} | d*_H(5) = {critical_d_kgon(5, gamma_ideal5):,}\n")
+
+
 def hyp_dist(z1: complex, z2: complex) -> float:
     """Exact hyperbolic distance on UpperHalfPlane."""
     num = abs(z1 - z2) ** 2
@@ -118,5 +149,6 @@ def stress_test_mod2_slice_rank(d: int = 3, trials: int = 8, steps: int = 600) -
 
 if __name__ == "__main__":
     check_hyperbolic_k4_phase_shift()
+    check_hyperbolic_k5_phase_shift()
     verify_horocycle_quad_integral()
     stress_test_mod2_slice_rank(d=3)

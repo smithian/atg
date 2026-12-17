@@ -1,0 +1,22 @@
+{
+  "title": "atg: Mechanized Crofton Tensor Geometry, Hyperbolic Multipartite Phase Transitions, and Unconditional Modulo-p Rigidity in Lean 4",
+  "description": "A sorry-free, #print axioms-audited Lean 4 / Mathlib4 formalization of Euclidean (R^2) and SL(2,R)-invariant hyperbolic (H^2) Crofton tensor geometry, multipartite holographic phase transitions, holographic entropy cone inequalities (MMI and 5-party cyclic facet), Smith Normal Form / Bruhat-Tits matrix inequalities, universal modulo-p^q Chevalley slice-rank rigidity over C, and simultaneous two-error matrix and cut-energy bounds.",
+  "upload_type": "software",
+  "license": "Apache-2.0",
+  "creators": [
+    {
+      "name": "Smith, Ian W."
+    }
+  ],
+  "keywords": [
+    "Lean 4",
+    "Mathlib",
+    "Arithmetic Tensor Geometry",
+    "Crofton formula",
+    "hyperbolic geometry",
+    "Holographic Entropy Cone",
+    "slice rank",
+    "Smith Normal Form",
+    "formal verification"
+  ]
+}

@@ -3,6 +3,7 @@ import ATG.Geometry.HyperbolicQuad
 import ATG.Tier2.CroftonPlacedTensors
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Convex `k`-Gon Crofton Perimeter Law & `k`-Party Hyperbolic Curvature Gap
@@ -838,5 +839,981 @@ theorem cw5_hyperbolic_ideal_no_sep_at_3120 (L : ℝ) (hL : 0 < L) :
       linarith
     linarith
   nlinarith
+
+/-!
+## 5. Concrete Finite-`ℍ` Regular `k`-Gon & Pentagon Separation (`d = 5000`)
+-/
+
+/-- Vertex on the Poincaré circle of radius `r ∈ (0, 1)` at angle `θ`, mapped into
+`UpperHalfPlane` via the Cayley isometry `z(w) = i * (1 + w) / (1 - w)`. -/
+def hypCirclePt (r θ : ℝ) (hr0 : 0 < r) (hr1 : r < 1) : UpperHalfPlane :=
+  ⟨⟨(-2 * r * Real.sin θ) / (1 - 2 * r * Real.cos θ + r ^ 2),
+    (1 - r ^ 2) / (1 - 2 * r * Real.cos θ + r ^ 2)⟩, by
+    have hcos : Real.cos θ ≤ 1 := Real.cos_le_one θ
+    have hD : 0 < 1 - 2 * r * Real.cos θ + r ^ 2 := by
+      nlinarith [sq_pos_of_pos (sub_pos.mpr hr1)]
+    have hnum : 0 < 1 - r ^ 2 := by nlinarith
+    exact div_pos hnum hD⟩
+
+lemma hypCirclePt_denom_pos (r θ : ℝ) (hr0 : 0 < r) (hr1 : r < 1) :
+    0 < 1 - 2 * r * Real.cos θ + r ^ 2 := by
+  have hcos : Real.cos θ ≤ 1 := Real.cos_le_one θ
+  nlinarith [sq_pos_of_pos (sub_pos.mpr hr1)]
+
+lemma hypCirclePt_re (r θ : ℝ) (hr0 : 0 < r) (hr1 : r < 1) :
+    (hypCirclePt r θ hr0 hr1).re = (-2 * r * Real.sin θ) / (1 - 2 * r * Real.cos θ + r ^ 2) := rfl
+
+lemma hypCirclePt_im (r θ : ℝ) (hr0 : 0 < r) (hr1 : r < 1) :
+    (hypCirclePt r θ hr0 hr1).im = (1 - r ^ 2) / (1 - 2 * r * Real.cos θ + r ^ 2) := rfl
+
+private lemma hypCirclePt_re_sq_add_im_sq (r θ : ℝ) (hr0 : 0 < r) (hr1 : r < 1) :
+    (hypCirclePt r θ hr0 hr1).re ^ 2 + (hypCirclePt r θ hr0 hr1).im ^ 2 =
+      (1 + 2 * r * Real.cos θ + r ^ 2) / (1 - 2 * r * Real.cos θ + r ^ 2) := by
+  have hD := hypCirclePt_denom_pos r θ hr0 hr1
+  rw [hypCirclePt_re, hypCirclePt_im]
+  field_simp [hD.ne']
+  rw [Real.sin_sq]
+  ring
+
+private lemma hypCirclePt_injOn (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1) :
+    Set.InjOn (fun θ => hypCirclePt r θ hr0 hr1) (Set.Ico 0 (2 * Real.pi)) := by
+  intro θ₁ hθ₁ θ₂ hθ₂ hpt
+  have him : (hypCirclePt r θ₁ hr0 hr1).im = (hypCirclePt r θ₂ hr0 hr1).im := congrArg UpperHalfPlane.im hpt
+  have hre : (hypCirclePt r θ₁ hr0 hr1).re = (hypCirclePt r θ₂ hr0 hr1).re := congrArg UpperHalfPlane.re hpt
+  rw [hypCirclePt_im, hypCirclePt_im] at him
+  have hnum : (1 - r ^ 2) ≠ 0 := by nlinarith
+  have hD₁ := hypCirclePt_denom_pos r θ₁ hr0 hr1
+  have hD₂ := hypCirclePt_denom_pos r θ₂ hr0 hr1
+  have hD_eq : 1 - 2 * r * Real.cos θ₁ + r ^ 2 = 1 - 2 * r * Real.cos θ₂ + r ^ 2 := by
+    have him' := (div_eq_div_iff hD₁.ne' hD₂.ne').mp him
+    exact (mul_left_cancel₀ hnum him').symm
+  have hcos : Real.cos θ₁ = Real.cos θ₂ := by nlinarith
+  rw [hypCirclePt_re, hypCirclePt_re, hD_eq] at hre
+  have hsin_eq : -2 * r * Real.sin θ₁ = -2 * r * Real.sin θ₂ :=
+    (div_left_inj₀ hD₂.ne').mp hre
+  have hsin : Real.sin θ₁ = Real.sin θ₂ := by nlinarith
+  have hexp : Complex.exp ((θ₁ : ℂ) * Complex.I) = Complex.exp ((θ₂ : ℂ) * Complex.I) := by
+    rw [Complex.exp_mul_I, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
+        ← Complex.ofReal_cos, ← Complex.ofReal_sin, hcos, hsin]
+  rw [Complex.exp_eq_exp_iff_exists_int] at hexp
+  obtain ⟨k, hk⟩ := hexp
+  have hk_im := congrArg Complex.im hk
+  simp [Complex.mul_im] at hk_im
+  have hkR : θ₁ - θ₂ = (k : ℝ) * (2 * Real.pi) := by linarith
+  have hk_lt1 : (k : ℝ) * (2 * Real.pi) < 1 * (2 * Real.pi) := by
+    linarith [hθ₁.1, hθ₁.2, hθ₂.1, hθ₂.2]
+  have hk_gt : (-1 : ℝ) * (2 * Real.pi) < (k : ℝ) * (2 * Real.pi) := by
+    linarith [hθ₁.1, hθ₁.2, hθ₂.1, hθ₂.2]
+  have h2pi : 0 < 2 * Real.pi := by positivity
+  have hk1 : k < 1 := by exact_mod_cast lt_of_mul_lt_mul_right hk_lt1 h2pi.le
+  have hk2 : -1 < k := by exact_mod_cast lt_of_mul_lt_mul_right hk_gt h2pi.le
+  have hk0 : k = 0 := by omega
+  rw [hk0, Int.cast_zero, zero_mul] at hkR
+  linarith
+
+private lemma hypCirclePt_side_eq_true (r θ : ℝ) (hr0 : 0 < r) (hr1 : r < 1) (u v : ℝ) :
+    (CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r θ hr0 hr1) = true) ↔
+      u < v ∧
+        ((1 + r ^ 2) * (1 + u * v) + 2 * r * (1 - u * v) * Real.cos θ +
+          2 * r * (u + v) * Real.sin θ < 0) := by
+  change (hypSide (u, v) (hypCirclePt r θ hr0 hr1) = true) ↔ _
+  rw [hypSide_eq_true]
+  refine and_congr_right fun _ => ?_
+  have hD := hypCirclePt_denom_pos r θ hr0 hr1
+  have hval : ((hypCirclePt r θ hr0 hr1).re - u) * ((hypCirclePt r θ hr0 hr1).re - v) +
+      (hypCirclePt r θ hr0 hr1).im ^ 2 =
+      ((1 + r ^ 2) * (1 + u * v) + 2 * r * (1 - u * v) * Real.cos θ +
+        2 * r * (u + v) * Real.sin θ) / (1 - 2 * r * Real.cos θ + r ^ 2) := by
+    have hsq := hypCirclePt_re_sq_add_im_sq r θ hr0 hr1
+    have h1 : ((hypCirclePt r θ hr0 hr1).re - u) * ((hypCirclePt r θ hr0 hr1).re - v) +
+        (hypCirclePt r θ hr0 hr1).im ^ 2 =
+        ((hypCirclePt r θ hr0 hr1).re ^ 2 + (hypCirclePt r θ hr0 hr1).im ^ 2) -
+          (u + v) * (hypCirclePt r θ hr0 hr1).re + u * v := by ring
+    rw [h1, hsq, hypCirclePt_re]
+    field_simp [hD.ne']
+    ring
+  rw [hval, div_lt_iff₀ hD, zero_mul]
+
+private def cyclicPrev (k : ℕ) (hk : 0 < k) (i : Fin k) : Fin k :=
+  ⟨(i.val + k - 1) % k, Nat.mod_lt _ hk⟩
+
+private def cyclicNext_equiv (k : ℕ) (hk : 0 < k) :
+    Equiv (Fin k) (Fin k) where
+  toFun := cyclicNext k hk
+  invFun := cyclicPrev k hk
+  left_inv i := by
+    ext
+    dsimp [cyclicNext, cyclicPrev]
+    by_cases hlast : i.val + 1 = k
+    · rw [hlast, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega : k - 1 < k)]
+      omega
+    · have hlt : i.val + 1 < k := by omega
+      rw [Nat.mod_eq_of_lt hlt, show i.val + 1 + k - 1 = i.val + k by omega]
+      rw [Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
+  right_inv i := by
+    ext
+    dsimp [cyclicNext, cyclicPrev]
+    by_cases h0 : i.val = 0
+    · have hm1 : (0 + k - 1) % k = k - 1 := by
+        rw [zero_add]; exact Nat.mod_eq_of_lt (by omega)
+      rw [h0, hm1, show k - 1 + 1 = k by omega, Nat.mod_self]
+    · have hlt : (i.val + k - 1) % k = i.val - 1 := by
+        rw [show i.val + k - 1 = (i.val - 1) + k by omega, Nat.add_mod_right]
+        exact Nat.mod_eq_of_lt (by omega)
+      rw [hlt, show i.val - 1 + 1 = i.val by omega, Nat.mod_eq_of_lt i.isLt]
+
+private lemma alternating_four_of_bool_cycle {k : ℕ} (hk : 3 ≤ k) (b : Fin k → Bool)
+    (hsep : ∃ i j : Fin k, b i ≠ b j)
+    (hne2 : (Finset.univ.filter fun i : Fin k => b i ≠ b (cyclicNext k (by omega) i)).card ≠ 2) :
+    ∃ i₀ i₁ i₂ i₃ : Fin k,
+      i₀ < i₁ ∧ i₁ < i₂ ∧ i₂ < i₃ ∧ b i₀ = b i₂ ∧ b i₁ = b i₃ ∧ b i₀ ≠ b i₁ := by
+  have hk_pos : 0 < k := by omega
+  let F := Finset.univ.filter fun i : Fin k => b i ≠ b (cyclicNext k hk_pos i)
+  have hF_ne : F.Nonempty := by
+    by_contra hF_empty
+    rw [Finset.not_nonempty_iff_eq_empty] at hF_empty
+    have hconst : ∀ n : ℕ, ∀ hn : n < k, b ⟨n, hn⟩ = b ⟨0, hk_pos⟩ := by
+      intro n
+      induction n with
+      | zero => intro _; rfl
+      | succ m ih =>
+        intro hm
+        have hm' : m < k := by omega
+        have hmem : ⟨m, hm'⟩ ∉ F := by rw [hF_empty]; simp
+        simp only [F, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq, not_not] at hmem
+        have hnxt : cyclicNext k hk_pos ⟨m, hm'⟩ = ⟨m + 1, hm⟩ := by
+          ext; dsimp [cyclicNext]; exact Nat.mod_eq_of_lt hm
+        rw [hnxt] at hmem
+        exact hmem.symm.trans (ih hm')
+    obtain ⟨i, j, hij⟩ := hsep
+    exact hij ((hconst i.val i.isLt).trans (hconst j.val j.isLt).symm)
+  have hF_even : 2 ∣ F.card := by
+    have hz : ((F.card : ℕ) : ZMod 2) = 0 := by
+      have hcard_eq : F.card = ∑ i : Fin k, if b i ≠ b (cyclicNext k hk_pos i) then 1 else 0 := by
+        rw [Finset.card_eq_sum_ones, ← Finset.sum_filter]
+      rw [hcard_eq, Nat.cast_sum]
+      have hterm : ∀ i : Fin k,
+          ((if b i ≠ b (cyclicNext k hk_pos i) then (1 : ℕ) else 0 : ℕ) : ZMod 2) =
+            (if b i = true then (1 : ZMod 2) else 0) +
+              (if b (cyclicNext k hk_pos i) = true then (1 : ZMod 2) else 0) := fun i => by
+        cases b i <;> cases b (cyclicNext k hk_pos i) <;> decide
+      simp_rw [hterm, Finset.sum_add_distrib]
+      have hbij : ∑ i : Fin k, (if b (cyclicNext k hk_pos i) = true then (1 : ZMod 2) else 0) =
+          ∑ i : Fin k, (if b i = true then (1 : ZMod 2) else 0) :=
+        Fintype.sum_equiv (cyclicNext_equiv k hk_pos) _ _ fun _ => rfl
+      rw [hbij]
+      exact CharTwo.add_self_eq_zero _
+    exact (ZMod.natCast_eq_zero_iff F.card 2).mp hz
+  have hF_ge4 : 4 ≤ F.card := by
+    obtain ⟨m, hm⟩ := hF_even
+    have hpos := hF_ne.card_pos
+    have hne2' : F.card ≠ 2 := hne2
+    omega
+  let G := Finset.univ.filter fun j : Fin k =>
+    ∃ hj : j.val + 1 < k, b j ≠ b ⟨j.val + 1, hj⟩
+  have hFG : F ⊆ insert ⟨k - 1, by omega⟩ G := by
+    intro i hi
+    by_cases hlast : i.val = k - 1
+    · exact Finset.mem_insert.mpr (Or.inl (Fin.ext hlast))
+    · refine Finset.mem_insert.mpr (Or.inr ?_)
+      have hlt : i.val + 1 < k := by omega
+      simp only [F, Finset.mem_filter, Finset.mem_univ, true_and] at hi
+      simp only [G, Finset.mem_filter, Finset.mem_univ, true_and]
+      have hnxt : cyclicNext k hk_pos i = ⟨i.val + 1, hlt⟩ := by
+        ext; dsimp [cyclicNext]; exact Nat.mod_eq_of_lt hlt
+      exact ⟨hlt, hnxt ▸ hi⟩
+  have hG_ge3 : 3 ≤ G.card := by
+    have hle := (Finset.card_le_card hFG).trans (Finset.card_insert_le _ _)
+    omega
+  let g : Fin G.card ↪o Fin k := G.orderEmbOfFin rfl
+  let m0 : Fin G.card := ⟨0, by omega⟩
+  let m1 : Fin G.card := ⟨1, by omega⟩
+  let m2 : Fin G.card := ⟨2, by omega⟩
+  have hg_mem : ∀ m : Fin G.card, g m ∈ G := fun m => Finset.orderEmbOfFin_mem G rfl m
+  have hg2_mem := hg_mem m2
+  simp only [G, Finset.mem_filter, Finset.mem_univ, true_and] at hg2_mem
+  obtain ⟨hi2_lt, hi2_flip⟩ := hg2_mem
+  let i0 : Fin k := g m0
+  let i1 : Fin k := g m1
+  let i2 : Fin k := g m2
+  let i3 : Fin k := ⟨i2.val + 1, hi2_lt⟩
+  have hi01 : i0 < i1 := g.strictMono (Fin.mk_lt_mk.mpr (by omega))
+  have hi12 : i1 < i2 := g.strictMono (Fin.mk_lt_mk.mpr (by omega))
+  have hi23 : i2 < i3 := Nat.lt_succ_self i2.val
+  have hbetween_const : ∀ m a : Fin G.card, (hma : m.val + 1 = a.val) →
+      b ⟨(g m).val + 1, by
+        have hm_lt : (g m).val < (g a).val := g.strictMono (Fin.mk_lt_mk.mpr (by omega))
+        omega⟩ = b (g a) := by
+    intro m a hma
+    have hlt_ga : (g m).val < (g a).val := g.strictMono (Fin.mk_lt_mk.mpr (by omega))
+    have hconst_up : ∀ n : ℕ, (g m).val + 1 ≤ n → n ≤ (g a).val → ∀ hn : n < k,
+        b ⟨(g m).val + 1, by omega⟩ = b ⟨n, hn⟩ := by
+      intro n hlo
+      induction n, hlo using Nat.le_induction with
+      | base => intro _ _; rfl
+      | succ t ht ih =>
+        intro ht_le htk
+        have hprev := ih (by omega) (by omega)
+        have hnotG : ⟨t, by omega⟩ ∉ G := by
+          intro htG
+          have hex : ∃ u : Fin G.card, g u = ⟨t, by omega⟩ := by
+            have hrg : (⟨t, by omega⟩ : Fin k) ∈ Set.range g := by
+              rw [Finset.range_orderEmbOfFin G rfl]
+              exact htG
+            simpa [Set.mem_range] using hrg
+          obtain ⟨u, hu⟩ := hex
+          have hmu : g m < g u := by
+            rw [hu]
+            exact Fin.lt_def.mpr (by dsimp; omega)
+          have hua : g u < g a := by
+            rw [hu]
+            exact Fin.lt_def.mpr (by dsimp; omega)
+          have hm_u : m.val < u.val := Fin.lt_def.mp (g.strictMono.lt_iff_lt.mp hmu)
+          have hu_a : u.val < a.val := Fin.lt_def.mp (g.strictMono.lt_iff_lt.mp hua)
+          omega
+        simp only [G, Finset.mem_filter, Finset.mem_univ, true_and, not_exists] at hnotG
+        have heq := not_not.mp (hnotG htk)
+        exact hprev.trans heq
+    exact hconst_up (g a).val (by omega) le_rfl (g a).isLt
+  have hb01 : b i0 ≠ b i1 := by
+    have hm0_mem := hg_mem m0
+    simp only [G, Finset.mem_filter, Finset.mem_univ, true_and] at hm0_mem
+    obtain ⟨hm0_lt, hm0_flip⟩ := hm0_mem
+    have hcb := hbetween_const m0 m1 rfl
+    rwa [hcb] at hm0_flip
+  have hb12 : b i1 ≠ b i2 := by
+    have hm1_mem := hg_mem m1
+    simp only [G, Finset.mem_filter, Finset.mem_univ, true_and] at hm1_mem
+    obtain ⟨hm1_lt, hm1_flip⟩ := hm1_mem
+    have hcb := hbetween_const m1 m2 rfl
+    rwa [hcb] at hm1_flip
+  have hb23 : b i2 ≠ b i3 := hi2_flip
+  have hb02 : b i0 = b i2 := by
+    cases h0 : b i0 <;> cases h1 : b i1 <;> cases h2 : b i2 <;> simp_all
+  have hb13 : b i1 = b i3 := by
+    cases h1 : b i1 <;> cases h2 : b i2 <;> cases h3 : b i3 <;> simp_all
+  exact ⟨i0, i1, i2, i3, hi01, hi12, hi23, hb02, hb13, hb01⟩
+
+private lemma sin_diff_sum_eq (x y z : ℝ) :
+    Real.sin (x - y) + Real.sin (z - x) - Real.sin (z - y) =
+      4 * Real.sin ((x - y) / 2) * Real.sin ((z - x) / 2) * Real.sin ((z - y) / 2) := by
+  let a := (x - y) / 2
+  let b := (z - x) / 2
+  have hx : x - y = 2 * a := by dsimp [a]; ring
+  have hz : z - x = 2 * b := by dsimp [b]; ring
+  have hy : z - y = 2 * (a + b) := by dsimp [a, b]; ring
+  have hy2 : (z - y) / 2 = a + b := by dsimp [a, b]; ring
+  rw [hy2]
+  conv_lhs => rw [hx, hz, hy]
+  change Real.sin (2 * a) + Real.sin (2 * b) - Real.sin (2 * (a + b)) =
+    4 * Real.sin a * Real.sin b * Real.sin (a + b)
+  rw [Real.sin_two_mul a, Real.sin_two_mul b, Real.sin_two_mul (a + b),
+      Real.sin_add a b, Real.cos_add a b]
+  have hca : Real.cos a ^ 2 = 1 - Real.sin a ^ 2 := eq_sub_of_add_eq' (Real.sin_sq_add_cos_sq a)
+  have hcb : Real.cos b ^ 2 = 1 - Real.sin b ^ 2 := eq_sub_of_add_eq' (Real.sin_sq_add_cos_sq b)
+  ring_nf
+  rw [hca, hcb]
+  ring
+
+private lemma unitCircle_chord_intersection_contra
+    (A B C α₀ α₁ α₂ α₃ : ℝ)
+    (h0 : 0 ≤ α₀) (h01 : α₀ < α₁) (h12 : α₁ < α₂) (h23 : α₂ < α₃) (h3 : α₃ < 2 * Real.pi)
+    (halt :
+      (A + B * Real.cos α₀ + C * Real.sin α₀ < 0 ∧
+       A + B * Real.cos α₂ + C * Real.sin α₂ < 0 ∧
+       0 ≤ A + B * Real.cos α₁ + C * Real.sin α₁ ∧
+       0 ≤ A + B * Real.cos α₃ + C * Real.sin α₃) ∨
+      (0 ≤ A + B * Real.cos α₀ + C * Real.sin α₀ ∧
+       0 ≤ A + B * Real.cos α₂ + C * Real.sin α₂ ∧
+       A + B * Real.cos α₁ + C * Real.sin α₁ < 0 ∧
+       A + B * Real.cos α₃ + C * Real.sin α₃ < 0)) : False := by
+  let d : ℝ → ℝ → ℝ → ℝ := fun x y z =>
+    Real.sin (x - y) + Real.sin (z - x) - Real.sin (z - y)
+  let u : ℝ := -d α₀ α₁ α₃
+  let v : ℝ := d α₂ α₁ α₃
+  let p : ℝ := -d α₃ α₀ α₂
+  let q : ℝ := d α₁ α₀ α₂
+  have hu_pos : 0 < u := by
+    have hd := sin_diff_sum_eq α₀ α₁ α₃
+    have hneg_sin : Real.sin ((α₀ - α₁) / 2) = -Real.sin ((α₁ - α₀) / 2) := by
+      rw [show (α₀ - α₁) / 2 = -((α₁ - α₀) / 2) by ring, Real.sin_neg]
+    have hs1 : 0 < Real.sin ((α₁ - α₀) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    have hs2 : 0 < Real.sin ((α₃ - α₀) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    have hs3 : 0 < Real.sin ((α₃ - α₁) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    change 0 < -d α₀ α₁ α₃
+    dsimp [d]
+    rw [hd, hneg_sin]
+    have : -(4 * -Real.sin ((α₁ - α₀) / 2) * Real.sin ((α₃ - α₀) / 2) *
+        Real.sin ((α₃ - α₁) / 2)) =
+        4 * Real.sin ((α₁ - α₀) / 2) * Real.sin ((α₃ - α₀) / 2) * Real.sin ((α₃ - α₁) / 2) := by
+      ring
+    rw [this]
+    positivity
+  have hv_pos : 0 < v := by
+    have hd := sin_diff_sum_eq α₂ α₁ α₃
+    have hs1 : 0 < Real.sin ((α₂ - α₁) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    have hs2 : 0 < Real.sin ((α₃ - α₂) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    have hs3 : 0 < Real.sin ((α₃ - α₁) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    change 0 < d α₂ α₁ α₃
+    dsimp [d]
+    rw [hd]
+    positivity
+  have hp_pos : 0 < p := by
+    have hd := sin_diff_sum_eq α₃ α₀ α₂
+    have hneg_sin : Real.sin ((α₂ - α₃) / 2) = -Real.sin ((α₃ - α₂) / 2) := by
+      rw [show (α₂ - α₃) / 2 = -((α₃ - α₂) / 2) by ring, Real.sin_neg]
+    have hs1 : 0 < Real.sin ((α₃ - α₀) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    have hs2 : 0 < Real.sin ((α₃ - α₂) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    have hs3 : 0 < Real.sin ((α₂ - α₀) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    change 0 < -d α₃ α₀ α₂
+    dsimp [d]
+    rw [hd, hneg_sin]
+    have : -(4 * Real.sin ((α₃ - α₀) / 2) * -Real.sin ((α₃ - α₂) / 2) *
+        Real.sin ((α₂ - α₀) / 2)) =
+        4 * Real.sin ((α₃ - α₀) / 2) * Real.sin ((α₃ - α₂) / 2) * Real.sin ((α₂ - α₀) / 2) := by
+      ring
+    rw [this]
+    positivity
+  have hq_pos : 0 < q := by
+    have hd := sin_diff_sum_eq α₁ α₀ α₂
+    have hs1 : 0 < Real.sin ((α₁ - α₀) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    have hs2 : 0 < Real.sin ((α₂ - α₁) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    have hs3 : 0 < Real.sin ((α₂ - α₀) / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    change 0 < d α₁ α₀ α₂
+    dsimp [d]
+    rw [hd]
+    positivity
+  have hsum : u + v = p + q := by
+    dsimp [u, v, p, q, d]
+    simp only [Real.sin_sub]
+    ring
+  have hcos : u * Real.cos α₂ + v * Real.cos α₀ = p * Real.cos α₁ + q * Real.cos α₃ := by
+    dsimp [u, v, p, q, d]
+    simp only [Real.sin_sub]
+    ring
+  have hsin : u * Real.sin α₂ + v * Real.sin α₀ = p * Real.sin α₁ + q * Real.sin α₃ := by
+    dsimp [u, v, p, q, d]
+    simp only [Real.sin_sub]
+    ring
+  have hL_eq : u * (A + B * Real.cos α₂ + C * Real.sin α₂) +
+      v * (A + B * Real.cos α₀ + C * Real.sin α₀) =
+      p * (A + B * Real.cos α₁ + C * Real.sin α₁) +
+        q * (A + B * Real.cos α₃ + C * Real.sin α₃) := by
+    linear_combination A * hsum + B * hcos + C * hsin
+  rcases halt with ⟨hneg0, hneg2, hpos1, hpos3⟩ | ⟨hpos0, hpos2, hneg1, hneg3⟩
+  · have hLHS_neg : u * (A + B * Real.cos α₂ + C * Real.sin α₂) +
+        v * (A + B * Real.cos α₀ + C * Real.sin α₀) < 0 :=
+      add_neg (mul_neg_of_pos_of_neg hu_pos hneg2) (mul_neg_of_pos_of_neg hv_pos hneg0)
+    have hRHS_nn : 0 ≤ p * (A + B * Real.cos α₁ + C * Real.sin α₁) +
+        q * (A + B * Real.cos α₃ + C * Real.sin α₃) :=
+      add_nonneg (mul_nonneg hp_pos.le hpos1) (mul_nonneg hq_pos.le hpos3)
+    linarith
+  · have hLHS_nn : 0 ≤ u * (A + B * Real.cos α₂ + C * Real.sin α₂) +
+        v * (A + B * Real.cos α₀ + C * Real.sin α₀) :=
+      add_nonneg (mul_nonneg hu_pos.le hpos2) (mul_nonneg hv_pos.le hpos0)
+    have hRHS_neg : p * (A + B * Real.cos α₁ + C * Real.sin α₁) +
+        q * (A + B * Real.cos α₃ + C * Real.sin α₃) < 0 :=
+      add_neg (mul_neg_of_pos_of_neg hp_pos hneg1) (mul_neg_of_pos_of_neg hq_pos hneg3)
+    linarith
+
+/-- **Circle-Arc Convexity on `UpperHalfPlane` (`nonConvexPolygonWalls = ∅`):**
+For ANY strictly increasing angles `0 ≤ θ₀ < θ₁ < ⋯ < θ_{k-1} < 2π` (`k ≥ 3`) on the
+Poincaré circle of radius `r ∈ (0, 1)`, no hyperbolic geodesic cuts more than `2` cyclic
+boundary edges. -/
+theorem hypCircle_sorted_nonConvexWalls_empty
+    {k : ℕ} (hk : 3 ≤ k) (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1)
+    (θ : Fin k → ℝ) (hmono : StrictMono θ) (hrange : ∀ i : Fin k, 0 ≤ θ i ∧ θ i < 2 * Real.pi) :
+    nonConvexPolygonWalls (by omega : 0 < k) (fun i => hypCirclePt r (θ i) hr0 hr1) = ∅ := by
+  ext w
+  simp only [Set.mem_empty_iff_false, iff_false]
+  intro hw
+  rcases hw with ⟨hw_sep, hw_ne2⟩
+  rcases w with ⟨u, v⟩
+  have hsep : ∃ i j : Fin k,
+      CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ i) hr0 hr1) ≠
+        CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ j) hr0 hr1) := by
+    rcases hw_sep with ⟨⟨x, hx, hxf⟩, ⟨y, hy, hyt⟩⟩
+    rcases Finset.mem_image.mp hx with ⟨i, _, rfl⟩
+    rcases Finset.mem_image.mp hy with ⟨j, _, rfl⟩
+    exact ⟨i, j, by simp [hxf, hyt]⟩
+  obtain ⟨i₀, i₁, i₂, i₃, h01, h12, h23, hs02, hs13, hs01⟩ :=
+    alternating_four_of_bool_cycle hk
+      (fun i => CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ i) hr0 hr1))
+      hsep hw_ne2
+  let A : ℝ := (1 + r ^ 2) * (1 + u * v)
+  let B : ℝ := 2 * r * (1 - u * v)
+  let C : ℝ := 2 * r * (u + v)
+  have hside := fun i => hypCirclePt_side_eq_true r (θ i) hr0 hr1 u v
+  cases hsi0 : CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ i₀) hr0 hr1)
+  · have hsi1 : CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ i₁) hr0 hr1) = true := by
+      cases hc : CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ i₁) hr0 hr1)
+      · exact absurd (hsi0.trans hc.symm) hs01
+      · rfl
+    have hsi2 : CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ i₂) hr0 hr1) = false :=
+      hs02.symm.trans hsi0
+    have hsi3 : CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ i₃) hr0 hr1) = true :=
+      hs13.symm.trans hsi1
+    obtain ⟨huv, hneg1⟩ := (hside i₁).mp hsi1
+    obtain ⟨_, hneg3⟩ := (hside i₃).mp hsi3
+    have hnn0 : 0 ≤ A + B * Real.cos (θ i₀) + C * Real.sin (θ i₀) := by
+      by_contra hlt
+      exact absurd ((hside i₀).mpr ⟨huv, not_le.mp hlt⟩) (by simp [hsi0])
+    have hnn2 : 0 ≤ A + B * Real.cos (θ i₂) + C * Real.sin (θ i₂) := by
+      by_contra hlt
+      exact absurd ((hside i₂).mpr ⟨huv, not_le.mp hlt⟩) (by simp [hsi2])
+    exact unitCircle_chord_intersection_contra A B C (θ i₀) (θ i₁) (θ i₂) (θ i₃)
+      (hrange i₀).1 (hmono h01) (hmono h12) (hmono h23) (hrange i₃).2
+      (Or.inr ⟨hnn0, hnn2, hneg1, hneg3⟩)
+  · have hsi1 : CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ i₁) hr0 hr1) = false := by
+      cases hc : CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ i₁) hr0 hr1)
+      · rfl
+      · exact absurd (hsi0.trans hc.symm) hs01
+    have hsi2 : CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ i₂) hr0 hr1) = true :=
+      hs02.symm.trans hsi0
+    have hsi3 : CroftonSpace.side (X := UpperHalfPlane) (u, v) (hypCirclePt r (θ i₃) hr0 hr1) = false :=
+      hs13.symm.trans hsi1
+    obtain ⟨huv, hneg0⟩ := (hside i₀).mp hsi0
+    obtain ⟨_, hneg2⟩ := (hside i₂).mp hsi2
+    have hnn1 : 0 ≤ A + B * Real.cos (θ i₁) + C * Real.sin (θ i₁) := by
+      by_contra hlt
+      exact absurd ((hside i₁).mpr ⟨huv, not_le.mp hlt⟩) (by simp [hsi1])
+    have hnn3 : 0 ≤ A + B * Real.cos (θ i₃) + C * Real.sin (θ i₃) := by
+      by_contra hlt
+      exact absurd ((hside i₃).mpr ⟨huv, not_le.mp hlt⟩) (by simp [hsi3])
+    exact unitCircle_chord_intersection_contra A B C (θ i₀) (θ i₁) (θ i₂) (θ i₃)
+      (hrange i₀).1 (hmono h01) (hmono h12) (hmono h23) (hrange i₃).2
+      (Or.inl ⟨hneg0, hneg2, hnn1, hnn3⟩)
+
+/-- Regular hyperbolic `k`-gon (`k ≥ 3`) at Poincaré disk radius `r ∈ (0, 1)` embedded
+in `UpperHalfPlane`. -/
+def hypRegularPolygon (k : ℕ) (hk : 3 ≤ k) (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1) :
+    Fin k ↪ UpperHalfPlane where
+  toFun m := hypCirclePt r (2 * Real.pi * (m : ℝ) / (k : ℝ)) hr0 hr1
+  inj' m₁ m₂ h := by
+    have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
+    have hrng : ∀ m : Fin k, 2 * Real.pi * (m : ℝ) / (k : ℝ) ∈ Set.Ico 0 (2 * Real.pi) := by
+      intro m
+      constructor
+      · positivity
+      · have hm_lt : (m : ℝ) < (k : ℝ) := by exact_mod_cast m.isLt
+        rw [div_lt_iff₀ hk_pos]
+        nlinarith [Real.pi_pos]
+    have heq := hypCirclePt_injOn r hr0 hr1 (hrng m₁) (hrng m₂) h
+    have hmul := (div_left_inj' hk_pos.ne').mp heq
+    have hm_eq : (m₁ : ℝ) = (m₂ : ℝ) := mul_left_cancel₀ (mul_pos (by norm_num) Real.pi_pos).ne' hmul
+    ext
+    exact_mod_cast hm_eq
+
+theorem hypRegularPolygon_nonConvexWalls_empty (k : ℕ) (hk : 3 ≤ k) (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1) :
+    nonConvexPolygonWalls (by omega : 0 < k) (hypRegularPolygon k hk r hr0 hr1) = ∅ := by
+  have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
+  refine hypCircle_sorted_nonConvexWalls_empty hk r hr0 hr1 _ ?_ ?_
+  · intro i j hij
+    have hijR : (i : ℝ) < (j : ℝ) := by exact_mod_cast hij
+    exact div_lt_div_of_pos_right (mul_lt_mul_of_pos_left hijR (by positivity)) hk_pos
+  · intro m
+    have hm_lt : (m : ℝ) < (k : ℝ) := by exact_mod_cast m.isLt
+    exact ⟨by positivity, (div_lt_iff₀ hk_pos).mpr (by nlinarith [Real.pi_pos])⟩
+
+/-- Exact hyperbolic Crofton distance between any two points on `hypCirclePt r`. -/
+theorem hypCirclePt_croftonDist (r θ₁ θ₂ : ℝ) (hr0 : 0 < r) (hr1 : r < 1) :
+    croftonDist (hypCirclePt r θ₁ hr0 hr1) (hypCirclePt r θ₂ hr0 hr1) =
+      Real.arcosh (1 + 8 * r ^ 2 * Real.sin ((θ₂ - θ₁) / 2) ^ 2 / (1 - r ^ 2) ^ 2) := by
+  rw [hyp_croftonDist_eq_dist]
+  have hrhs_ge1 : 1 ≤ 1 + 8 * r ^ 2 * Real.sin ((θ₂ - θ₁) / 2) ^ 2 / (1 - r ^ 2) ^ 2 := by
+    have hden_pos : 0 < (1 - r ^ 2) ^ 2 := sq_pos_of_pos (by nlinarith)
+    have hnn : 0 ≤ 8 * r ^ 2 * Real.sin ((θ₂ - θ₁) / 2) ^ 2 / (1 - r ^ 2) ^ 2 := by positivity
+    linarith
+  have har_nn : 0 ≤ Real.arcosh (1 + 8 * r ^ 2 * Real.sin ((θ₂ - θ₁) / 2) ^ 2 / (1 - r ^ 2) ^ 2) :=
+    Real.arcosh_nonneg hrhs_ge1
+  apply Real.cosh_injOn dist_nonneg har_nn
+  rw [UpperHalfPlane.cosh_dist, Real.cosh_arcosh hrhs_ge1]
+  have hc_sq : ∀ u v : ℂ, dist u v ^ 2 = (u.re - v.re) ^ 2 + (u.im - v.im) ^ 2 := fun u v => by
+    rw [Complex.dist_eq, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply,
+        Complex.sub_re, Complex.sub_im]
+    ring
+  rw [hc_sq]
+  have hD₁ := hypCirclePt_denom_pos r θ₁ hr0 hr1
+  have hD₂ := hypCirclePt_denom_pos r θ₂ hr0 hr1
+  have h1mr2 : 1 - r ^ 2 ≠ 0 := by nlinarith
+  have hsq₁ := hypCirclePt_re_sq_add_im_sq r θ₁ hr0 hr1
+  have hsq₂ := hypCirclePt_re_sq_add_im_sq r θ₂ hr0 hr1
+  have hsub_cos : Real.cos (θ₂ - θ₁) = 1 - 2 * Real.sin ((θ₂ - θ₁) / 2) ^ 2 := by
+    conv_lhs => rw [show θ₂ - θ₁ = 2 * ((θ₂ - θ₁) / 2) by ring]
+    rw [Real.cos_two_mul', Real.cos_sq']
+    ring
+  have hcos_sub : Real.cos θ₂ * Real.cos θ₁ + Real.sin θ₂ * Real.sin θ₁ = Real.cos (θ₂ - θ₁) :=
+    (Real.cos_sub θ₂ θ₁).symm
+  have hdiff : ((hypCirclePt r θ₁ hr0 hr1).re - (hypCirclePt r θ₂ hr0 hr1).re) ^ 2 +
+      ((hypCirclePt r θ₁ hr0 hr1).im - (hypCirclePt r θ₂ hr0 hr1).im) ^ 2 =
+      ((hypCirclePt r θ₁ hr0 hr1).re ^ 2 + (hypCirclePt r θ₁ hr0 hr1).im ^ 2) +
+        ((hypCirclePt r θ₂ hr0 hr1).re ^ 2 + (hypCirclePt r θ₂ hr0 hr1).im ^ 2) -
+        2 * ((hypCirclePt r θ₁ hr0 hr1).re * (hypCirclePt r θ₂ hr0 hr1).re +
+          (hypCirclePt r θ₁ hr0 hr1).im * (hypCirclePt r θ₂ hr0 hr1).im) := by
+    ring
+  change 1 + (((hypCirclePt r θ₁ hr0 hr1).re - (hypCirclePt r θ₂ hr0 hr1).re) ^ 2 +
+      ((hypCirclePt r θ₁ hr0 hr1).im - (hypCirclePt r θ₂ hr0 hr1).im) ^ 2) /
+      (2 * (hypCirclePt r θ₁ hr0 hr1).im * (hypCirclePt r θ₂ hr0 hr1).im) =
+    1 + 8 * r ^ 2 * Real.sin ((θ₂ - θ₁) / 2) ^ 2 / (1 - r ^ 2) ^ 2
+  rw [hdiff, hsq₁, hsq₂, hypCirclePt_re, hypCirclePt_re, hypCirclePt_im, hypCirclePt_im]
+  congr 1
+  let D₁ := 1 - 2 * r * Real.cos θ₁ + r ^ 2
+  let D₂ := 1 - 2 * r * Real.cos θ₂ + r ^ 2
+  have hD₁' : D₁ ≠ 0 := hD₁.ne'
+  have hD₂' : D₂ ≠ 0 := hD₂.ne'
+  have hnum : (1 + 2 * r * Real.cos θ₁ + r ^ 2) * D₂ +
+      (1 + 2 * r * Real.cos θ₂ + r ^ 2) * D₁ -
+      2 * ((-2 * r * Real.sin θ₁) * (-2 * r * Real.sin θ₂) + (1 - r ^ 2) * (1 - r ^ 2)) =
+      16 * r ^ 2 * Real.sin ((θ₂ - θ₁) / 2) ^ 2 := by
+    calc
+      (1 + 2 * r * Real.cos θ₁ + r ^ 2) * D₂ +
+          (1 + 2 * r * Real.cos θ₂ + r ^ 2) * D₁ -
+          2 * ((-2 * r * Real.sin θ₁) * (-2 * r * Real.sin θ₂) + (1 - r ^ 2) * (1 - r ^ 2))
+          = 8 * r ^ 2 * (1 - (Real.cos θ₂ * Real.cos θ₁ + Real.sin θ₂ * Real.sin θ₁)) := by
+            dsimp [D₁, D₂]; ring
+      _ = 8 * r ^ 2 * (1 - Real.cos (θ₂ - θ₁)) := by rw [hcos_sub]
+      _ = 16 * r ^ 2 * Real.sin ((θ₂ - θ₁) / 2) ^ 2 := by rw [hsub_cos]; ring
+  change ((1 + 2 * r * Real.cos θ₁ + r ^ 2) / D₁ +
+      (1 + 2 * r * Real.cos θ₂ + r ^ 2) / D₂ -
+      2 * ((-2 * r * Real.sin θ₁ / D₁) * (-2 * r * Real.sin θ₂ / D₂) +
+        ((1 - r ^ 2) / D₁) * ((1 - r ^ 2) / D₂))) /
+      (2 * ((1 - r ^ 2) / D₁) * ((1 - r ^ 2) / D₂)) =
+    8 * r ^ 2 * Real.sin ((θ₂ - θ₁) / 2) ^ 2 / (1 - r ^ 2) ^ 2
+  have hLHS_eq : ((1 + 2 * r * Real.cos θ₁ + r ^ 2) / D₁ +
+      (1 + 2 * r * Real.cos θ₂ + r ^ 2) / D₂ -
+      2 * ((-2 * r * Real.sin θ₁ / D₁) * (-2 * r * Real.sin θ₂ / D₂) +
+        ((1 - r ^ 2) / D₁) * ((1 - r ^ 2) / D₂))) /
+      (2 * ((1 - r ^ 2) / D₁) * ((1 - r ^ 2) / D₂)) =
+      ((1 + 2 * r * Real.cos θ₁ + r ^ 2) * D₂ + (1 + 2 * r * Real.cos θ₂ + r ^ 2) * D₁ -
+        2 * ((-2 * r * Real.sin θ₁) * (-2 * r * Real.sin θ₂) + (1 - r ^ 2) * (1 - r ^ 2))) /
+        (2 * (1 - r ^ 2) ^ 2) := by
+    field_simp [hD₁', hD₂', h1mr2]
+  rw [hLHS_eq, hnum]
+  field_simp [h1mr2]
+  ring
+
+private lemma hypCirclePt_croftonDist_step (k : ℕ) (_hk : 0 < k) (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1)
+    (a b : Fin k) :
+    croftonDist (hypCirclePt r (2 * Real.pi * (a : ℝ) / (k : ℝ)) hr0 hr1)
+        (hypCirclePt r (2 * Real.pi * (b : ℝ) / (k : ℝ)) hr0 hr1) =
+      Real.arcosh (1 + 8 * r ^ 2 *
+        Real.sin (Real.pi * (((b : ℝ) - (a : ℝ)) / (k : ℝ))) ^ 2 / (1 - r ^ 2) ^ 2) := by
+  have harg : (2 * Real.pi * (b : ℝ) / (k : ℝ) - 2 * Real.pi * (a : ℝ) / (k : ℝ)) / 2 =
+      Real.pi * (((b : ℝ) - (a : ℝ)) / (k : ℝ)) := by ring
+  rw [hypCirclePt_croftonDist, harg]
+
+private lemma sin_pi_div_k_periodic (k : ℕ) (hk : 0 < k) (d : ℝ) :
+    Real.sin (Real.pi * ((d - (k : ℝ)) / (k : ℝ))) ^ 2 =
+      Real.sin (Real.pi * (d / (k : ℝ))) ^ 2 := by
+  have hk0 : (k : ℝ) ≠ 0 := by exact_mod_cast hk.ne'
+  rw [show Real.pi * ((d - (k : ℝ)) / (k : ℝ)) = Real.pi * (d / (k : ℝ)) - Real.pi by
+    field_simp [hk0], Real.sin_sub_pi]
+  ring
+
+private lemma sin_pi_div_k_neg (d : ℝ) :
+    Real.sin (Real.pi * (-d)) ^ 2 = Real.sin (Real.pi * d) ^ 2 := by
+  rw [mul_neg, Real.sin_neg]
+  ring
+
+theorem hypRegularPolygon_croftonWidth (k : ℕ) (hk : 3 ≤ k) (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1) :
+    let emb := hypRegularPolygon k hk r hr0 hr1
+    let L := Real.arcosh (1 + 8 * r ^ 2 * Real.sin (Real.pi / (k : ℝ)) ^ 2 / (1 - r ^ 2) ^ 2)
+    croftonWidth (Finset.univ.map emb) = ((k : ℝ) / 2) * L := by
+  intro emb L
+  have hk_pos : 0 < k := by omega
+  have hemb : ∀ j : Fin k, emb j = hypCirclePt r (2 * Real.pi * (j : ℝ) / (k : ℝ)) hr0 hr1 :=
+    fun _ => rfl
+  have himg : Finset.univ.map emb = Finset.univ.image (fun i : Fin k => emb i) := by
+    ext z; simp [emb]
+  rw [himg, croftonWidth_convex_polygon hk (fun i => emb i)
+    (fun i => measurableSet_hypSide_false _)
+    (by rw [hypRegularPolygon_nonConvexWalls_empty k hk r hr0 hr1, measure_empty])]
+  have hstep : ∀ i : Fin k,
+      croftonDist (emb i) (emb (cyclicNext k hk_pos i)) = L := by
+    intro i
+    rw [hemb i, hemb (cyclicNext k hk_pos i)]
+    rw [hypCirclePt_croftonDist_step k hk_pos r hr0 hr1]
+    dsimp [cyclicNext, L]
+    by_cases hlast : i.val + 1 = k
+    · rw [hlast, Nat.mod_self, Nat.cast_zero]
+      have hid : (0 - (i : ℝ)) / (k : ℝ) = ((1 : ℝ) - (k : ℝ)) / (k : ℝ) := by
+        have hsum : (i.val : ℝ) + 1 = (k : ℝ) := by exact_mod_cast hlast
+        have hi : (i : ℝ) = (k : ℝ) - 1 := by linarith
+        rw [hi]; ring
+      rw [hid, sin_pi_div_k_periodic k hk_pos 1, mul_one_div]
+    · have hlt : i.val + 1 < k := by omega
+      rw [Nat.mod_eq_of_lt hlt, Nat.cast_add, Nat.cast_one]
+      have harg : Real.pi * (((i : ℝ) + 1 - (i : ℝ)) / (k : ℝ)) = Real.pi / (k : ℝ) := by ring
+      rw [harg]
+  simp_rw [hstep, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  ring
+
+private def delIdx (k : ℕ) (m : Fin k) (i : Fin (k - 1)) : Fin k :=
+  ⟨if i.val < m.val then i.val else i.val + 1, by split_ifs <;> omega⟩
+
+theorem hypRegularPolygon_erase_croftonWidth (k : ℕ) (hk : 4 ≤ k) (r : ℝ) (hr0 : 0 < r) (hr1 : r < 1)
+    (m : Fin k) :
+    let emb := hypRegularPolygon k (by omega) r hr0 hr1
+    let L := Real.arcosh (1 + 8 * r ^ 2 * Real.sin (Real.pi / (k : ℝ)) ^ 2 / (1 - r ^ 2) ^ 2)
+    let D := Real.arcosh (1 + 8 * r ^ 2 * Real.sin (2 * Real.pi / (k : ℝ)) ^ 2 / (1 - r ^ 2) ^ 2)
+    croftonWidth ((Finset.univ.erase m).map emb) = (1 / 2 : ℝ) * (((k : ℝ) - 2) * L + D) := by
+  intro emb L D
+  have hk_pos : 0 < k := by omega
+  have hk1_pos : 0 < k - 1 := by omega
+  have hemb : ∀ j : Fin k, emb j = hypCirclePt r (2 * Real.pi * (j : ℝ) / (k : ℝ)) hr0 hr1 :=
+    fun _ => rfl
+  let dI := delIdx k m
+  have hdI_mono : StrictMono dI := by
+    intro i j hij
+    simp only [dI, delIdx, Fin.lt_def] at hij ⊢
+    split_ifs <;> omega
+  have hdI_ne : ∀ i : Fin (k - 1), dI i ≠ m := by
+    intro i h
+    have := congrArg Fin.val h
+    dsimp [dI, delIdx] at this
+    split_ifs at this <;> omega
+  have himg : (Finset.univ.erase m).map emb =
+      Finset.univ.image (fun i : Fin (k - 1) => hypCirclePt r (2 * Real.pi * (dI i : ℝ) / (k : ℝ)) hr0 hr1) := by
+    ext z
+    simp only [Finset.mem_map, Finset.mem_erase, Finset.mem_univ, ne_eq, true_and, Finset.mem_image]
+    constructor
+    · rintro ⟨x, hxm, rfl⟩
+      by_cases hlt : x.val < m.val
+      · refine ⟨⟨x.val, by omega⟩, ?_⟩
+        rw [hemb x]
+        exact congrArg (fun a : Fin k => hypCirclePt r (2 * Real.pi * (a : ℝ) / (k : ℝ)) hr0 hr1)
+          (Fin.ext (by dsimp [dI, delIdx]; rw [if_pos hlt]))
+      · refine ⟨⟨x.val - 1, by omega⟩, ?_⟩
+        rw [hemb x]
+        have hxgt : m.val < x.val := by
+          have : x.val ≠ m.val := fun h => hxm.1 (Fin.ext h)
+          omega
+        exact congrArg (fun a : Fin k => hypCirclePt r (2 * Real.pi * (a : ℝ) / (k : ℝ)) hr0 hr1)
+          (Fin.ext (by dsimp [dI, delIdx]; rw [if_neg (by omega)]; omega))
+    · rintro ⟨i, rfl⟩
+      exact ⟨dI i, ⟨hdI_ne i, trivial⟩, rfl⟩
+  rw [himg, croftonWidth_convex_polygon (by omega : 3 ≤ k - 1)
+    (fun i => hypCirclePt r (2 * Real.pi * (dI i : ℝ) / (k : ℝ)) hr0 hr1)
+    (fun i => measurableSet_hypSide_false _)
+    (by
+      rw [hypCircle_sorted_nonConvexWalls_empty (by omega) r hr0 hr1 _
+        (by
+          intro i j hij
+          have hs : (dI i : ℝ) < (dI j : ℝ) := by exact_mod_cast hdI_mono hij
+          have hkR : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk_pos
+          exact div_lt_div_of_pos_right (mul_lt_mul_of_pos_left hs (by positivity)) hkR)
+        (by
+          intro i
+          have hkR : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk_pos
+          have hm_lt : (dI i : ℝ) < (k : ℝ) := by exact_mod_cast (dI i).isLt
+          exact ⟨by positivity, (div_lt_iff₀ hkR).mpr (by nlinarith [Real.pi_pos])⟩), measure_empty])]
+  let iJump : Fin (k - 1) := if hm0 : m.val = 0 then ⟨k - 2, by omega⟩ else ⟨m.val - 1, by omega⟩
+  have hterm : ∀ i : Fin (k - 1),
+      croftonDist (hypCirclePt r (2 * Real.pi * (dI i : ℝ) / (k : ℝ)) hr0 hr1)
+          (hypCirclePt r (2 * Real.pi * (dI (cyclicNext (k - 1) hk1_pos i) : ℝ) / (k : ℝ)) hr0 hr1) =
+        if i = iJump then D else L := by
+    intro i
+    rw [hypCirclePt_croftonDist_step k hk_pos r hr0 hr1]
+    by_cases hiJ : i = iJump
+    · rw [if_pos hiJ]
+      subst hiJ
+      dsimp [D, iJump]
+      split_ifs with hm0
+      · have hd1 : (dI ⟨k - 2, by omega⟩).val = k - 1 := by
+          dsimp [dI, delIdx]; rw [if_neg (by omega)]; omega
+        have hnxt : cyclicNext (k - 1) hk1_pos ⟨k - 2, by omega⟩ = ⟨0, hk1_pos⟩ := by
+          ext; dsimp [cyclicNext]; rw [show k - 2 + 1 = k - 1 by omega, Nat.mod_self]
+        rw [hnxt]
+        have hd2 : (dI ⟨0, hk1_pos⟩).val = 1 := by
+          dsimp [dI, delIdx]; rw [if_neg (by omega)]
+        rw [hd1, hd2, Nat.cast_one]
+        have hid : ((1 : ℝ) - ((k - 1 : ℕ) : ℝ)) / (k : ℝ) = ((2 : ℝ) - (k : ℝ)) / (k : ℝ) := by
+          have hksub : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
+            have : (k - 1 : ℕ) + 1 = k := by omega
+            have hR : ((k - 1 : ℕ) : ℝ) + 1 = (k : ℝ) := by exact_mod_cast this
+            linarith
+          rw [hksub]; ring
+        rw [hid, sin_pi_div_k_periodic k hk_pos 2]
+        rw [show Real.pi * ((2 : ℝ) / (k : ℝ)) = 2 * Real.pi / (k : ℝ) by ring]
+      · have hd1 : (dI ⟨m.val - 1, by omega⟩).val = m.val - 1 := by
+          dsimp [dI, delIdx]; rw [if_pos (by omega)]
+        by_cases hmlast : m.val = k - 1
+        · have hnxt : cyclicNext (k - 1) hk1_pos ⟨m.val - 1, by omega⟩ = ⟨0, hk1_pos⟩ := by
+            ext; dsimp [cyclicNext]; rw [show m.val - 1 + 1 = k - 1 by omega, Nat.mod_self]
+          rw [hnxt]
+          have hd2 : (dI ⟨0, hk1_pos⟩).val = 0 := by
+            dsimp [dI, delIdx]; rw [if_pos (by omega)]
+          rw [hd1, hd2, Nat.cast_zero]
+          have hid : ((0 : ℝ) - ((m.val - 1 : ℕ) : ℝ)) / (k : ℝ) =
+              -((k : ℝ) - 2) / (k : ℝ) := by
+            have h2 : ((m.val - 1 : ℕ) : ℝ) = (k : ℝ) - 2 := by
+              have : (m.val - 1 : ℕ) + 2 = k := by omega
+              have hR : ((m.val - 1 : ℕ) : ℝ) + 2 = (k : ℝ) := by exact_mod_cast this
+              linarith
+            rw [h2]; ring
+          rw [hid, show -((k : ℝ) - 2) / (k : ℝ) = -(((k : ℝ) - 2) / (k : ℝ)) by ring,
+              sin_pi_div_k_neg]
+          have hid2 : ((k : ℝ) - 2) / (k : ℝ) = -(((2 : ℝ) - (k : ℝ)) / (k : ℝ)) := by ring
+          rw [hid2, sin_pi_div_k_neg, sin_pi_div_k_periodic k hk_pos 2]
+          rw [show Real.pi * ((2 : ℝ) / (k : ℝ)) = 2 * Real.pi / (k : ℝ) by ring]
+        · have hnxt : cyclicNext (k - 1) hk1_pos ⟨m.val - 1, by omega⟩ = ⟨m.val, by omega⟩ := by
+            ext; dsimp [cyclicNext]; rw [show m.val - 1 + 1 = m.val by omega, Nat.mod_eq_of_lt (by omega)]
+          rw [hnxt]
+          have hd2 : (dI ⟨m.val, by omega⟩).val = m.val + 1 := by
+            dsimp [dI, delIdx]; rw [if_neg (by omega)]
+          rw [hd1, hd2, Nat.cast_add, Nat.cast_one]
+          have hm1 : ((m.val - 1 : ℕ) : ℝ) = (m.val : ℝ) - 1 := by
+            have : (m.val - 1 : ℕ) + 1 = m.val := by omega
+            have hR : ((m.val - 1 : ℕ) : ℝ) + 1 = (m.val : ℝ) := by exact_mod_cast this
+            linarith
+          rw [hm1]
+          rw [show Real.pi * (((m : ℝ) + 1 - ((m : ℝ) - 1)) / (k : ℝ)) = 2 * Real.pi / (k : ℝ) by ring]
+    · rw [if_neg hiJ]
+      dsimp [L]
+      by_cases hlast : i.val + 1 = k - 1
+      · have hm_ne0 : m.val ≠ 0 := by
+          intro hm0
+          apply hiJ; apply Fin.ext
+          change i.val = (if hm0' : m.val = 0 then (⟨k - 2, by omega⟩ : Fin (k - 1)) else ⟨m.val - 1, by omega⟩).val
+          rw [dif_pos hm0]; exact (by omega : i.val = k - 2)
+        have hm_ne_last : m.val ≠ k - 1 := by
+          intro hml
+          apply hiJ; apply Fin.ext
+          change i.val = (if hm0' : m.val = 0 then (⟨k - 2, by omega⟩ : Fin (k - 1)) else ⟨m.val - 1, by omega⟩).val
+          rw [dif_neg hm_ne0]; exact (by omega : i.val = m.val - 1)
+        have hnxt : cyclicNext (k - 1) hk1_pos i = ⟨0, hk1_pos⟩ := by
+          ext; dsimp [cyclicNext]; rw [hlast, Nat.mod_self]
+        rw [hnxt]
+        have hd1 : (dI i).val = k - 1 := by
+          dsimp [dI, delIdx]; rw [if_neg (by omega)]; omega
+        have hd2 : (dI ⟨0, hk1_pos⟩).val = 0 := by
+          dsimp [dI, delIdx]; rw [if_pos (by omega)]
+        rw [hd1, hd2, Nat.cast_zero]
+        have hk1 : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
+          have : (k - 1 : ℕ) + 1 = k := by omega
+          have hR : ((k - 1 : ℕ) : ℝ) + 1 = (k : ℝ) := by exact_mod_cast this
+          linarith
+        rw [hk1]
+        have hid : ((0 : ℝ) - ((k : ℝ) - 1)) / (k : ℝ) = ((1 : ℝ) - (k : ℝ)) / (k : ℝ) := by ring
+        rw [hid, sin_pi_div_k_periodic k hk_pos 1]
+        rw [show Real.pi * ((1 : ℝ) / (k : ℝ)) = Real.pi / (k : ℝ) by ring]
+      · have hi_lt : i.val + 1 < k - 1 := by omega
+        have hnxt : cyclicNext (k - 1) hk1_pos i = ⟨i.val + 1, hi_lt⟩ := by
+          ext; dsimp [cyclicNext]; exact Nat.mod_eq_of_lt hi_lt
+        rw [hnxt]
+        have hdiff_one : (dI ⟨i.val + 1, hi_lt⟩).val = (dI i).val + 1 := by
+          have hne_jump : i.val + 1 ≠ m.val := by
+            intro heq
+            apply hiJ; apply Fin.ext
+            have hm0 : m.val ≠ 0 := by omega
+            change i.val = (if hm0' : m.val = 0 then (⟨k - 2, by omega⟩ : Fin (k - 1)) else ⟨m.val - 1, by omega⟩).val
+            rw [dif_neg hm0]; exact (by omega : i.val = m.val - 1)
+          dsimp [dI, delIdx]
+          split_ifs <;> omega
+        rw [hdiff_one, Nat.cast_add, Nat.cast_one]
+        rw [show Real.pi * ((((dI i : ℕ) : ℝ) + 1 - ((dI i : ℕ) : ℝ)) / (k : ℝ)) = Real.pi / (k : ℝ) by ring]
+  simp_rw [hterm]
+  rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ iJump), if_pos rfl]
+  have hsum_er : ∑ x ∈ Finset.univ.erase iJump, (if x = iJump then D else L) =
+      ((k : ℝ) - 2) * L := by
+    have hcongr : ∑ x ∈ Finset.univ.erase iJump, (if x = iJump then D else L) =
+        ∑ _x ∈ Finset.univ.erase iJump, L :=
+      Finset.sum_congr rfl fun j hj => if_neg (Finset.ne_of_mem_erase hj)
+    have hcard_er : (Finset.univ.erase iJump : Finset (Fin (k - 1))).card = k - 2 := by
+      rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, Fintype.card_fin]
+      omega
+    have hk2 : ((k - 2 : ℕ) : ℝ) = (k : ℝ) - 2 := by
+      have : (k - 2 : ℕ) + 2 = k := by omega
+      have hR : ((k - 2 : ℕ) : ℝ) + 2 = (k : ℝ) := by exact_mod_cast this
+      linarith
+    rw [hcongr, Finset.sum_const, hcard_er, nsmul_eq_mul, hk2]
+  rw [hsum_er]
+  ring
+
+/-- **Concrete Finite-`ℍ` Regular Pentagon Witness (`k = 5, r = 9999/10000, d = 5000`):**
+At concrete finite coordinates on `UpperHalfPlane`, 4-party `littleCWK 5 5000` fails to
+mimic 5-party GHZ `D_{0..4}(5000)` strictly for every `sys : CroftonSpectralSystem UpperHalfPlane`.
+(The exact finite-`ℍ` crossover for `r = 9999/10000` is `d* = 4827 < 5000`, whereas flat `ℝ²`
+requires `d*_𝔼(5) = 1,411,354,586`.) -/
+theorem hypRegularPentagon_strict_separation_at_5000
+    (sys : CroftonSpectralSystem UpperHalfPlane) :
+    let emb := hypRegularPolygon 5 (by norm_num) (9999 / 10000) (by norm_num) (by norm_num)
+    softRank sys emb (littleCWK 5 5000) <
+      softRank sys emb (PlacedTensor.sharedIndex Finset.univ 5000) := by
+  intro emb
+  let r : ℝ := 9999 / 10000
+  let L : ℝ := Real.arcosh (1 + 8 * r ^ 2 * Real.sin (Real.pi / 5) ^ 2 / (1 - r ^ 2) ^ 2)
+  let D : ℝ := Real.arcosh (1 + 8 * r ^ 2 * Real.sin (2 * Real.pi / 5) ^ 2 / (1 - r ^ 2) ^ 2)
+  let cL : ℝ := 1 + 8 * r ^ 2 * Real.sin (Real.pi / 5) ^ 2 / (1 - r ^ 2) ^ 2
+  let cD : ℝ := 1 + 8 * r ^ 2 * Real.sin (2 * Real.pi / 5) ^ 2 / (1 - r ^ 2) ^ 2
+  have hcos5 : Real.cos (Real.pi / 5) = (1 + Real.sqrt 5) / 4 := Real.cos_pi_div_five
+  have hsin5_sq : Real.sin (Real.pi / 5) ^ 2 = (5 - Real.sqrt 5) / 8 := by
+    rw [Real.sin_sq, hcos5]
+    have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+    nlinarith
+  have hcos5_sq : Real.cos (Real.pi / 5) ^ 2 = (3 + Real.sqrt 5) / 8 := by
+    rw [hcos5]
+    have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+    nlinarith
+  have hsin25_sq : Real.sin (2 * Real.pi / 5) ^ 2 = (5 + Real.sqrt 5) / 8 := by
+    rw [show 2 * Real.pi / 5 = 2 * (Real.pi / 5) by ring, Real.sin_two_mul, mul_pow, mul_pow,
+        hsin5_sq, hcos5_sq]
+    have hsq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+    nlinarith
+  have hsqrt5_lt : Real.sqrt 5 < 2.2361 := by
+    rw [Real.sqrt_lt' (by norm_num)]
+    norm_num
+  have hsqrt5_gt : 2.236 < Real.sqrt 5 := by
+    rw [Real.lt_sqrt (by norm_num)]
+    norm_num
+  have hcL_gt : 69090000 < cL := by
+    have hsin_lb : 0.34548 < Real.sin (Real.pi / 5) ^ 2 := by linarith [hsin5_sq, hsqrt5_lt]
+    have hden : (1 - r ^ 2) ^ 2 = (1 - (9999 / 10000 : ℝ) ^ 2) ^ 2 := rfl
+    have hterm : 69089999 < 8 * r ^ 2 * Real.sin (Real.pi / 5) ^ 2 / (1 - r ^ 2) ^ 2 := by
+      have hr2 : r ^ 2 = (9999 / 10000 : ℝ) ^ 2 := rfl
+      have hden_pos : 0 < (1 - r ^ 2) ^ 2 := by dsimp [r]; norm_num
+      rw [lt_div_iff₀ hden_pos]
+      dsimp [r]
+      nlinarith
+    linarith [show cL = 1 + 8 * r ^ 2 * Real.sin (Real.pi / 5) ^ 2 / (1 - r ^ 2) ^ 2 from rfl]
+  have hcL_gt1 : 1 < cL := by linarith
+  have hL_pos : 0 < L := Real.arcosh_pos hcL_gt1
+  have hcoshL : Real.cosh L = cL := Real.cosh_arcosh hcL_gt1.le
+  have hL_gt_18_5 : (37 / 2 : ℝ) < L := by
+    refine (Real.cosh_strictMonoOn.lt_iff_lt (by norm_num) hL_pos.le).mp ?_
+    rw [hcoshL]
+    have hexp_half : Real.exp (37 / 2) < 138000000 := by
+      have hexp37 : Real.exp (37 / 2) ^ 2 = Real.exp 37 := by
+        rw [← Real.exp_natCast_mul]
+        norm_num
+      have hexp1 : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
+      have hexp37_lt : Real.exp 37 < (138000000 : ℝ) ^ 2 := by
+        rw [show (37 : ℝ) = ((37 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
+        calc
+          (Real.exp 1) ^ 37 < (2.7182818286 : ℝ) ^ 37 :=
+            pow_lt_pow_left₀ hexp1 (Real.exp_pos _).le (by norm_num)
+          _ < (138000000 : ℝ) ^ 2 := by norm_num
+      have hsq : Real.exp (37 / 2) ^ 2 < (138000000 : ℝ) ^ 2 := by linarith
+      nlinarith [Real.exp_pos (37 / 2)]
+    have hexp_neg : Real.exp (-(37 / 2)) ≤ 1 := Real.exp_le_one_iff.mpr (by norm_num)
+    have hcosh_lt : Real.cosh (37 / 2) = (Real.exp (37 / 2) + Real.exp (-(37 / 2))) / 2 :=
+      Real.cosh_eq _
+    linarith
+  have hcD_gt1 : 1 < cD := by
+    have hsin25_pos : 0 < Real.sin (2 * Real.pi / 5) ^ 2 := by linarith [hsin25_sq, hsqrt5_gt]
+    have hden_pos : 0 < (1 - r ^ 2) ^ 2 := by dsimp [r]; norm_num
+    have hterm_pos : 0 < 8 * r ^ 2 * Real.sin (2 * Real.pi / 5) ^ 2 / (1 - r ^ 2) ^ 2 := by positivity
+    linarith [show cD = 1 + 8 * r ^ 2 * Real.sin (2 * Real.pi / 5) ^ 2 / (1 - r ^ 2) ^ 2 from rfl]
+  have hD_pos : 0 < D := Real.arcosh_pos hcD_gt1
+  have hcoshD : Real.cosh D = cD := Real.cosh_arcosh hcD_gt1.le
+  have hD_lt : D < L + 1 := by
+    refine (Real.cosh_strictMonoOn.lt_iff_lt hD_pos.le (add_nonneg hL_pos.le zero_le_one)).mp ?_
+    rw [hcoshD]
+    have hsin_ratio : Real.sin (2 * Real.pi / 5) ^ 2 =
+        4 * Real.cos (Real.pi / 5) ^ 2 * Real.sin (Real.pi / 5) ^ 2 := by
+      rw [show 2 * Real.pi / 5 = 2 * (Real.pi / 5) by ring, Real.sin_two_mul]
+      ring
+    have hcD_eq : cD = 1 + 4 * Real.cos (Real.pi / 5) ^ 2 * (cL - 1) := by
+      dsimp [cD, cL]
+      rw [hsin_ratio]
+      ring
+    have h4cos_lt : 4 * Real.cos (Real.pi / 5) ^ 2 < 2.62 := by
+      rw [hcos5_sq]
+      linarith
+    have hcD_lt : cD < 2.62 * cL := by
+      rw [hcD_eq]
+      nlinarith
+    have hexp1_lb : (2.71 : ℝ) < Real.exp 1 := by
+      have hsum := Real.sum_le_exp_of_nonneg (x := (1 : ℝ)) (by norm_num) 6
+      have hcalc : (∑ k ∈ Finset.range 6, (1 : ℝ) ^ k / k.factorial) = 163 / 60 := by
+        simp [Finset.sum_range_succ, Nat.factorial]
+        norm_num
+      linarith
+    have hexpL_gt : 2 * cL - 1 < Real.exp L := by
+      have hsum : Real.exp L + Real.exp (-L) = 2 * cL := by
+        rw [← hcoshL, Real.cosh_eq]; ring
+      have hexp_neg_lt : Real.exp (-L) < 1 := Real.exp_lt_one_iff.mpr (by linarith [hL_pos])
+      linarith
+    have hcosh_L1_gt : Real.exp 1 * (cL - 1 / 2) < Real.cosh (L + 1) := by
+      have hpos : Real.exp (-L - 1) > 0 := Real.exp_pos _
+      have heq : Real.cosh (L + 1) = (Real.exp (L + 1) + Real.exp (-L - 1)) / 2 := by
+        rw [Real.cosh_eq]; ring_nf
+      rw [Real.exp_add] at heq
+      have h1 : Real.exp 1 * (cL - 1 / 2) < Real.exp 1 * (Real.exp L / 2) :=
+        mul_lt_mul_of_pos_left (by linarith) (Real.exp_pos 1)
+      linarith
+    have h262_lt : 2.62 * cL < 2.71 * (cL - 1 / 2) := by linarith
+    have h271_lt : 2.71 * (cL - 1 / 2) < Real.exp 1 * (cL - 1 / 2) :=
+      mul_lt_mul_of_pos_right hexp1_lb (by linarith)
+    linarith
+  have hΔ5 : croftonWidth (Finset.univ.map emb) = (5 / 2 : ℝ) * L :=
+    hypRegularPolygon_croftonWidth 5 (by norm_num) r (by norm_num) (by norm_num)
+  have hΔ5_pos : 0 < croftonWidth (Finset.univ.map emb) := by rw [hΔ5]; positivity
+  have hsub : ∀ m : Fin 5, croftonWidth ((Finset.univ.erase m).map emb) ≤ (3 * L + D) / 2 := by
+    intro m
+    rw [hypRegularPolygon_erase_croftonWidth 5 (by norm_num) r (by norm_num) (by norm_num) m]
+    change (1 / 2 : ℝ) * (((5 : ℝ) - 2) * L + D) ≤ (3 * L + D) / 2
+    linarith
+  obtain ⟨hCW_le, hGHZ_eq⟩ :=
+    cwk_softRank_le sys (by norm_num : 3 ≤ 5) (by norm_num : 2 ≤ 5000) emb ((3 * L + D) / 2) hΔ5_pos hsub
+  have hΔ4_lt : (3 * L + D) / 2 < (75 / 37 : ℝ) * L := by linarith
+  have hlog4999_pos : 0 < Real.logb 2 (4999 : ℝ) := Real.logb_pos (by norm_num) (by norm_num)
+  have hpow_lt : ((4999 : ℝ) ^ 30 * (5 : ℝ) ^ 37) < (5000 : ℝ) ^ 37 := by norm_num
+  have hlog_pow := Real.logb_lt_logb (by norm_num : (1 : ℝ) < 2) (by norm_num) hpow_lt
+  rw [Real.logb_mul (by norm_num) (by norm_num), Real.logb_pow, Real.logb_pow, Real.logb_pow] at hlog_pow
+  norm_num at hlog_pow
+  have hlog_gap : (75 / 37 : ℝ) * Real.logb 2 (4999 : ℝ) + (5 / 2 : ℝ) * Real.logb 2 (5 : ℝ) <
+      (5 / 2 : ℝ) * Real.logb 2 (5000 : ℝ) := by
+    linarith
+  have hmul_gap : ((75 / 37 : ℝ) * L) * Real.logb 2 (4999 : ℝ) +
+      ((5 / 2 : ℝ) * L) * Real.logb 2 (5 : ℝ) < ((5 / 2 : ℝ) * L) * Real.logb 2 (5000 : ℝ) := by
+    nlinarith
+  have hCW_lt : ((3 * L + D) / 2) * Real.logb 2 (4999 : ℝ) +
+      ((5 / 2 : ℝ) * L) * Real.logb 2 (5 : ℝ) < ((5 / 2 : ℝ) * L) * Real.logb 2 (5000 : ℝ) := by
+    nlinarith
+  rw [hΔ5] at hCW_le hGHZ_eq
+  norm_num at hCW_le hGHZ_eq
+  linarith
+
+/-- **Flat Euclidean Pentagon Non-Separation at `d = 5000` (`k = 5`):**
+In flat `ℝ²`, the regular pentagon has `Δ_5 = (5/2) L` and `Δ_4 = (3/2 + cos(π/5)) L`,
+so the `littleCWK 5 d` spectral upper bound still exceeds 5-party GHZ `5/2 · L log₂ d`
+at `d = 5000` (flat separation requires `d ≥ 1,411,354,586`). -/
+theorem cw5_flat_no_separation_at_5000 (L : ℝ) (hL : 0 < L) :
+    ((5 / 2 : ℝ) * L) * Real.logb 2 (5000 : ℝ) <
+      ((3 / 2 + Real.cos (Real.pi / 5)) * L) * Real.logb 2 (4999 : ℝ) +
+        ((5 / 2 : ℝ) * L) * Real.logb 2 (5 : ℝ) := by
+  have hcos_gt : (3 / 4 : ℝ) < Real.cos (Real.pi / 5) := by
+    rw [Real.cos_pi_div_five]
+    have hsqrt5 : 2 < Real.sqrt 5 := (Real.lt_sqrt (by norm_num)).mpr (by norm_num)
+    linarith
+  have hcoeff_gt : (9 / 4 : ℝ) < 3 / 2 + Real.cos (Real.pi / 5) := by linarith
+  have hpow : (5000 : ℝ) ^ 10 < (4999 : ℝ) ^ 9 * (5 : ℝ) ^ 10 := by norm_num
+  have hlog_pow := Real.logb_lt_logb (by norm_num : (1 : ℝ) < 2) (by norm_num) hpow
+  rw [Real.logb_mul (by norm_num) (by norm_num), Real.logb_pow, Real.logb_pow, Real.logb_pow] at hlog_pow
+  norm_num at hlog_pow
+  have hlog9 : (5 / 2 : ℝ) * Real.logb 2 (5000 : ℝ) <
+      (9 / 4 : ℝ) * Real.logb 2 (4999 : ℝ) + (5 / 2 : ℝ) * Real.logb 2 (5 : ℝ) := by
+    linarith
+  have hlog4999 : 0 < Real.logb 2 (4999 : ℝ) := Real.logb_pos (by norm_num) (by norm_num)
+  have hmul1 : (9 / 4 : ℝ) * L * Real.logb 2 (4999 : ℝ) <
+      (3 / 2 + Real.cos (Real.pi / 5)) * L * Real.logb 2 (4999 : ℝ) :=
+    mul_lt_mul_of_pos_right (mul_lt_mul_of_pos_right hcoeff_gt hL) hlog4999
+  have hmul2 : ((5 / 2 : ℝ) * L) * Real.logb 2 (5000 : ℝ) <
+      (9 / 4 : ℝ) * L * Real.logb 2 (4999 : ℝ) + ((5 / 2 : ℝ) * L) * Real.logb 2 (5 : ℝ) := by
+    nlinarith
+  linarith
 
 end ATG.Geometry

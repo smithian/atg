@@ -717,4 +717,293 @@ theorem mod2_cayleyHyperdet_ne_zero (q : ℕ)
     apply hdet_C
     rw [huB, cayleyHyperdet_slice_rank_one_mode0]
 
+private lemma cayleyHyperdet_smul {R : Type*} [CommRing R] (c : R)
+    (T : PlacedTensor R (Fin 3) (fun _ => 2)) :
+    cayleyHyperdet (fun idx => c * T idx) = c ^ 4 * cayleyHyperdet T := by
+  dsimp [cayleyHyperdet]
+  ring
+
+private lemma norm_entry_le_tensorNorm {S : Type} [Fintype S] [DecidableEq S]
+    {n : BondProfile S} (T : PlacedTensor ℂ S n) (idx : (x : S) → Fin (n x)) :
+    ‖T idx‖ ≤ tensorNorm T := by
+  have hsq : ‖T idx‖ ^ 2 ≤ tensorNormSq T :=
+    Finset.single_le_sum (f := fun j => ‖T j‖ ^ 2)
+      (fun _ _ => sq_nonneg _) (Finset.mem_univ idx)
+  have hsqrt := Real.sqrt_le_sqrt hsq
+  rwa [Real.sqrt_sq (norm_nonneg _)] at hsqrt
+
+private lemma norm_cayleyHyperdet_ghz2_sub_le (L : PlacedTensor ℂ (Fin 3) (fun _ => 2))
+    {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε ≤ 1) (hL : ∀ idx, ‖L idx‖ ≤ ε) :
+    ‖cayleyHyperdet (fun idx => ghz2Tensor ℂ idx - L idx) - 1‖ ≤ 64 * ε := by
+  let x := -L (idx3 0 0 0)
+  let b := -L (idx3 0 0 1)
+  let c := -L (idx3 0 1 0)
+  let d := -L (idx3 0 1 1)
+  let e := -L (idx3 1 0 0)
+  let f := -L (idx3 1 0 1)
+  let g := -L (idx3 1 1 0)
+  let y := -L (idx3 1 1 1)
+  have hx : ‖x‖ ≤ ε := by simpa [x] using hL (idx3 0 0 0)
+  have hb : ‖b‖ ≤ ε := by simpa [b] using hL (idx3 0 0 1)
+  have hc : ‖c‖ ≤ ε := by simpa [c] using hL (idx3 0 1 0)
+  have hd : ‖d‖ ≤ ε := by simpa [d] using hL (idx3 0 1 1)
+  have he : ‖e‖ ≤ ε := by simpa [e] using hL (idx3 1 0 0)
+  have hf : ‖f‖ ≤ ε := by simpa [f] using hL (idx3 1 0 1)
+  have hg : ‖g‖ ≤ ε := by simpa [g] using hL (idx3 1 1 0)
+  have hy : ‖y‖ ≤ ε := by simpa [y] using hL (idx3 1 1 1)
+  have hpow2 : ε ^ 2 ≤ ε := by nlinarith
+  have hpow3 : ε ^ 3 ≤ ε := by nlinarith
+  have hpow4 : ε ^ 4 ≤ ε := by nlinarith
+  have h1x : ‖1 + x‖ ≤ 1 + ε := (norm_add_le 1 x).trans (by simpa using add_le_add_left hx 1)
+  have h1y : ‖1 + y‖ ≤ 1 + ε := (norm_add_le 1 y).trans (by simpa using add_le_add_left hy 1)
+  have h1ε_le : 1 + ε ≤ 2 := by linarith
+  have hprod4 : ∀ u₁ u₂ u₃ u₄ : ℂ,
+      ‖u₁‖ ≤ ε → ‖u₂‖ ≤ ε → ‖u₃‖ ≤ ε → ‖u₄‖ ≤ ε → ‖u₁ * u₂ * u₃ * u₄‖ ≤ ε := by
+    intro u₁ u₂ u₃ u₄ h1 h2 h3 h4
+    calc ‖u₁ * u₂ * u₃ * u₄‖ = ‖u₁‖ * ‖u₂‖ * ‖u₃‖ * ‖u₄‖ := by simp [norm_mul]
+      _ ≤ ε * ε * ε * ε := by gcongr
+      _ = ε ^ 4 := by ring
+      _ ≤ ε := hpow4
+  have hsq2 : ∀ u v : ℂ, ‖u‖ ≤ ε → ‖v‖ ≤ ε → ‖u ^ 2 * v ^ 2‖ ≤ ε := by
+    intro u v hu hv
+    calc ‖u ^ 2 * v ^ 2‖ = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by simp [norm_mul, norm_pow]
+      _ ≤ ε ^ 2 * ε ^ 2 := by gcongr
+      _ = ε ^ 4 := by ring
+      _ ≤ ε := hpow4
+  have hxy2 : ∀ u v : ℂ, ‖u‖ ≤ ε → ‖v‖ ≤ ε → ‖(1 + x) * u * v * (1 + y)‖ ≤ 4 * ε := by
+    intro u v hu hv
+    calc ‖(1 + x) * u * v * (1 + y)‖ = ‖1 + x‖ * ‖u‖ * ‖v‖ * ‖1 + y‖ := by simp [norm_mul]
+      _ ≤ (1 + ε) * ε * ε * (1 + ε) := by gcongr
+      _ ≤ 2 * ε * ε * 2 := by gcongr
+      _ = 4 * ε ^ 2 := by ring
+      _ ≤ 4 * ε := by linarith
+  have hxy3 : ∀ u v w : ℂ, ‖u‖ ≤ ε → ‖v‖ ≤ ε → ‖w‖ ≤ ε →
+      ‖(1 + x) * u * v * w‖ ≤ 2 * ε := by
+    intro u v w hu hv hw
+    have hx2 : ‖1 + x‖ ≤ 2 := h1x.trans h1ε_le
+    calc ‖(1 + x) * u * v * w‖ = ‖1 + x‖ * ‖u‖ * ‖v‖ * ‖w‖ := by simp [norm_mul]
+      _ ≤ 2 * ε * ε * ε := by gcongr
+      _ = 2 * ε ^ 3 := by ring
+      _ ≤ 2 * ε := by linarith
+  have hyx3 : ∀ u v w : ℂ, ‖u‖ ≤ ε → ‖v‖ ≤ ε → ‖w‖ ≤ ε →
+      ‖u * v * w * (1 + y)‖ ≤ 2 * ε := by
+    intro u v w hu hv hw
+    have hy2 : ‖1 + y‖ ≤ 2 := h1y.trans h1ε_le
+    calc ‖u * v * w * (1 + y)‖ = ‖u‖ * ‖v‖ * ‖w‖ * ‖1 + y‖ := by simp [norm_mul]
+      _ ≤ ε * ε * ε * 2 := by gcongr
+      _ = 2 * ε ^ 3 := by ring
+      _ ≤ 2 * ε := by linarith
+  have hmain_term : ‖(1 + x) ^ 2 * (1 + y) ^ 2 - 1‖ ≤ 15 * ε := by
+    have hsplit : (1 + x) ^ 2 * (1 + y) ^ 2 - 1 =
+        2 * x + 2 * y + x ^ 2 + 4 * x * y + y ^ 2 + 2 * x ^ 2 * y + 2 * x * y ^ 2 + x ^ 2 * y ^ 2 := by
+      ring
+    rw [hsplit]
+    have t1 : ‖2 * x‖ ≤ 2 * ε := by
+      calc ‖(2 : ℂ) * x‖ = 2 * ‖x‖ := by simp
+        _ ≤ 2 * ε := by linarith
+    have t2 : ‖2 * y‖ ≤ 2 * ε := by
+      calc ‖(2 : ℂ) * y‖ = 2 * ‖y‖ := by simp
+        _ ≤ 2 * ε := by linarith
+    have t3 : ‖x ^ 2‖ ≤ ε := by
+      calc ‖x ^ 2‖ = ‖x‖ ^ 2 := by simp [norm_pow]
+        _ ≤ ε ^ 2 := by gcongr
+        _ ≤ ε := hpow2
+    have t4 : ‖4 * x * y‖ ≤ 4 * ε := by
+      calc ‖4 * x * y‖ = 4 * ‖x‖ * ‖y‖ := by simp [norm_mul]
+        _ ≤ 4 * ε * ε := by gcongr
+        _ = 4 * ε ^ 2 := by ring
+        _ ≤ 4 * ε := by linarith
+    have t5 : ‖y ^ 2‖ ≤ ε := by
+      calc ‖y ^ 2‖ = ‖y‖ ^ 2 := by simp [norm_pow]
+        _ ≤ ε ^ 2 := by gcongr
+        _ ≤ ε := hpow2
+    have t6 : ‖2 * x ^ 2 * y‖ ≤ 2 * ε := by
+      calc ‖2 * x ^ 2 * y‖ = 2 * ‖x‖ ^ 2 * ‖y‖ := by simp [norm_mul, norm_pow]
+        _ ≤ 2 * ε ^ 2 * ε := by gcongr
+        _ = 2 * ε ^ 3 := by ring
+        _ ≤ 2 * ε := by linarith
+    have t7 : ‖2 * x * y ^ 2‖ ≤ 2 * ε := by
+      calc ‖2 * x * y ^ 2‖ = 2 * ‖x‖ * ‖y‖ ^ 2 := by simp [norm_mul, norm_pow]
+        _ ≤ 2 * ε * ε ^ 2 := by gcongr
+        _ = 2 * ε ^ 3 := by ring
+        _ ≤ 2 * ε := by linarith
+    have t8 : ‖x ^ 2 * y ^ 2‖ ≤ ε := hsq2 x y hx hy
+    have a1 := norm_add_le (2 * x + 2 * y + x ^ 2 + 4 * x * y + y ^ 2 + 2 * x ^ 2 * y + 2 * x * y ^ 2) (x ^ 2 * y ^ 2)
+    have a2 := norm_add_le (2 * x + 2 * y + x ^ 2 + 4 * x * y + y ^ 2 + 2 * x ^ 2 * y) (2 * x * y ^ 2)
+    have a3 := norm_add_le (2 * x + 2 * y + x ^ 2 + 4 * x * y + y ^ 2) (2 * x ^ 2 * y)
+    have a4 := norm_add_le (2 * x + 2 * y + x ^ 2 + 4 * x * y) (y ^ 2)
+    have a5 := norm_add_le (2 * x + 2 * y + x ^ 2) (4 * x * y)
+    have a6 := norm_add_le (2 * x + 2 * y) (x ^ 2)
+    have a7 := norm_add_le (2 * x) (2 * y)
+    linarith
+  have hval : cayleyHyperdet (fun idx => ghz2Tensor ℂ idx - L idx) - 1 =
+      ((1 + x) ^ 2 * (1 + y) ^ 2 - 1) +
+      (b ^ 2 * g ^ 2 + c ^ 2 * f ^ 2 + d ^ 2 * e ^ 2) -
+      2 * ((1 + x) * b * g * (1 + y) + (1 + x) * c * f * (1 + y) + (1 + x) * d * e * (1 + y) +
+           b * c * f * g + b * d * e * g + c * d * e * f) +
+      4 * ((1 + x) * d * f * g + b * c * e * (1 + y)) := by
+    dsimp [cayleyHyperdet, ghz2Tensor, idx3, x, b, c, d, e, f, g, y]
+    simp [sub_eq_add_neg]
+    ring
+  rw [hval]
+  have s1 : ‖b ^ 2 * g ^ 2 + c ^ 2 * f ^ 2 + d ^ 2 * e ^ 2‖ ≤ 3 * ε := by
+    have p1 := hsq2 b g hb hg
+    have p2 := hsq2 c f hc hf
+    have p3 := hsq2 d e hd he
+    linarith [norm_add_le (b ^ 2 * g ^ 2 + c ^ 2 * f ^ 2) (d ^ 2 * e ^ 2),
+      norm_add_le (b ^ 2 * g ^ 2) (c ^ 2 * f ^ 2)]
+  have s2 : ‖2 * ((1 + x) * b * g * (1 + y) + (1 + x) * c * f * (1 + y) + (1 + x) * d * e * (1 + y) +
+      b * c * f * g + b * d * e * g + c * d * e * f)‖ ≤ 30 * ε := by
+    have q1 := hxy2 b g hb hg
+    have q2 := hxy2 c f hc hf
+    have q3 := hxy2 d e hd he
+    have q4 := hprod4 b c f g hb hc hf hg
+    have q5 := hprod4 b d e g hb hd he hg
+    have q6 := hprod4 c d e f hc hd he hf
+    rw [norm_mul, show ‖(2 : ℂ)‖ = 2 by norm_num]
+    have n1 := norm_add_le ((1 + x) * b * g * (1 + y) + (1 + x) * c * f * (1 + y) +
+      (1 + x) * d * e * (1 + y) + b * c * f * g + b * d * e * g) (c * d * e * f)
+    have n2 := norm_add_le ((1 + x) * b * g * (1 + y) + (1 + x) * c * f * (1 + y) +
+      (1 + x) * d * e * (1 + y) + b * c * f * g) (b * d * e * g)
+    have n3 := norm_add_le ((1 + x) * b * g * (1 + y) + (1 + x) * c * f * (1 + y) +
+      (1 + x) * d * e * (1 + y)) (b * c * f * g)
+    have n4 := norm_add_le ((1 + x) * b * g * (1 + y) + (1 + x) * c * f * (1 + y))
+      ((1 + x) * d * e * (1 + y))
+    have n5 := norm_add_le ((1 + x) * b * g * (1 + y)) ((1 + x) * c * f * (1 + y))
+    linarith
+  have s3 : ‖4 * ((1 + x) * d * f * g + b * c * e * (1 + y))‖ ≤ 16 * ε := by
+    have r1 := hxy3 d f g hd hf hg
+    have r2 := hyx3 b c e hb hc he
+    rw [norm_mul, show ‖(4 : ℂ)‖ = 4 by norm_num]
+    linarith [norm_add_le ((1 + x) * d * f * g) (b * c * e * (1 + y))]
+  have n_all1 := norm_sub_le
+    (((1 + x) ^ 2 * (1 + y) ^ 2 - 1) + (b ^ 2 * g ^ 2 + c ^ 2 * f ^ 2 + d ^ 2 * e ^ 2))
+    (2 * ((1 + x) * b * g * (1 + y) + (1 + x) * c * f * (1 + y) + (1 + x) * d * e * (1 + y) +
+      b * c * f * g + b * d * e * g + c * d * e * f))
+  have n_all2 := norm_add_le
+    (((1 + x) ^ 2 * (1 + y) ^ 2 - 1) + (b ^ 2 * g ^ 2 + c ^ 2 * f ^ 2 + d ^ 2 * e ^ 2) -
+      2 * ((1 + x) * b * g * (1 + y) + (1 + x) * c * f * (1 + y) + (1 + x) * d * e * (1 + y) +
+        b * c * f * g + b * d * e * g + c * d * e * f))
+    (4 * ((1 + x) * d * f * g + b * c * e * (1 + y)))
+  have n_all3 := norm_add_le ((1 + x) ^ 2 * (1 + y) ^ 2 - 1)
+    (b ^ 2 * g ^ 2 + c ^ 2 * f ^ 2 + d ^ 2 * e ^ 2)
+  linarith
+
+/-- **Simultaneous Two-Error (`L ≠ 0`, `2^q G ≠ 0`) 3-Qubit Cayley Hyperdeterminant Rigidity:**
+Whenever `3 * b < q` (i.e. `β < 1/4`) and `‖L‖_F < (1/64) · 2^{-4b}` for a decomposition
+`ghz2Tensor ℂ = Z + G + L` (`Z ∈ 2^{-b} ℤ`, `G ∈ 2^q ℤ`), the scaled integer tensor
+`M_int = Z_int + 2^{b+q} G_int` has `cayleyHyperdet M_int = 2^{4b}`, whereas `2^{b+q}` cannot
+divide `2^{4b}`. Hence `cayleyHyperdet dec.Z ≠ 0` in `ℂ`, preventing decay to `wStateTensor ℂ`
+or any mode slice-rank-1 tensor. -/
+theorem mod2_two_error_cayleyHyperdet_ne_zero {b q : ℕ} (hbq : 3 * b < q)
+    (dec : TwoErrorDecomp (ghz2Tensor ℂ) b q)
+    (hL : tensorNorm dec.L < (1 / 64 : ℝ) * (2 : ℝ) ^ (-(4 * (b : ℤ)))) :
+    cayleyHyperdet dec.Z ≠ 0 ∧
+    dec.Z ≠ wStateTensor ℂ ∧
+    (¬ ∃ (u : Fin 2 → ℂ) (B : Fin 2 → Fin 2 → ℂ),
+      dec.Z = fun idx => u (idx 0) * B (idx 1) (idx 2)) ∧
+    (¬ ∃ (v : Fin 2 → ℂ) (B : Fin 2 → Fin 2 → ℂ),
+      dec.Z = fun idx => v (idx 1) * B (idx 0) (idx 2)) ∧
+    (¬ ∃ (w : Fin 2 → ℂ) (B : Fin 2 → Fin 2 → ℂ),
+      dec.Z = fun idx => w (idx 2) * B (idx 0) (idx 1)) := by
+  let ε := tensorNorm dec.L
+  have hε0 : 0 ≤ ε := Real.sqrt_nonneg _
+  have h2pow_le1 : (2 : ℝ) ^ (-(4 * (b : ℤ))) ≤ 1 := by
+    have hpow : (1 : ℝ) ≤ (2 : ℝ) ^ (4 * b) := one_le_pow₀ (by norm_num)
+    have heq : (2 : ℝ) ^ (-(4 * (b : ℤ))) = ((2 : ℝ) ^ (4 * b))⁻¹ := by
+      rw [← zpow_natCast (2 : ℝ) (4 * b), zpow_neg]
+      simp [mul_comm]
+    rw [heq]
+    exact inv_le_one_of_one_le₀ hpow
+  have hε1 : ε ≤ 1 := by
+    have h64 : tensorNorm dec.L < (1 / 64 : ℝ) * 1 :=
+      lt_of_lt_of_le hL (mul_le_mul_of_nonneg_left h2pow_le1 (by norm_num))
+    linarith
+  have hnorm_sub : ‖cayleyHyperdet (fun idx => ghz2Tensor ℂ idx - dec.L idx) - 1‖ ≤ 64 * ε :=
+    norm_cayleyHyperdet_ghz2_sub_le dec.L hε0 hε1 (norm_entry_le_tensorNorm dec.L)
+  let M_int : PlacedTensor ℤ (Fin 3) (fun _ => 2) := fun idx =>
+    dec.Z_int idx + (2 : ℤ) ^ (b + q) * dec.G_int idx
+  have hM_cast : ∀ idx, (M_int idx : ℂ) = (2 : ℂ) ^ b * (ghz2Tensor ℂ idx - dec.L idx) := by
+    intro idx
+    dsimp [M_int, TwoErrorDecomp.L, TwoErrorDecomp.Z, TwoErrorDecomp.G]
+    have hb_eq : (2 : ℂ) ^ b * (2 : ℂ) ^ (-(b : ℤ)) = 1 := by
+      rw [← zpow_natCast (2 : ℂ) b, ← zpow_add₀ (by norm_num), add_neg_cancel, zpow_zero]
+    have hbq_eq : (2 : ℂ) ^ b * (2 : ℂ) ^ q = (2 : ℂ) ^ (b + q) := by
+      rw [pow_add]
+    push_cast
+    calc (dec.Z_int idx : ℂ) + (2 : ℂ) ^ (b + q) * (dec.G_int idx : ℂ)
+        = (2 : ℂ) ^ b * ((2 : ℂ) ^ (-(b : ℤ)) * (dec.Z_int idx : ℂ) +
+            (2 : ℂ) ^ q * (dec.G_int idx : ℂ)) := by
+          rw [mul_add, ← mul_assoc, hb_eq, one_mul, ← mul_assoc, hbq_eq]
+      _ = (2 : ℂ) ^ b * (ghz2Tensor ℂ idx -
+            (ghz2Tensor ℂ idx - (2 : ℂ) ^ (-(b : ℤ)) * (dec.Z_int idx : ℂ) -
+              (2 : ℂ) ^ q * (dec.G_int idx : ℂ))) := by ring
+  have hM_det_C : (cayleyHyperdet (R := ℤ) M_int : ℂ) =
+      (2 : ℂ) ^ (4 * b) * cayleyHyperdet (fun idx => ghz2Tensor ℂ idx - dec.L idx) := by
+    have h1 : (cayleyHyperdet (R := ℤ) M_int : ℂ) = cayleyHyperdet (fun idx => (M_int idx : ℂ)) :=
+      map_cayleyHyperdet (Int.castRingHom ℂ) M_int
+    rw [h1]
+    simp_rw [hM_cast]
+    rw [cayleyHyperdet_smul, ← pow_mul, mul_comm b 4]
+  have hdist_lt : ‖((cayleyHyperdet (R := ℤ) M_int - (2 : ℤ) ^ (4 * b) : ℤ) : ℂ)‖ < 1 := by
+    have hsub : ((cayleyHyperdet (R := ℤ) M_int - (2 : ℤ) ^ (4 * b) : ℤ) : ℂ) =
+        (2 : ℂ) ^ (4 * b) * (cayleyHyperdet (fun idx => ghz2Tensor ℂ idx - dec.L idx) - 1) := by
+      push_cast [hM_det_C]
+      ring
+    rw [hsub, norm_mul, norm_pow, Complex.norm_ofNat]
+    have hlt64 : 64 * ε < (2 : ℝ) ^ (-(4 * (b : ℤ))) := by
+      have h' : 64 * ε < 64 * ((1 / 64 : ℝ) * (2 : ℝ) ^ (-(4 * (b : ℤ)))) := by linarith
+      linarith
+    have hprod_eq : (2 : ℝ) ^ (4 * b) * (2 : ℝ) ^ (-(4 * (b : ℤ))) = 1 := by
+      rw [← zpow_natCast (2 : ℝ) (4 * b), ← zpow_add₀ (by norm_num)]
+      simp
+    calc (2 : ℝ) ^ (4 * b) * ‖cayleyHyperdet (fun idx => ghz2Tensor ℂ idx - dec.L idx) - 1‖
+        ≤ (2 : ℝ) ^ (4 * b) * (64 * ε) := mul_le_mul_of_nonneg_left hnorm_sub (by positivity)
+      _ < (2 : ℝ) ^ (4 * b) * (2 : ℝ) ^ (-(4 * (b : ℤ))) :=
+          mul_lt_mul_of_pos_left hlt64 (by positivity)
+      _ = 1 := hprod_eq
+  have hM_det_eq : cayleyHyperdet (R := ℤ) M_int = (2 : ℤ) ^ (4 * b) := by
+    rw [Complex.norm_intCast] at hdist_lt
+    have hnorm_int : |cayleyHyperdet (R := ℤ) M_int - (2 : ℤ) ^ (4 * b)| < 1 := by
+      exact_mod_cast hdist_lt
+    exact sub_eq_zero.mp (Int.abs_lt_one_iff.mp hnorm_int)
+  have hdet_Z_ne : cayleyHyperdet (R := ℤ) dec.Z_int ≠ 0 := by
+    intro h0
+    let N := 2 ^ (b + q)
+    have hM_mod : ∀ idx, (M_int idx : ZMod N) = (dec.Z_int idx : ZMod N) := fun idx => by
+      dsimp [M_int, N]
+      push_cast
+      have hN0 : ((2 : ZMod (2 ^ (b + q))) ^ (b + q)) = 0 := by
+        exact_mod_cast ZMod.natCast_self (2 ^ (b + q))
+      rw [hN0, zero_mul, add_zero]
+    have hdet_mod : ((cayleyHyperdet (R := ℤ) M_int : ℤ) : ZMod N) =
+        ((cayleyHyperdet (R := ℤ) dec.Z_int : ℤ) : ZMod N) := by
+      have hm1 := map_cayleyHyperdet (Int.castRingHom (ZMod N)) M_int
+      have hm2 := map_cayleyHyperdet (Int.castRingHom (ZMod N)) dec.Z_int
+      simp only [Int.coe_castRingHom] at hm1 hm2
+      rw [hm1, hm2]
+      simp only [hM_mod]
+    rw [hM_det_eq, h0, Int.cast_zero] at hdet_mod
+    have hnat : ((2 ^ (4 * b) : ℕ) : ZMod N) = 0 := by simpa using hdet_mod
+    have hmod0 : (2 ^ (4 * b)) % N = 0 := by
+      have h := congrArg ZMod.val hnat
+      rw [ZMod.val_natCast, ZMod.val_zero] at h
+      exact h
+    have hdvd : N ∣ 2 ^ (4 * b) := Nat.dvd_of_mod_eq_zero hmod0
+    have hle : b + q ≤ 4 * b := (Nat.pow_dvd_pow_iff_le_right (by norm_num : 1 < 2)).mp hdvd
+    omega
+  have hZ_det_ne : cayleyHyperdet dec.Z ≠ 0 := by
+    have hZ_smul : dec.Z = fun idx => (2 : ℂ) ^ (-(b : ℤ)) * (dec.Z_int idx : ℂ) := by
+      ext idx; rfl
+    rw [hZ_smul, cayleyHyperdet_smul]
+    have hcast : cayleyHyperdet (fun idx => (dec.Z_int idx : ℂ)) = ((cayleyHyperdet dec.Z_int : ℤ) : ℂ) := by
+      simpa [Int.coe_castRingHom] using (map_cayleyHyperdet (Int.castRingHom ℂ) dec.Z_int).symm
+    rw [hcast]
+    exact mul_ne_zero (pow_ne_zero 4 (zpow_ne_zero _ (by norm_num))) (Int.cast_ne_zero.mpr hdet_Z_ne)
+  refine ⟨hZ_det_ne, ?_, ?_, ?_, ?_⟩
+  · intro hw; apply hZ_det_ne; rw [hw, cayleyHyperdet_wState]
+  · rintro ⟨u, B, h⟩; apply hZ_det_ne; rw [h, cayleyHyperdet_slice_rank_one_mode0]
+  · rintro ⟨v, B, h⟩; apply hZ_det_ne; rw [h, cayleyHyperdet_slice_rank_one_mode1]
+  · rintro ⟨w, B, h⟩; apply hZ_det_ne; rw [h, cayleyHyperdet_slice_rank_one_mode2]
+
 end ATG.Tier3
