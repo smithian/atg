@@ -168,55 +168,76 @@ attribute [instance] BoxBoundaryContraction.instFinB BoxBoundaryContraction.inst
 
 /-!
 ## 5. Theorem 8.1: Non-Asymptotic Two-Error Stability & Exact Mod-2 Rigidity in `ℝ^D`
-Note: `theorem_8_1_separated_two_error_bound` is intentionally left as a formal specification
-target (`sorry`) capturing the full Part II lattice-box boundary contraction / Strassen-spectrum
-theorem; `mod2_triangle_single_bit_rigidity` is proved directly from Part C.
+Note: `Theorem81SeparatedTwoErrorConjecture` records the open Part II lattice-box boundary
+contraction / Strassen-spectrum statement in `ℝ^D` explicitly as a `Prop` target
+(`CroftonSpectralSystem` intentionally omits cross-embedding spatial gluing laws). Its resolved
+`croftonCutEnergy` counterpart across all `ℝ^D` appears in `ATG/Tier3/TwoErrorDiagram.lean`,
+and the resolved 2-site `spectralSup` bound appears in `ATG/Tier3/TwoErrorMatrix.lean`.
 -/
 
 def normPenalty (relErr : ℝ) : ℝ :=
   Real.logb 2 (1 + 3 * relErr)
 
-/-- **Theorem 8.1 (Separated Non-Asymptotic Two-Error Bound in `ℝ^D`):** -/
-theorem theorem_8_1_separated_two_error_bound
-    {D : ℕ} (_hD : 0 < D) [CalibratedEuclideanCrofton D]
-    (_hSys : Nonempty (CroftonSpectralSystem (Euc D)))
-    {S : Type} [Fintype S] [DecidableEq S] (emb : S ↪ Euc D)
-    (diag : SharedIndexDiagram S)
-    {b q : ℕ} (dec : TwoErrorDecomp (SharedIndexDiagram.eval diag) b q) :
-    let wY   := SharedIndexDiagram.totalWeight emb diag
-    let diam := Metric.diam (Set.range emb)
-    let ΔS   := croftonWidth (Finset.univ.map emb)
-    let DY   := (SharedIndexDiagram.entryCount diag : ℝ)
-    let α    := normPenalty dec.relNormError
-    let β    := dec.modularLeakage
-    -- Part A: Separated two-error stability inequality (Equation 1.1 / Theorem 8.1 general case)
-    (α + β < 1 →
-      (1 - α - β) * wY - spectralSup emb dec.Z ≤
-        (α + β) * diam * Real.logb 2 DY + ΔS * Real.logb 2 3) ∧
-    -- Part B: Pure dyadic/modular error (`L = 0`, no norm error, `b < q` or general `β < 1`)
-    (dec.L = 0 → β < 1 →
-      (1 - β) * wY - spectralSup emb dec.Z ≤
-        β * diam * Real.logb 2 DY) ∧
-    -- Part C: Exact non-asymptotic mod-2 lower bound (`b = 0`, `L = 0`, `Y ≡ Z (mod 2^q)`)
-    (b = 0 → dec.L = 0 →
-      wY ≤ spectralSup emb dec.Z) := by
-  sorry
+/-- **Theorem 8.1 Target Specification (Separated Non-Asymptotic Two-Error Bound in `ℝ^D`):**
+Open multi-crossing `spectralSup` conjecture recorded as an explicit `Prop`. -/
+def Theorem81SeparatedTwoErrorConjecture : Prop :=
+  ∀ {D : ℕ}, 0 < D → [CalibratedEuclideanCrofton.{0} D] →
+    Nonempty (CroftonSpectralSystem.{0, 0} (Euc D)) →
+    ∀ {S : Type} [Fintype S] [DecidableEq S] (emb : S ↪ Euc D)
+      (diag : SharedIndexDiagram S) {b q : ℕ}
+      (dec : TwoErrorDecomp (SharedIndexDiagram.eval diag) b q),
+      let wY   := SharedIndexDiagram.totalWeight emb diag
+      let diam := Metric.diam (Set.range emb)
+      let ΔS   := croftonWidth (Finset.univ.map emb)
+      let DY   := (SharedIndexDiagram.entryCount diag : ℝ)
+      let α    := normPenalty dec.relNormError
+      let β    := dec.modularLeakage
+      -- Part A: Separated two-error stability inequality (Equation 1.1 / Theorem 8.1 general case)
+      (α + β < 1 →
+        (1 - α - β) * wY - spectralSup emb dec.Z ≤
+          (α + β) * diam * Real.logb 2 DY + ΔS * Real.logb 2 3) ∧
+      -- Part B: Pure dyadic/modular error (`L = 0`, no norm error, `b < q` or general `β < 1`)
+      (dec.L = 0 → β < 1 →
+        (1 - β) * wY - spectralSup emb dec.Z ≤
+          β * diam * Real.logb 2 DY) ∧
+      -- Part C: Exact non-asymptotic mod-2 lower bound (`b = 0`, `L = 0`, `Y ≡ Z (mod 2^q)`)
+      (b = 0 → dec.L = 0 →
+        wY ≤ spectralSup emb dec.Z)
 
 /-!
-## 6. Immediate Sanity Theorem: Mod-2 Equilateral Triangle Cannot Be Cheated by Wires
+## 6. Spectral Mod-2 Triangle Statement & Conditional Reduction
 -/
 
-theorem mod2_triangle_single_bit_rigidity
-    [CalibratedEuclideanCrofton 2]
-    (hSys : Nonempty (CroftonSpectralSystem (Euc 2)))
+/-- Standalone `spectralSup` equilateral-triangle mod-2 rigidity target statement (`Prop`);
+see `ATG/Tier3/TwoErrorDiagram.lean` (`mod2_triangle_croftonCutEnergy_rigidity`) for the
+unconditional `croftonCutEnergy` theorem with zero extra hypotheses. -/
+def Mod2TriangleSpectralConjecture : Prop :=
+  ∀ (_inst : CalibratedEuclideanCrofton.{0} 2),
+    Nonempty (CroftonSpectralSystem.{0, 0} (Euc 2)) →
+    ∀ (emb : Fin 3 ↪ Euc 2),
+      (dist (emb 0) (emb 1) = 1 ∧ dist (emb 1) (emb 2) = 1 ∧ dist (emb 0) (emb 2) = 1) →
+      croftonWidth (Finset.univ.map emb) = (3 / 2 : ℝ) →
+      ∀ (Z_int G_int : PlacedTensor ℤ (Fin 3)
+        (SharedIndexDiagram.bondProfile [⟨Finset.univ, Finset.univ_nonempty, 2, by decide⟩])),
+        (∀ idx, (SharedIndexDiagram.eval [⟨Finset.univ, Finset.univ_nonempty, 2, by decide⟩]) idx
+                  = (Z_int idx : ℂ) + (2 : ℂ) * (G_int idx : ℂ)) →
+        (3 / 2 : ℝ) ≤ spectralSup emb (fun idx => (Z_int idx : ℂ))
+
+/-- Conditional reduction from `Theorem81SeparatedTwoErrorConjecture` to
+`Mod2TriangleSpectralConjecture`. -/
+theorem mod2_triangle_single_bit_rigidity_of_conjecture
+    (h81 : Theorem81SeparatedTwoErrorConjecture)
+    (_inst : CalibratedEuclideanCrofton.{0} 2)
+    (hSys : Nonempty (CroftonSpectralSystem.{0, 0} (Euc 2)))
     (emb : Fin 3 ↪ Euc 2)
     (_hequil : dist (emb 0) (emb 1) = 1 ∧ dist (emb 1) (emb 2) = 1 ∧ dist (emb 0) (emb 2) = 1)
-    (harea  : croftonWidth (Finset.univ.map emb) = (3 / 2 : ℝ))
+    (harea  : @croftonWidth (Euc 2) _inst.toCroftonSpace (Finset.univ.map emb) = (3 / 2 : ℝ))
     (Z_int G_int : PlacedTensor ℤ (Fin 3)
       (SharedIndexDiagram.bondProfile [⟨Finset.univ, Finset.univ_nonempty, 2, by decide⟩]))
     (hmod2 : ∀ idx, (SharedIndexDiagram.eval [⟨Finset.univ, Finset.univ_nonempty, 2, by decide⟩]) idx
                     = (Z_int idx : ℂ) + (2 : ℂ) * (G_int idx : ℂ)) :
-    (3 / 2 : ℝ) ≤ spectralSup emb (fun idx => (Z_int idx : ℂ)) := by
+    (3 / 2 : ℝ) ≤ @spectralSup (Euc 2) _inst.toCroftonSpace _ _ _ emb _ (fun idx => (Z_int idx : ℂ)) := by
+  let _ : CalibratedEuclideanCrofton.{0} 2 := _inst
   let diag : SharedIndexDiagram (Fin 3) := [⟨Finset.univ, Finset.univ_nonempty, 2, by decide⟩]
   let dec : TwoErrorDecomp (SharedIndexDiagram.eval diag) 0 1 := ⟨Nat.one_pos, Z_int, G_int⟩
   have hZ : dec.Z = fun idx => (Z_int idx : ℂ) := by
@@ -232,8 +253,14 @@ theorem mod2_triangle_single_bit_rigidity
     ring
   have hwY : SharedIndexDiagram.totalWeight emb diag = (3 / 2 : ℝ) := by
     simp [SharedIndexDiagram.totalWeight, diag, harea, Real.logb_self_eq_one]
-  have hPartC := (theorem_8_1_separated_two_error_bound (by decide : 0 < 2) hSys emb diag dec).2.2 rfl hL0
+  have hPartC := (h81 (by decide : 0 < 2) hSys emb diag dec).2.2 rfl hL0
   rw [hwY, hZ] at hPartC
   exact hPartC
+
+/-- `Theorem81SeparatedTwoErrorConjecture` implies `Mod2TriangleSpectralConjecture`. -/
+theorem theorem81_implies_mod2_triangle_spectral
+    (h81 : Theorem81SeparatedTwoErrorConjecture) : Mod2TriangleSpectralConjecture := by
+  intro _inst hSys emb hequil harea Z_int G_int hmod2
+  exact mod2_triangle_single_bit_rigidity_of_conjecture h81 _inst hSys emb hequil harea Z_int G_int hmod2
 
 end ATG.Tier3

@@ -344,4 +344,36 @@ theorem euc3_two_error_croftonCutEnergy_bound
       croftonCutEnergy emb dec.Z :=
   eucD_two_error_croftonCutEnergy_bound 3 emb diag dec hL η hη0 hη1 hmargin
 
+/-- **Unconditional Mod-2 Equilateral Triangle Rigidity (`0 sorry`, Zero `CroftonSpectralSystem` Hypothesis):**
+Resolves the `croftonCutEnergy` counterpart of `Mod2TriangleSpectralConjecture` unconditionally on
+`instCalibratedEuclideanCrofton2` in `Euc 2`. -/
+theorem mod2_triangle_croftonCutEnergy_rigidity
+    (emb : Fin 3 ↪ Euc 2)
+    (_hequil : dist (emb 0) (emb 1) = 1 ∧ dist (emb 1) (emb 2) = 1 ∧ dist (emb 0) (emb 2) = 1)
+    (harea : croftonWidth (Finset.univ.map emb) = (3 / 2 : ℝ))
+    (Z_int G_int : PlacedTensor ℤ (Fin 3)
+      (SharedIndexDiagram.bondProfile [⟨Finset.univ, Finset.univ_nonempty, 2, by decide⟩]))
+    (hmod2 : ∀ idx, (SharedIndexDiagram.eval [⟨Finset.univ, Finset.univ_nonempty, 2, by decide⟩]) idx
+                    = (Z_int idx : ℂ) + (2 : ℂ) * (G_int idx : ℂ)) :
+    (3 / 2 : ℝ) ≤ croftonCutEnergy emb (fun idx => (Z_int idx : ℂ)) := by
+  let diag : SharedIndexDiagram (Fin 3) := [⟨Finset.univ, Finset.univ_nonempty, 2, by decide⟩]
+  let dec : TwoErrorDecomp (SharedIndexDiagram.eval diag) 0 1 := ⟨Nat.one_pos, Z_int, G_int⟩
+  have hZ : dec.Z = fun idx => (Z_int idx : ℂ) := by
+    ext idx
+    simp [TwoErrorDecomp.Z, dec]
+  have hG : dec.G = fun idx => (2 : ℂ) * (G_int idx : ℂ) := by
+    ext idx
+    simp [TwoErrorDecomp.G, dec]
+  have hL0 : dec.L = 0 := by
+    ext idx
+    change (SharedIndexDiagram.eval diag) idx - dec.Z idx - dec.G idx = 0
+    rw [hZ, hG, hmod2 idx]
+    ring
+  have hrig := mod2_unconditional_croftonCutEnergy_rigidity emb
+    (fun x => measurableSet_euc2Side_false (emb x)) diag 1 dec hL0
+  have hcost : diagramCroftonCost emb diag = (3 / 2 : ℝ) := by
+    simp [diagramCroftonCost, diag, harea, Real.logb_self_eq_one]
+  rw [hcost, hZ] at hrig
+  exact hrig
+
 end ATG.Tier3

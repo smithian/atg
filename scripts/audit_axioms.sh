@@ -9,22 +9,13 @@ if grep -rnE "(^|[^[:alnum:]_])(skipKernelTC|implemented_by|extern|native_decide
 fi
 echo "PASS: Zero cheat tokens in ATG/ and ATG.lean."
 
-echo "=== 2. Scanning 16 verified modules for proof sorrys ==="
+echo "=== 2. Scanning all 18 modules in ATG/ and ATG.lean for proof sorrys ==="
 if grep -rnE "^[[:space:]]*sorry([^[:alnum:]_]|$)|([^[:alnum:]_]|^)by[[:space:]]+sorry([^[:alnum:]_]|$)" \
-  ATG/Tier1 ATG/Tier2 ATG/Geometry \
-  ATG/Tier3/Mod2CutRigidity.lean \
-  ATG/Tier3/Mod2SliceRank.lean \
-  ATG/Tier3/CroftonCutEnergy.lean \
-  ATG/Tier3/ChevalleySliceRank.lean \
-  ATG/Tier3/TwoErrorMatrix.lean \
-  ATG/Tier3/TwoErrorDiagram.lean \
-  ATG/Tier3/HolographicEntropyCone.lean \
-  ATG/Tier3/LatticeBox2D.lean \
-  ATG/Tier3/AsymptoticSliceRank.lean; then
-  echo "FAIL: Found sorry in verified modules!"
+  ATG ATG.lean; then
+  echo "FAIL: Found sorry in ATG/ or ATG.lean!"
   exit 1
 fi
-echo "PASS: Zero proof sorrys in all 16 verified modules."
+echo "PASS: Zero proof sorrys across all 18 modules in ATG/ and ATG.lean."
 
 if [[ "${1:-}" == "--full-clean" ]]; then
   echo "=== 3. Running full clean Lean 4 build (lake clean && lake build) ==="
@@ -208,6 +199,27 @@ import ATG
 #print axioms ATG.Tier3.unconditional_modp_cw4_pow_253
 #print axioms ATG.Tier3.unconditional_modp_cw5_pow_3121
 #print axioms ATG.Tier3.mpsRing_tprodPow_not_restrict_ghzK_modp
+#print axioms ATG.Tier3.mod2_triangle_single_bit_rigidity_of_conjecture
+#print axioms ATG.Tier3.theorem81_implies_mod2_triangle_spectral
+#print axioms ATG.Tier3.twoPoint_two_error_spectralSup_bound
+#print axioms ATG.Tier3.twoPoint_mod2_spectralSup_bound
+#print axioms ATG.Tier3.mod2_triangle_croftonCutEnergy_rigidity
+#print axioms ATG.Geometry.cwk_threshold_pow_gt
+#print axioms ATG.Geometry.cwk_threshold_prev_pow_lt
+#print axioms ATG.Geometry.cwk_pow_ratio_mono
+#print axioms ATG.Geometry.cwk_threshold_pow_iff
+#print axioms ATG.Geometry.cwk_ideal_hyperbolic_sharp_iff
+#print axioms ATG.Tier3.unconditional_modp_cwk_pow_at_idealThreshold
+#print axioms ATG.Geometry.contractBond_gl_gauge_invariant
+#print axioms ATG.Geometry.contractBond_gl_flattenCut_rank_invariant
+#print axioms ATG.Geometry.contractBond_gl_croftonCutEnergy_invariant
+#print axioms ATG.Geometry.contractBond_gl_softRank_invariant
+#print axioms ATG.Geometry.tree_croftonWidth_eq_steinerWeight
+#print axioms ATG.Geometry.tree_croftonDist_eq_pathWeight
+#print axioms ATG.Geometry.tree_croftonDist_four_point_hyperbolic
+#print axioms ATG.Geometry.tree_quartet_reconstructs_bulk_weight
+#print axioms ATG.Geometry.tree_bulk_weights_unique_from_boundary_croftonDist
+#print axioms ATG.Geometry.fourLeafQuartetTree_reconstructs_internal
 EOF
 )"
 echo "${axioms_out}"
@@ -220,8 +232,8 @@ out = sys.argv[1]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 entries = re.findall(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", out, flags=re.S)
 dep_lines = [ln.strip() for ln in out.splitlines() if "depends on axioms:" in ln]
-if len(entries) != 165 or len(dep_lines) != 165:
-    print(f"FAIL: Expected 165 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
+if len(entries) != 186 or len(dep_lines) != 186:
+    print(f"FAIL: Expected 186 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
     sys.exit(1)
 for thm, body in entries:
     axs = {a.strip() for a in body.split(",") if a.strip()}

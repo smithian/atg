@@ -6,6 +6,7 @@ import ATG.Geometry.EuclideanCroftonD
 import ATG.Geometry.HyperbolicCrofton
 import ATG.Geometry.HyperbolicQuad
 import ATG.Geometry.HyperbolicPolygon
+import ATG.Geometry.TreeGaugeRigidity
 import ATG.Tier3.Mod2CutRigidity
 import ATG.Tier3.Mod2SliceRank
 import ATG.Tier3.CroftonCutEnergy

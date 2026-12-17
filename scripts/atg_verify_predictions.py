@@ -147,8 +147,45 @@ def stress_test_mod2_slice_rank(d: int = 3, trials: int = 8, steps: int = 600) -
     print(f"Minimum absolute Frobenius residual across all mod-2 perturbations: {min_abs_err:.6f}\n")
 
 
+def verify_closed_form_ideal_thresholds() -> None:
+    print("=== 4. Exact Integer Verification of Closed-Form Ideal Threshold d*(k) = k^k - k + 1 ===")
+    for k in range(3, 9):
+        d = (k ** k) - k + 1
+        lhs_hi = d ** k
+        rhs_hi = (k ** k) * ((d - 1) ** (k - 1))
+        lhs_lo = (d - 1) ** k
+        rhs_lo = (k ** k) * ((d - 2) ** (k - 1))
+        assert lhs_hi > rhs_hi, f"Upper threshold failed at k={k}"
+        assert lhs_lo < rhs_lo, f"Lower sharpness failed at k={k}"
+        print(f"k={k}: d*(k) = {d:>10,d} | ratio_gap_hi={lhs_hi / rhs_hi:.12f} > 1 | ratio_gap_lo={lhs_lo / rhs_lo:.12f} < 1")
+    print()
+
+
+def verify_quartet_tree_reconstruction() -> None:
+    print("=== 5. Inverse Quartet Bulk Weight Reconstruction on Weighted Trees ===")
+    rng = np.random.default_rng(123)
+    for trial in range(5):
+        w = rng.uniform(0.25, 4.5, size=5)
+        # fourLeafQuartetSide: edges 0..3 pendant on leaves 0..3, edge 4 separates {0,1} | {2,3}
+        def d(u: int, v: int) -> float:
+            if u == v:
+                return 0.0
+            dist_uv = w[u] + w[v]
+            if (u in (0, 1)) != (v in (0, 1)):
+                dist_uv += w[4]
+            return float(dist_uv)
+
+        w4_rec = 0.5 * (d(0, 2) + d(1, 3) - d(0, 1) - d(2, 3))
+        err = abs(w4_rec - w[4])
+        assert err < 1e-12, f"Quartet reconstruction error {err}"
+        print(f"Trial {trial}: true w_4={w[4]:.6f} | reconstructed={w4_rec:.6f} | abs_err={err:.2e}")
+    print()
+
+
 if __name__ == "__main__":
     check_hyperbolic_k4_phase_shift()
     check_hyperbolic_k5_phase_shift()
     verify_horocycle_quad_integral()
     stress_test_mod2_slice_rank(d=3)
+    verify_closed_form_ideal_thresholds()
+    verify_quartet_tree_reconstruction()

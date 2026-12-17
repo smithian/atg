@@ -1004,4 +1004,180 @@ theorem unquantized_placedTensor_rank_collapse
     rw [hnorm_eq]
     exact hnorm
 
+/-!
+## 5. Resolved 2-Site `spectralSup` Simultaneous Two-Error Bound
+-/
+
+/-- For any placed tensor `T` on `TwoPoint`, the set of achievable `softRank sys refl T` values
+is unconditionally bounded above in `ℝ`. -/
+theorem twoPoint_spectralSup_bddAbove (n : BondProfile TwoPoint) (T : PlacedTensor ℂ TwoPoint n) :
+    BddAbove {v : ℝ | ∃ sys : CroftonSpectralSystem TwoPoint,
+      v = softRank sys (Function.Embedding.refl TwoPoint) T} := by
+  by_cases hn1 : n 1 = 0
+  · refine ⟨0, ?_⟩
+    rintro v ⟨sys, rfl⟩
+    have hT0 : T = 0 := by
+      ext idx
+      exact absurd (idx 1).isLt (by omega)
+    rw [hT0]
+    unfold softRank
+    rw [sys.phi_zero, Real.logb_zero, mul_zero]
+  · have hn1_pos : 0 < n 1 := Nat.pos_of_ne_zero hn1
+    refine ⟨Real.logb 2 (n 1 : ℝ), ?_⟩
+    rintro v ⟨sys, rfl⟩
+    have hΔpos : 0 < croftonWidth (Finset.univ.map (Function.Embedding.refl TwoPoint)) := by
+      have huniv : Finset.univ.map (Function.Embedding.refl TwoPoint) = Finset.univ := by
+        ext x; simp
+      rw [huniv, twoPoint_croftonWidth_eq]
+      simp
+    have fin2_eq_one : ∀ {s : TwoPoint}, s ≠ 0 → s = 1 := fun {s} h => by
+      rcases s with ⟨v, hv⟩
+      have hv1 : v = 1 := by
+        have hv0 : v ≠ 0 := fun h0 => h (Fin.ext h0)
+        omega
+      exact Fin.ext hv1
+    let f' : ∀ x : TwoPoint,
+        Matrix (Fin (n x)) (Fin (if x ∈ (Finset.univ : Finset TwoPoint) then n 1 else 1)) ℂ :=
+      fun x i j =>
+        if hx : x = 0 then
+          let j' : Fin (n 1) := Fin.cast (ite_eq_left (Finset.mem_univ x)) j
+          T (fun s => if hs : s = 0 then hs ▸ (hx ▸ i) else (fin2_eq_one hs) ▸ j')
+        else
+          if i.val = j.val then 1 else 0
+    have hres : PlacedTensor.restrict f'
+        (PlacedTensor.sharedIndex (R := ℂ) (S := TwoPoint) Finset.univ (n 1)) = T := by
+      ext idx
+      simp only [PlacedTensor.restrict, PlacedTensor.sharedIndex]
+      let t₀ : Fin (n 1) := idx 1
+      let k₀ : (x : TwoPoint) → Fin (if x ∈ (Finset.univ : Finset TwoPoint) then n 1 else 1) :=
+        fun _ => Fin.cast (ite_eq_left (Finset.mem_univ _)).symm t₀
+      rw [Finset.sum_eq_single k₀]
+      · have hprod_f : (∏ x : TwoPoint, f' x (idx x) (k₀ x)) = T idx := by
+          rw [Fin.prod_univ_two]
+          have h1 : f' 1 (idx 1) (k₀ 1) = 1 := by
+            dsimp [f', k₀]
+            simp [t₀]
+          have h0 : f' 0 (idx 0) (k₀ 0) = T idx := by
+            dsimp [f', k₀]
+            congr 1
+            ext s
+            by_cases hs : s = 0
+            · subst hs; rfl
+            · have hs1 : s = 1 := fin2_eq_one hs
+              subst hs1; rfl
+          rw [h0, h1, mul_one]
+        rw [hprod_f]
+        trans T idx * 1
+        · congr 1
+          rw [Finset.sum_eq_single t₀]
+          · exact ite_eq_left (fun _ _ => rfl)
+          · intro t _ ht
+            exact ite_eq_right fun hall => ht (Fin.ext (hall 0 (Finset.mem_univ 0)).symm)
+          · intro hm; exact absurd (Finset.mem_univ t₀) hm
+        · exact mul_one _
+      · intro k _ hk
+        by_cases hall_k : ∃ t : Fin (n 1), ∀ x : TwoPoint, (k x).val = t.val
+        · rcases hall_k with ⟨t, ht⟩
+          have hf1 : f' 1 (idx 1) (k 1) = 0 := by
+            dsimp [f']
+            rw [ite_eq_right]
+            intro heqv
+            apply hk
+            ext x
+            rw [ht x]
+            change t.val = t₀.val
+            rw [← ht 1, heqv]
+          have hprod0 : (∏ x : TwoPoint, f' x (idx x) (k x)) = 0 := by
+            rw [Fin.prod_univ_two, hf1, mul_zero]
+          rw [hprod0, zero_mul]
+        · trans (∏ x : TwoPoint, f' x (idx x) (k x)) * 0
+          · congr 1
+            refine Finset.sum_eq_zero fun t _ => ?_
+            exact ite_eq_right fun hall => hall_k ⟨t, fun x => hall x (Finset.mem_univ x)⟩
+          · exact mul_zero _
+      · intro hm; exact absurd (Finset.mem_univ k₀) hm
+    have hle := sys.mono_restrict (Function.Embedding.refl TwoPoint) f'
+      (PlacedTensor.sharedIndex (R := ℂ) (S := TwoPoint) Finset.univ (n 1))
+    rw [hres, sys.calib_shared (Function.Embedding.refl TwoPoint) Finset.univ (n 1) hn1_pos hΔpos] at hle
+    have huniv : Finset.univ.map (Function.Embedding.refl TwoPoint) = Finset.univ := by
+      ext x; simp
+    have hw : croftonWidth (Finset.univ.map (Function.Embedding.refl TwoPoint)) = 1 := by
+      rw [huniv, twoPoint_croftonWidth_eq]; simp
+    rw [hw, div_one, Real.rpow_one] at hle
+    by_cases hT0 : T = 0
+    · subst hT0
+      unfold softRank
+      rw [sys.phi_zero, Real.logb_zero, mul_zero]
+      exact Real.logb_nonneg (by norm_num) (by exact_mod_cast hn1_pos)
+    · have hphi1 := phi_ge_one_of_ne_zero sys (Function.Embedding.refl TwoPoint) T hΔpos hT0
+      unfold softRank
+      rw [hw, one_mul]
+      exact Real.logb_le_logb_of_le (by norm_num) (by positivity) hle
+
+/-- **Resolved 2-Site `spectralSup` Simultaneous Two-Error Bound (`0 sorry`):**
+On `TwoPoint`, `spectralSup (Embedding.refl TwoPoint) dec.Z` satisfies the simultaneous
+archimedean (`‖L‖_F < 1`) and modular (`2^q ℤ`) lower bound unconditionally. -/
+theorem twoPoint_two_error_spectralSup_bound
+    {d b q : ℕ} (hd : 0 < d)
+    (dec : TwoErrorDecomp (PlacedTensor.sharedIndex (R := ℂ) (S := TwoPoint) Finset.univ d) b q)
+    (hL : tensorNorm dec.L < 1)
+    (η : ℝ) (hη_pos : 0 < η)
+    (hη_le : η ≤ (1 - dec.modularLeakage) -
+      Real.logb 2 (1 + tensorNorm dec.L / Real.sqrt (d : ℝ)) / ((b : ℝ) + (q : ℝ))) :
+    Real.logb 2 (d : ℝ) - Real.logb 2 (1 / η) ≤
+      spectralSup (Function.Embedding.refl TwoPoint) dec.Z := by
+  have hmat := two_error_matrix_rank_lower_bound hd dec hL
+  dsimp only at hmat
+  have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr hd
+  have hbq_pos : (0 : ℝ) < (b : ℝ) + (q : ℝ) := by
+    have hq_pos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr dec.hq_pos
+    linarith [Nat.cast_nonneg (α := ℝ) b]
+  have hη_mul : η * (d : ℝ) ≤ ((PlacedTensor.flattenCut dec.Z ({0} : Finset TwoPoint)).rank : ℝ) := by
+    have hmul := mul_le_mul_of_nonneg_right hη_le hd_pos.le
+    have hdiv_eq : ((1 - dec.modularLeakage) -
+        Real.logb 2 (1 + tensorNorm dec.L / Real.sqrt (d : ℝ)) / ((b : ℝ) + (q : ℝ))) * (d : ℝ) =
+        (1 - dec.modularLeakage) * (d : ℝ) -
+        ((d : ℝ) / ((b : ℝ) + (q : ℝ))) * Real.logb 2 (1 + tensorNorm dec.L / Real.sqrt (d : ℝ)) := by
+      ring
+    linarith
+  have hrank_pos : (0 : ℝ) < ((PlacedTensor.flattenCut dec.Z ({0} : Finset TwoPoint)).rank : ℝ) :=
+    lt_of_lt_of_le (mul_pos hη_pos hd_pos) hη_mul
+  have hlog : Real.logb 2 (d : ℝ) - Real.logb 2 (1 / η) ≤
+      Real.logb 2 ((PlacedTensor.flattenCut dec.Z ({0} : Finset TwoPoint)).rank : ℝ) := by
+    have h1 : Real.logb 2 (η * (d : ℝ)) ≤
+        Real.logb 2 ((PlacedTensor.flattenCut dec.Z ({0} : Finset TwoPoint)).rank : ℝ) :=
+      Real.logb_le_logb_of_le (by norm_num) (mul_pos hη_pos hd_pos) hη_mul
+    have heq : Real.logb 2 (η * (d : ℝ)) = Real.logb 2 (d : ℝ) - Real.logb 2 (1 / η) := by
+      rw [Real.logb_mul hη_pos.ne' hd_pos.ne', one_div, Real.logb_inv]
+      ring
+    linarith
+  have hsoft : softRank twoPointSpectralSystem (Function.Embedding.refl TwoPoint) dec.Z =
+      Real.logb 2 ((PlacedTensor.flattenCut dec.Z ({0} : Finset TwoPoint)).rank : ℝ) := by
+    unfold softRank
+    have huniv : Finset.univ.map (Function.Embedding.refl TwoPoint) = Finset.univ := by
+      ext x; simp
+    have hw : croftonWidth (Finset.univ.map (Function.Embedding.refl TwoPoint)) = 1 := by
+      rw [huniv, twoPoint_croftonWidth_eq]; simp
+    rw [hw, one_mul, twoPointSpectralSystem_phi_refl]
+  have hsup : softRank twoPointSpectralSystem (Function.Embedding.refl TwoPoint) dec.Z ≤
+      spectralSup (Function.Embedding.refl TwoPoint) dec.Z := by
+    unfold spectralSup
+    exact le_csSup (twoPoint_spectralSup_bddAbove _ dec.Z) ⟨twoPointSpectralSystem, rfl⟩
+  linarith
+
+/-- Exact mod-2 specialization (`b = 0`, `L = 0`) of `twoPoint_two_error_spectralSup_bound`. -/
+theorem twoPoint_mod2_spectralSup_bound
+    {d q : ℕ} (hd : 0 < d)
+    (dec : TwoErrorDecomp (PlacedTensor.sharedIndex (R := ℂ) (S := TwoPoint) Finset.univ d) 0 q)
+    (hL0 : dec.L = 0) :
+    Real.logb 2 (d : ℝ) ≤ spectralSup (Function.Embedding.refl TwoPoint) dec.Z := by
+  have hnorm0 : tensorNorm dec.L = 0 := by
+    rw [hL0]
+    unfold tensorNorm tensorNormSq
+    simp
+  have hbound := twoPoint_two_error_spectralSup_bound hd dec
+    (by rw [hnorm0]; norm_num) 1 zero_lt_one (by
+      simp [TwoErrorDecomp.modularLeakage, hnorm0])
+  simpa using hbound
+
 end ATG.Tier3

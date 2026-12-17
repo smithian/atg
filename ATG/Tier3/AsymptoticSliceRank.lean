@@ -657,6 +657,27 @@ theorem unconditional_modp_cwK_pow_not_restrict_ghzK_pow
   rw [← pow_mul] at hpow_lt
   omega
 
+/-- **Closed-Form Universal Tensor-Power Separation at `d*(k) = k^k - k + 1` (`∀ k ≥ 3, d ≥ d*(k)`):**
+For every `k ≥ 3`, every `d ≥ idealCWThreshold k`, every `t ≥ 1`, prime `p`, `q ≥ 1`,
+and any `G_int`, NO complex local linear restriction of `(littleCWK k d)^{⊗ (k * t)}` can
+equal `(ghzKTensor ℂ k d)^{⊗ (k * t)} + p^q • G_int`. -/
+theorem unconditional_modp_cwk_pow_at_idealThreshold
+    (p : ℕ) (hp : p.Prime) {k d t q : ℕ}
+    (hk : 3 ≤ k) (hd : idealCWThreshold k ≤ d) (ht : 1 ≤ t) (hq : 1 ≤ q)
+    (G_int : PlacedTensor ℤ (Fin k) (fun _ => d ^ (k * t)))
+    (f : ∀ _x : Fin k, Matrix (Fin (d ^ (k * t))) (Fin (d ^ (k * t))) ℂ) :
+    PlacedTensor.restrict f (PlacedTensor.tprodPow (littleCWK k d) (k * t)) ≠
+      fun idx => PlacedTensor.tprodPow (ghzKTensor ℂ k d) (k * t) idx + (p : ℂ) ^ q * (G_int idx : ℂ) := by
+  have hk2 : 2 ≤ k := by omega
+  have hd2 : 2 ≤ d := by
+    have hk3 : k ^ 3 ≤ k ^ k := Nat.pow_le_pow_right (by omega) hk
+    have hk2' : 9 ≤ k ^ 2 := by nlinarith
+    have hpow : k + 1 ≤ k ^ 3 := by nlinarith
+    dsimp [idealCWThreshold] at hd
+    omega
+  have hgap := (cwk_threshold_pow_iff hk hd2).mpr hd
+  exact unconditional_modp_cwK_pow_not_restrict_ghzK_pow p hp hk2 hd2 ht hq hgap G_int f
+
 /-- **Unconditional `k = 3`, `d* = 25` Tensor-Power Rigidity Over `ℂ` (`∀ t ≥ 1`, `mod p^q`):** -/
 theorem unconditional_modp_cw3_pow_25
     (p : ℕ) (hp : p.Prime) {t q : ℕ} (ht : 1 ≤ t) (hq : 1 ≤ q)

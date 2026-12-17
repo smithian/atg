@@ -2210,4 +2210,388 @@ theorem all_k_flat_no_separation_at_pow {k : ℕ} (hk : 4 ≤ k) {L : ℝ} (hL :
     have hL2 : 0 < L / 2 := by linarith
     nlinarith [mul_lt_mul_of_pos_left hcore hL2]
 
+/-!
+## 6. Universal Closed-Form Ideal Threshold `d*(k) = k^k - k + 1` (`k ≥ 3`)
+-/
+
+/-- Exact closed-form ideal hyperbolic `k`-gon Coppersmith–Winograd separation threshold
+`d*(k) = k^k - k + 1` (`25` at `k = 3`, `253` at `k = 4`, `3121` at `k = 5`, ...). -/
+def idealCWThreshold (k : ℕ) : ℕ := k ^ k - k + 1
+
+private lemma nat_add_one_pow_ge (A : ℕ) : ∀ n : ℕ, A ^ n + n * A ^ (n - 1) ≤ (A + 1) ^ n
+  | 0 => by simp
+  | 1 => by simp
+  | n + 2 => by
+    have ih := nat_add_one_pow_ge A (n + 1)
+    have hmul : (A ^ (n + 1) + (n + 1) * A ^ n) * (A + 1) ≤ (A + 1) ^ (n + 1) * (A + 1) :=
+      Nat.mul_le_mul_right (A + 1) ih
+    rw [← pow_succ] at hmul
+    calc A ^ (n + 2) + (n + 2) * A ^ (n + 1)
+        ≤ (A ^ (n + 1) + (n + 1) * A ^ n) * (A + 1) := by
+          have hle : A ^ (n + 2) + (n + 2) * A ^ (n + 1) + (n + 1) * A ^ n =
+              (A ^ (n + 1) + (n + 1) * A ^ n) * (A + 1) := by
+            rw [pow_succ A (n + 1), pow_succ A n]; ring
+          exact le_trans (Nat.le_add_right _ _) hle.le
+      _ ≤ (A + 1) ^ (n + 2) := hmul
+
+private lemma nat_pow_le_sub_pow_add (a : ℕ) (ha : 1 ≤ a) :
+    ∀ n : ℕ, a ^ n ≤ (a - 1) ^ n + n * a ^ (n - 1)
+  | 0 => by simp
+  | n + 1 => by
+    have ih := nat_pow_le_sub_pow_add a ha n
+    have hmul : (a - 1) * a ^ n ≤ (a - 1) * ((a - 1) ^ n + n * a ^ (n - 1)) :=
+      Nat.mul_le_mul_left (a - 1) ih
+    have hstep : (a - 1) * (n * a ^ (n - 1)) ≤ a * (n * a ^ (n - 1)) :=
+      Nat.mul_le_mul_right _ (Nat.sub_le a 1)
+    have hpow_n : a * (n * a ^ (n - 1)) = n * a ^ n := by
+      cases n with
+      | zero => simp
+      | succ m =>
+        rw [mul_left_comm, ← pow_succ', Nat.sub_add_cancel (Nat.succ_pos m)]
+    have hsplit : a ^ (n + 1) = (a - 1) * a ^ n + a ^ n := by
+      calc a ^ (n + 1) = a * a ^ n := pow_succ' a n
+        _ = (a - 1 + 1) * a ^ n := by rw [Nat.sub_add_cancel ha]
+        _ = (a - 1) * a ^ n + a ^ n := by ring
+    rw [hsplit]
+    calc (a - 1) * a ^ n + a ^ n
+        ≤ (a - 1) * ((a - 1) ^ n + n * a ^ (n - 1)) + a ^ n := Nat.add_le_add_right hmul _
+      _ = (a - 1) ^ (n + 1) + (a - 1) * (n * a ^ (n - 1)) + a ^ n := by
+          rw [mul_add, ← pow_succ']
+      _ ≤ (a - 1) ^ (n + 1) + a * (n * a ^ (n - 1)) + a ^ n := by
+          linarith
+      _ = (a - 1) ^ (n + 1) + (n + 1) * a ^ n := by
+          rw [hpow_n]; ring
+
+/-- **Upper Sharpness (`d = k^k - k + 1` succeeds for all `k ≥ 2`):**
+`k^k * (k^k - k)^(k - 1) < (k^k - k + 1)^k`. -/
+theorem cwk_threshold_pow_gt {k : ℕ} (hk : 2 ≤ k) :
+    k ^ k * (idealCWThreshold k - 1) ^ (k - 1) < (idealCWThreshold k) ^ k := by
+  have hk_lt_pow : k < k ^ k := by
+    have h2 : k ^ 2 ≤ k ^ k := Nat.pow_le_pow_right (by omega) hk
+    nlinarith
+  let M : ℕ := k ^ k
+  let A : ℕ := M - k
+  have hA_pos : 1 ≤ A := by dsimp [A, M]; omega
+  have hAM : A + k = M := Nat.sub_add_cancel hk_lt_pow.le
+  have hth_eq : idealCWThreshold k = A + 1 := rfl
+  have hprev_eq : idealCWThreshold k - 1 = A := rfl
+  rw [hprev_eq, hth_eq]
+  have hbern := nat_add_one_pow_ge A (k - 1)
+  have hmul := Nat.mul_le_mul_left (A + 1) hbern
+  rw [← pow_succ'] at hmul
+  have hkpow_eq : k - 1 + 1 = k := by omega
+  have hkpow2 : k - 1 - 1 = k - 2 := by omega
+  have hA_split : A ^ (k - 1) = A * A ^ (k - 2) := by
+    have h : k - 1 = k - 2 + 1 := by omega
+    rw [h, pow_succ']
+  have hpow_ge1 : 1 ≤ A ^ (k - 2) := Nat.one_le_pow _ _ hA_pos
+  have hexp : (A + 1) * (A ^ (k - 1) + (k - 1) * A ^ (k - 2)) =
+      (A + k) * A ^ (k - 1) + (k - 1) * A ^ (k - 2) := by
+    rw [hA_split]
+    have h1 : 1 + (k - 1) = k := by omega
+    calc (A + 1) * (A * A ^ (k - 2) + (k - 1) * A ^ (k - 2))
+        = (A * A + (1 + (k - 1)) * A + (k - 1)) * A ^ (k - 2) := by ring
+      _ = ((A + k) * A + (k - 1)) * A ^ (k - 2) := by rw [h1]; ring
+      _ = (A + k) * (A * A ^ (k - 2)) + (k - 1) * A ^ (k - 2) := by ring
+  have hrem_pos : 1 ≤ (k - 1) * A ^ (k - 2) :=
+    Nat.mul_pos (by omega) hpow_ge1
+  calc M * A ^ (k - 1)
+      = (A + k) * A ^ (k - 1) := by rw [hAM]
+    _ < (A + k) * A ^ (k - 1) + (k - 1) * A ^ (k - 2) := by omega
+    _ = (A + 1) * (A ^ (k - 1) + (k - 1) * A ^ (k - 2)) := hexp.symm
+    _ ≤ (A + 1) ^ k := by
+        rw [hkpow2] at hmul
+        simpa [hkpow_eq] using hmul
+
+private lemma geometric_prefix_telescope (k N : ℕ) (hkN : k ≤ N) :
+    ∀ t : ℕ, (N - k) * (∑ j ∈ Finset.range t, k ^ (j + 2) * N ^ (t - 1 - j)) + k ^ (t + 2) =
+      k ^ 2 * N ^ t
+  | 0 => by simp
+  | t + 1 => by
+    have ih := geometric_prefix_telescope k N hkN t
+    rw [Finset.sum_range_succ]
+    have hself : t + 1 - 1 - t = 0 := by omega
+    rw [hself, pow_zero, mul_one]
+    have hprefix : (∑ j ∈ Finset.range t, k ^ (j + 2) * N ^ (t + 1 - 1 - j)) =
+        N * ∑ j ∈ Finset.range t, k ^ (j + 2) * N ^ (t - 1 - j) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j hj => ?_
+      have hj' : j < t := Finset.mem_range.mp hj
+      have htj : t + 1 - 1 - j = t - 1 - j + 1 := by omega
+      rw [htj, pow_succ']
+      ring
+    rw [hprefix, mul_add, mul_left_comm (N - k) N _]
+    have hNk : (N - k) * k ^ (t + 2) + k ^ (t + 3) = N * k ^ (t + 2) := by
+      have h1 : k ^ (t + 3) = k * k ^ (t + 2) := by rw [pow_succ']
+      calc (N - k) * k ^ (t + 2) + k ^ (t + 3)
+          = (N - k + k) * k ^ (t + 2) := by rw [h1]; ring
+        _ = N * k ^ (t + 2) := by rw [Nat.sub_add_cancel hkN]
+    have ht12 : t + 1 + 2 = t + 3 := by omega
+    rw [ht12, add_assoc]
+    calc N * ((N - k) * ∑ j ∈ Finset.range t, k ^ (j + 2) * N ^ (t - 1 - j)) +
+            ((N - k) * k ^ (t + 2) + k ^ (t + 3))
+        = N * ((N - k) * ∑ j ∈ Finset.range t, k ^ (j + 2) * N ^ (t - 1 - j)) +
+            N * k ^ (t + 2) := by rw [hNk]
+      _ = N * ((N - k) * (∑ j ∈ Finset.range t, k ^ (j + 2) * N ^ (t - 1 - j)) + k ^ (t + 2)) := by
+          ring
+      _ = N * (k ^ 2 * N ^ t) := by rw [ih]
+      _ = k ^ 2 * N ^ (t + 1) := by rw [pow_succ']; ring
+
+/-- **Lower Sharpness (`d = k^k - k` fails for all `k ≥ 3`):**
+`(k^k - k)^k < k^k * (k^k - k - 1)^(k - 1)`. -/
+theorem cwk_threshold_prev_pow_lt {k : ℕ} (hk : 3 ≤ k) :
+    (idealCWThreshold k - 1) ^ k < k ^ k * (idealCWThreshold k - 2) ^ (k - 1) := by
+  have hk3 : k ^ 3 ≤ k ^ k := Nat.pow_le_pow_right (by omega) hk
+  have hk2_ge9 : 9 ≤ k ^ 2 := by nlinarith
+  have hpow_big : 2 * k + 1 < k ^ 3 := by nlinarith
+  let N : ℕ := k ^ k - k - 1
+  have hk_lt_N : k < N := by dsimp [N]; omega
+  have hprev1 : idealCWThreshold k - 1 = N + 1 := by
+    dsimp [idealCWThreshold, N]; omega
+  have hprev2 : idealCWThreshold k - 2 = N := by
+    dsimp [idealCWThreshold, N]; omega
+  have hM_eq : k ^ k = N + k + 1 := by
+    dsimp [N]; omega
+  rw [hprev1, hprev2, hM_eq]
+  have hbin : (N + 1) ^ k = (N + k) * N ^ (k - 1) +
+      ∑ j ∈ Finset.range (k - 1), k.choose (j + 2) * N ^ (k - 2 - j) := by
+    rw [add_comm N 1, add_pow]
+    have hk_len : k + 1 = (k - 1) + 2 := by omega
+    rw [hk_len, Finset.sum_range_succ', Finset.sum_range_succ']
+    simp only [one_pow, one_mul, mul_one, Nat.cast_id, zero_add,
+      Nat.choose_zero_right, Nat.choose_one_right]
+    have htail : (∑ x ∈ Finset.range (k - 1), N ^ (k - (x + 1 + 1)) * k.choose (x + 1 + 1)) =
+        ∑ j ∈ Finset.range (k - 1), k.choose (j + 2) * N ^ (k - 2 - j) := by
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have hsub : k - (j + 1 + 1) = k - 2 - j := by omega
+      have hidx : j + 1 + 1 = j + 2 := by omega
+      rw [hsub, hidx, mul_comm]
+    simp only [Nat.sub_zero]
+    have hterm01 : N ^ (k - 1) * k + N ^ k = (N + k) * N ^ (k - 1) := by
+      have hsplit : N ^ k = N * N ^ (k - 1) := by
+        have h : k = k - 1 + 1 := by omega
+        nth_rw 1 [h]; rw [pow_succ']
+      rw [hsplit]
+      ring
+    rw [htail]
+    linarith [hterm01]
+  have hchoose_le : ∀ j : ℕ, 2 * k.choose (j + 2) ≤ k ^ (j + 2) := fun j => by
+    have h2f : 2 ≤ (j + 2).factorial := by
+      have h := Nat.factorial_le (show 2 ≤ j + 2 by omega)
+      simpa using h
+    calc 2 * k.choose (j + 2)
+        ≤ (j + 2).factorial * k.choose (j + 2) := Nat.mul_le_mul_right _ h2f
+      _ = k.descFactorial (j + 2) := (Nat.descFactorial_eq_factorial_mul_choose k (j + 2)).symm
+      _ ≤ k ^ (j + 2) := Nat.descFactorial_le_pow k (j + 2)
+  let tail := ∑ j ∈ Finset.range (k - 1), k.choose (j + 2) * N ^ (k - 2 - j)
+  let S_geo := ∑ j ∈ Finset.range (k - 1), k ^ (j + 2) * N ^ ((k - 1) - 1 - j)
+  have h2tail_le : 2 * tail ≤ S_geo := by
+    dsimp [tail, S_geo]
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun j _ => ?_
+    have hidx : k - 2 - j = (k - 1) - 1 - j := by omega
+    rw [hidx, ← mul_assoc]
+    exact Nat.mul_le_mul_right _ (hchoose_le j)
+  have htel := geometric_prefix_telescope k N hk_lt_N.le (k - 1)
+  have htel_lt : (N - k) * S_geo < k ^ 2 * N ^ (k - 1) := by
+    have hkpow_pos : 0 < k ^ ((k - 1) + 2) := Nat.pow_pos (by omega)
+    dsimp [S_geo]
+    omega
+  have hk2_lt : k ^ 2 < 2 * (N - k) := by
+    have h1 : k ^ 2 + 4 * k + 2 < 2 * k ^ 3 := by nlinarith
+    have h2 : 2 * k ^ 3 ≤ 2 * (N + k + 1) := by rw [← hM_eq]; omega
+    omega
+  have hN_pow_pos : 0 < N ^ (k - 1) := Nat.pow_pos (by omega)
+  have hprod_lt : 2 * (N - k) * tail < 2 * (N - k) * N ^ (k - 1) := by
+    calc 2 * (N - k) * tail
+        = (N - k) * (2 * tail) := by ring
+      _ ≤ (N - k) * S_geo := Nat.mul_le_mul_left _ h2tail_le
+      _ < k ^ 2 * N ^ (k - 1) := htel_lt
+      _ < 2 * (N - k) * N ^ (k - 1) := Nat.mul_lt_mul_of_pos_right hk2_lt hN_pow_pos
+  have htail_lt : tail < N ^ (k - 1) :=
+    Nat.lt_of_mul_lt_mul_left hprod_lt
+  have hsum_eq : (N + k + 1) * N ^ (k - 1) = (N + k) * N ^ (k - 1) + N ^ (k - 1) := by ring
+  rw [hbin, hsum_eq]
+  exact Nat.add_lt_add_left htail_lt _
+
+/-- **Ratio Monotonicity (`k ≤ d`, `2 ≤ k`):**
+`d^k * d^(k - 1) < (d + 1)^k * (d - 1)^(k - 1)`. -/
+theorem cwk_pow_ratio_mono {k d : ℕ} (hk : 2 ≤ k) (hkd : k ≤ d) :
+    d ^ k * d ^ (k - 1) < (d + 1) ^ k * (d - 1) ^ (k - 1) := by
+  have hbern := nat_pow_le_sub_pow_add (d ^ 2) (by nlinarith) (k - 1)
+  have hd_ge2 : 2 ≤ d := le_trans hk hkd
+  have hd2_ge_k1 : k - 1 ≤ d ^ 2 := by
+    have hd_le_sq : d ≤ d ^ 2 := Nat.le_self_pow (by decide : 2 ≠ 0) d
+    omega
+  have hpow_split : (d ^ 2) ^ (k - 1) = d ^ 2 * (d ^ 2) ^ (k - 2) := by
+    have h : k - 1 = k - 2 + 1 := by omega
+    rw [h, pow_succ']
+  have hkm1 : k - 1 - 1 = k - 2 := by omega
+  rw [hkm1] at hbern
+  have hstep1 : (d ^ 2 - (k - 1)) * (d ^ 2) ^ (k - 2) ≤ (d ^ 2 - 1) ^ (k - 1) := by
+    have hmul : (d ^ 2 - (k - 1)) * (d ^ 2) ^ (k - 2) + (k - 1) * (d ^ 2) ^ (k - 2) =
+        (d ^ 2) ^ (k - 1) := by
+      rw [hpow_split, ← add_mul, Nat.sub_add_cancel hd2_ge_k1]
+    omega
+  have hmul1 := Nat.mul_le_mul_left (d + 1) hstep1
+  have hpoly : d ^ 3 < (d + 1) * (d ^ 2 - (k - 1)) := by
+    have h1 : (k - 1) * (d + 1) ≤ (d - 1) * (d + 1) := Nat.mul_le_mul_right _ (by omega)
+    have h2 : (d - 1) * (d + 1) + 1 = d ^ 2 := by
+      have : 1 ≤ d := by omega
+      zify [this]
+      ring
+    have h3 : (k - 1) * (d + 1) < d ^ 2 := by omega
+    have h4 : (d + 1) * (d ^ 2 - (k - 1)) + (d + 1) * (k - 1) = (d + 1) * d ^ 2 := by
+      rw [← mul_add, Nat.sub_add_cancel hd2_ge_k1]
+    nlinarith
+  have hpow2_pos : 0 < (d ^ 2) ^ (k - 2) := Nat.pow_pos (by nlinarith)
+  have hmul_strict := Nat.mul_lt_mul_of_pos_right hpoly hpow2_pos
+  have hlhs : d ^ k * d ^ (k - 1) = d ^ 3 * (d ^ 2) ^ (k - 2) := by
+    calc d ^ k * d ^ (k - 1)
+        = d ^ (k + (k - 1)) := (pow_add d k (k - 1)).symm
+      _ = d ^ (3 + 2 * (k - 2)) := by congr 1; omega
+      _ = d ^ 3 * d ^ (2 * (k - 2)) := pow_add d 3 (2 * (k - 2))
+      _ = d ^ 3 * (d ^ 2) ^ (k - 2) := by rw [pow_mul]
+  have hrhs : (d + 1) * (d ^ 2 - 1) ^ (k - 1) = (d + 1) ^ k * (d - 1) ^ (k - 1) := by
+    have hdiff : d ^ 2 - 1 = (d + 1) * (d - 1) := by
+      have : 1 ≤ d ^ 2 := by nlinarith
+      have : 1 ≤ d := by omega
+      zify [‹1 ≤ d ^ 2›, ‹1 ≤ d›]
+      ring
+    rw [hdiff, mul_pow]
+    have hsplit : (d + 1) ^ k = (d + 1) * (d + 1) ^ (k - 1) := by
+      have h : k = k - 1 + 1 := by omega
+      nth_rw 1 [h]; rw [pow_succ']
+    rw [hsplit]
+    ring
+  rw [hlhs, ← hrhs]
+  calc d ^ 3 * (d ^ 2) ^ (k - 2)
+      < (d + 1) * (d ^ 2 - (k - 1)) * (d ^ 2) ^ (k - 2) := hmul_strict
+    _ = (d + 1) * ((d ^ 2 - (k - 1)) * (d ^ 2) ^ (k - 2)) := by ring
+    _ ≤ (d + 1) * (d ^ 2 - 1) ^ (k - 1) := hmul1
+
+private lemma cwk_step_up {k d : ℕ} (hk : 2 ≤ k) (hkd : k ≤ d)
+    (h : k ^ k * (d - 1) ^ (k - 1) < d ^ k) :
+    k ^ k * d ^ (k - 1) < (d + 1) ^ k := by
+  have hmono := cwk_pow_ratio_mono hk hkd
+  have hd_pos : 0 < d := by omega
+  have hdm1_pos : 0 < d - 1 := by omega
+  have h2 : (k ^ k * d ^ (k - 1)) * (d ^ k * (d - 1) ^ (k - 1)) <
+      (d + 1) ^ k * (d ^ k * (d - 1) ^ (k - 1)) := by
+    calc (k ^ k * d ^ (k - 1)) * (d ^ k * (d - 1) ^ (k - 1))
+        = (k ^ k * (d - 1) ^ (k - 1)) * (d ^ k * d ^ (k - 1)) := by ring
+      _ < d ^ k * (d ^ k * d ^ (k - 1)) :=
+          Nat.mul_lt_mul_of_pos_right h (Nat.mul_pos (Nat.pow_pos hd_pos) (Nat.pow_pos hd_pos))
+      _ < d ^ k * ((d + 1) ^ k * (d - 1) ^ (k - 1)) :=
+          Nat.mul_lt_mul_of_pos_left hmono (Nat.pow_pos hd_pos)
+      _ = (d + 1) ^ k * (d ^ k * (d - 1) ^ (k - 1)) := by ring
+  exact Nat.lt_of_mul_lt_mul_right h2
+
+private lemma cwk_step_down {k d : ℕ} (hk : 2 ≤ k) (hkd : k ≤ d)
+    (h : (d + 1) ^ k < k ^ k * d ^ (k - 1)) :
+    d ^ k < k ^ k * (d - 1) ^ (k - 1) := by
+  have hmono := cwk_pow_ratio_mono hk hkd
+  have hd_pos : 0 < d := by omega
+  have h1 : d ^ k * d ^ (k - 1) < (k ^ k * (d - 1) ^ (k - 1)) * d ^ (k - 1) := by
+    calc d ^ k * d ^ (k - 1)
+        < (d + 1) ^ k * (d - 1) ^ (k - 1) := hmono
+      _ < (k ^ k * d ^ (k - 1)) * (d - 1) ^ (k - 1) :=
+          Nat.mul_lt_mul_of_pos_right h (Nat.pow_pos (by omega))
+      _ = (k ^ k * (d - 1) ^ (k - 1)) * d ^ (k - 1) := by ring
+  exact Nat.lt_of_mul_lt_mul_right h1
+
+/-- **Complete Characterization of the Ideal Hyperbolic `k`-Gon Threshold (`k ≥ 3`, `d ≥ 2`):**
+`k^k * (d - 1)^(k - 1) < d^k ↔ idealCWThreshold k ≤ d`. -/
+theorem cwk_threshold_pow_iff {k d : ℕ} (hk : 3 ≤ k) (hd : 2 ≤ d) :
+    k ^ k * (d - 1) ^ (k - 1) < d ^ k ↔ idealCWThreshold k ≤ d := by
+  have hk2 : 2 ≤ k := by omega
+  have hk_lt_th : k < idealCWThreshold k := by
+    have hk2_ge9 : 9 ≤ k ^ 2 := by nlinarith
+    have hk2p : 2 * k < k ^ 3 := by nlinarith
+    have h3 : k ^ 3 ≤ k ^ k := Nat.pow_le_pow_right (by omega) hk
+    dsimp [idealCWThreshold]
+    omega
+  have hup : ∀ n : ℕ, idealCWThreshold k ≤ n →
+      k ^ k * (n - 1) ^ (k - 1) < n ^ k := by
+    intro n hn
+    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hn
+    induction t with
+    | zero => simpa using cwk_threshold_pow_gt hk2
+    | succ t ih =>
+      rw [← add_assoc]
+      exact cwk_step_up hk2 (by omega) (ih (by omega))
+  have hdown : ∀ n : ℕ, k ≤ n → n < idealCWThreshold k →
+      n ^ k < k ^ k * (n - 1) ^ (k - 1) := by
+    intro n hkn hn_lt
+    let m := idealCWThreshold k - 1 - n
+    have hm : n + m = idealCWThreshold k - 1 := by omega
+    have hdesc : ∀ t : ℕ, ∀ u : ℕ, k ≤ u → u + t = idealCWThreshold k - 1 →
+        u ^ k < k ^ k * (u - 1) ^ (k - 1) := by
+      intro t
+      induction t with
+      | zero =>
+        intro u _ hu
+        rw [add_zero] at hu
+        rw [hu]
+        exact cwk_threshold_prev_pow_lt hk
+      | succ t ih =>
+        intro u hku hu
+        have hu1 : (u + 1) ^ k < k ^ k * u ^ (k - 1) := by
+          simpa using ih (u + 1) (by omega) (by omega)
+        exact cwk_step_down hk2 hku hu1
+    exact hdesc m n hkn hm
+  constructor
+  · intro hlt
+    by_contra hnot
+    have hlt_th : d < idealCWThreshold k := by omega
+    by_cases hkd : k ≤ d
+    · have := hdown d hkd hlt_th; omega
+    · have hle1 : d ^ k ≤ k ^ k := Nat.pow_le_pow_left (by omega) k
+      have hle2 : 1 ≤ (d - 1) ^ (k - 1) := Nat.one_le_pow _ _ (by omega)
+      have hle3 : k ^ k ≤ k ^ k * (d - 1) ^ (k - 1) := Nat.le_mul_of_pos_right _ hle2
+      omega
+  · exact hup d
+
+/-- **Closed-Form Sharp Ideal Hyperbolic `k`-Gon Phase-Transition Iff (`∀ k ≥ 3, d ≥ 2, L > 0`):**
+The ideal hyperbolic `k`-gon Steiner bound (`Δ_k = k L / 2`, `Δ_{k-1} = (k - 1) L / 2`)
+strictly separates `littleCWK k d` from `sharedIndex Finset.univ d` **if and only if**
+`k^k - k + 1 ≤ d` (`25` at `k = 3`, `253` at `k = 4`, `3121` at `k = 5`, ...). -/
+theorem cwk_ideal_hyperbolic_sharp_iff {k d : ℕ} (hk : 3 ≤ k) (hd : 2 ≤ d)
+    {L : ℝ} (hL : 0 < L) :
+    (((k - 1 : ℕ) : ℝ) / 2 * L) * Real.logb 2 ((d - 1 : ℕ) : ℝ) +
+        ((k : ℝ) / 2 * L) * Real.logb 2 (k : ℝ) <
+      ((k : ℝ) / 2 * L) * Real.logb 2 (d : ℝ) ↔
+      idealCWThreshold k ≤ d := by
+  have hL2_pos : 0 < L / 2 := by positivity
+  have hmul : ∀ X Y : ℝ, L / 2 * X < L / 2 * Y ↔ X < Y := fun X Y =>
+    ⟨fun h => lt_of_mul_lt_mul_left h hL2_pos.le, fun h => mul_lt_mul_of_pos_left h hL2_pos⟩
+  have hre_lhs : (((k - 1 : ℕ) : ℝ) / 2 * L) * Real.logb 2 ((d - 1 : ℕ) : ℝ) +
+      ((k : ℝ) / 2 * L) * Real.logb 2 (k : ℝ) =
+      (L / 2) * (((k - 1 : ℕ) : ℝ) * Real.logb 2 ((d - 1 : ℕ) : ℝ) +
+        (k : ℝ) * Real.logb 2 (k : ℝ)) := by ring
+  have hre_rhs : ((k : ℝ) / 2 * L) * Real.logb 2 (d : ℝ) =
+      (L / 2) * ((k : ℝ) * Real.logb 2 (d : ℝ)) := by ring
+  rw [hre_lhs, hre_rhs, hmul]
+  have hk_pos : (0 : ℝ) < (k : ℝ) := by positivity
+  have hd_pos : (0 : ℝ) < (d : ℝ) := by positivity
+  have hd1_pos : (0 : ℝ) < ((d - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < d - 1)
+  have hlog_lhs : ((k - 1 : ℕ) : ℝ) * Real.logb 2 ((d - 1 : ℕ) : ℝ) +
+      (k : ℝ) * Real.logb 2 (k : ℝ) =
+      Real.logb 2 (((k ^ k * (d - 1) ^ (k - 1) : ℕ) : ℝ)) := by
+    rw [← Real.logb_pow, ← Real.logb_pow, ← Real.logb_mul
+      (pow_ne_zero _ hd1_pos.ne') (pow_ne_zero _ hk_pos.ne')]
+    push_cast
+    ring_nf
+  have hlog_rhs : (k : ℝ) * Real.logb 2 (d : ℝ) = Real.logb 2 (((d ^ k : ℕ) : ℝ)) := by
+    rw [← Real.logb_pow]
+    push_cast
+    rfl
+  rw [hlog_lhs, hlog_rhs]
+  have hpos_L : (0 : ℝ) < ((k ^ k * (d - 1) ^ (k - 1) : ℕ) : ℝ) :=
+    Nat.cast_pos.mpr (Nat.mul_pos (Nat.pow_pos (by omega)) (Nat.pow_pos (by omega)))
+  have hpos_R : (0 : ℝ) < ((d ^ k : ℕ) : ℝ) :=
+    Nat.cast_pos.mpr (Nat.pow_pos (by omega))
+  rw [Real.logb_lt_logb_iff (by norm_num) hpos_L hpos_R]
+  exact_mod_cast cwk_threshold_pow_iff hk hd
+
 end ATG.Geometry

@@ -1308,13 +1308,10 @@ private lemma twoPoint_cov {S : Type*} [DecidableEq S]
   · exact Or.inl (emb.injective (h0.trans hx₀.symm))
   · exact Or.inr (emb.injective (h1.trans hx₁.symm))
 
-/-- **Anti-Vacuity Consistency Witness:**
-`CroftonSpectralSystem TwoPoint` is constructively inhabited in the Lean kernel (modulo zero
-custom axioms), proving that the gated `CroftonSpectralSystem` axioms are mutually consistent. -/
-theorem nonempty_twoPoint_croftonSpectralSystem :
-    Nonempty (CroftonSpectralSystem TwoPoint) := by
+/-- Explicit bipartite matrix-rank inhabitant of `CroftonSpectralSystem TwoPoint`. -/
+def twoPointSpectralSystem : CroftonSpectralSystem TwoPoint := by
   classical
-  refine ⟨{
+  exact {
     phi := fun emb n T =>
       if h : 0 < croftonWidth (Finset.univ.map emb) then
         let ex := (twoPoint_emb_pos_iff emb).mp h
@@ -1649,7 +1646,82 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
           rw [← Matrix.rank_reindex e₀ e₁, hmat]
           exact rank_const_one_col Nat.one_pos (d : ℂ) (Nat.cast_ne_zero.mpr hd.ne')
         rw [hrank, Nat.cast_one]
-  }⟩
+  }
+
+/-- **Anti-Vacuity Consistency Witness:**
+`CroftonSpectralSystem TwoPoint` is constructively inhabited in the Lean kernel (modulo zero
+custom rules), proving that the gated `CroftonSpectralSystem` laws are mutually consistent. -/
+theorem nonempty_twoPoint_croftonSpectralSystem :
+    Nonempty (CroftonSpectralSystem TwoPoint) :=
+  ⟨twoPointSpectralSystem⟩
+
+private lemma twoPointToMat_rank_eq_flattenCut (n : BondProfile TwoPoint)
+    (T : PlacedTensor ℂ TwoPoint n) (x₀ x₁ : TwoPoint)
+    (hx₀ : x₀ = 0) (hx₁ : x₁ = 1) (hne : x₀ ≠ x₁)
+    (hcov : ∀ x : TwoPoint, x = x₀ ∨ x = x₁) :
+    (twoPointToMat x₀ x₁ hne hcov T).rank =
+      (PlacedTensor.flattenCut T ({0} : Finset TwoPoint)).rank := by
+  subst hx₀ hx₁
+  let rEq : Fin (n 0) ≃ ((x : {x : TwoPoint // x ∈ ({0} : Finset TwoPoint)}) → Fin (n x.1)) :=
+    { toFun := fun i x => Fin.cast (by rw [Finset.mem_singleton.mp x.2]) i
+      invFun := fun f => f ⟨0, Finset.mem_singleton_self 0⟩
+      left_inv := fun _ => rfl
+      right_inv := fun f => by
+        ext ⟨xv, hxv⟩
+        have h0 : xv = 0 := Finset.mem_singleton.mp hxv
+        subst h0
+        rfl }
+  let cEq : Fin (n 1) ≃ ((x : {x : TwoPoint // x ∉ ({0} : Finset TwoPoint)}) → Fin (n x.1)) :=
+    { toFun := fun j x =>
+        have h1 : x.1 = 1 := by
+          rcases x with ⟨xv, hxv⟩
+          have hne0 : xv ≠ 0 := Finset.mem_singleton.not.mp hxv
+          fin_cases xv <;> simp_all
+        Fin.cast (by rw [h1]) j
+      invFun := fun f => f ⟨1, by simp⟩
+      left_inv := fun _ => rfl
+      right_inv := fun f => by
+        ext ⟨xv, hxv⟩
+        have hne0 : xv ≠ 0 := Finset.mem_singleton.not.mp hxv
+        have h1 : xv = 1 := by fin_cases xv <;> simp_all
+        subst h1
+        rfl }
+  have hmat : twoPointToMat 0 1 hne hcov T =
+      Matrix.reindex rEq.symm cEq.symm (PlacedTensor.flattenCut T ({0} : Finset TwoPoint)) := by
+    ext i j
+    simp only [twoPointToMat, Matrix.reindex_apply, Matrix.submatrix_apply, PlacedTensor.flattenCut,
+      Equiv.symm_symm]
+    congr 1
+    ext x
+    fin_cases x
+    · simp [twoPointPairIdxEquiv, rEq]
+    · simp [twoPointPairIdxEquiv, cEq]
+  rw [hmat, Matrix.rank_reindex]
+
+/-- On the identity embedding `Function.Embedding.refl TwoPoint`, `twoPointSpectralSystem.phi`
+equals the exact bipartite matrix rank of `flattenCut T {0}`. -/
+theorem twoPointSpectralSystem_phi_refl (n : BondProfile TwoPoint)
+    (T : PlacedTensor ℂ TwoPoint n) :
+    twoPointSpectralSystem.phi (Function.Embedding.refl TwoPoint) n T =
+      ((PlacedTensor.flattenCut T ({0} : Finset TwoPoint)).rank : ℝ) := by
+  classical
+  have hpos : 0 < croftonWidth (Finset.univ.map (Function.Embedding.refl TwoPoint)) := by
+    have huniv : Finset.univ.map (Function.Embedding.refl TwoPoint) = Finset.univ := by
+      ext x; simp
+    rw [huniv, twoPoint_croftonWidth_eq]
+    simp
+  dsimp [twoPointSpectralSystem]
+  rw [dite_eq_left hpos]
+  let ex := (twoPoint_emb_pos_iff (Function.Embedding.refl TwoPoint)).mp hpos
+  let x₀ := Classical.choose ex.1
+  let x₁ := Classical.choose ex.2
+  have hx₀ : x₀ = 0 := Classical.choose_spec ex.1
+  have hx₁ : x₁ = 1 := Classical.choose_spec ex.2
+  have hne : x₀ ≠ x₁ := fun h01 => by
+    have : (0 : TwoPoint) = 1 := by rw [← hx₀, ← hx₁, h01]
+    exact absurd this (by decide)
+  have hcov : ∀ x, x = x₀ ∨ x = x₁ := twoPoint_cov (Function.Embedding.refl TwoPoint) x₀ x₁ hx₀ hx₁
+  exact_mod_cast twoPointToMat_rank_eq_flattenCut n T x₀ x₁ hx₀ hx₁ hne hcov
 
 /-!
 ## 7. Complete Bipartite Cut-Rank Equivalence & Impossibility on `Fin 3`
