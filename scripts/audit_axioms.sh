@@ -2,23 +2,25 @@
 set -euo pipefail
 
 echo "=== 1. Scanning ATG/ and ATG.lean for cheat tokens ==="
-if rg -n "\bskipKernelTC\b|\bimplemented_by\b|\bextern\b|\bnative_decide\b|\badmit\b|\baxiom\b|\bopaque\b" \
+if grep -rnE "(^|[^[:alnum:]_])(skipKernelTC|implemented_by|extern|native_decide|admit|axiom|opaque)([^[:alnum:]_]|$)" \
   ATG ATG.lean; then
   echo "FAIL: Found forbidden cheat token!"
   exit 1
 fi
 echo "PASS: Zero cheat tokens in ATG/ and ATG.lean."
 
-echo "=== 2. Scanning 8 verified modules for proof sorrys ==="
-if rg -n "^\s*sorry\b|\bby\s+sorry\b" \
+echo "=== 2. Scanning 11 verified modules for proof sorrys ==="
+if grep -rnE "^[[:space:]]*sorry([^[:alnum:]_]|$)|([^[:alnum:]_]|^)by[[:space:]]+sorry([^[:alnum:]_]|$)" \
   ATG/Tier1 ATG/Tier2 ATG/Geometry \
   ATG/Tier3/Mod2CutRigidity.lean \
   ATG/Tier3/Mod2SliceRank.lean \
-  ATG/Tier3/CroftonCutEnergy.lean; then
+  ATG/Tier3/CroftonCutEnergy.lean \
+  ATG/Tier3/ChevalleySliceRank.lean \
+  ATG/Tier3/TwoErrorMatrix.lean; then
   echo "FAIL: Found sorry in verified modules!"
   exit 1
 fi
-echo "PASS: Zero proof sorrys in all 8 verified modules."
+echo "PASS: Zero proof sorrys in all 11 verified modules."
 
 if [[ "${1:-}" == "--full-clean" ]]; then
   echo "=== 3. Running full clean Lean 4 build (lake clean && lake build) ==="
@@ -65,32 +67,84 @@ import ATG
 #print axioms ATG.Tier3.mod2_charZero_field_sliceRank_ge
 #print axioms ATG.Tier3.mod2_rational_sliceRank_ge
 #print axioms ATG.Tier3.mod2_complex_sliceRank_ge
+#print axioms ATG.Geometry.sharedIndex4_cut_rank_eq
+#print axioms ATG.Geometry.sharedIndex_fin4_cut_rank_eq
+#print axioms ATG.Geometry.cw4_cut_rank_1_3
+#print axioms ATG.Geometry.cw4_cut_rank_one_three
+#print axioms ATG.Geometry.cw4_cut_rank_2_2
+#print axioms ATG.Geometry.cw4_cut_rank_two_two
+#print axioms ATG.Geometry.cw4_cut_rank_ge
+#print axioms ATG.Geometry.cw4_strict_separation_hyperbolic_ideal_of_253_le
+#print axioms ATG.Geometry.cw4_strict_separation_hyperbolic_ideal_at_253
+#print axioms ATG.Geometry.cw4_ideal_upper_ge_ghz_of_le_252
+#print axioms ATG.Geometry.cw4_no_separation_hyperbolic_ideal_le_252
+#print axioms ATG.Geometry.cw4_flat_upper_exceeds_ghz_of_le_12910
+#print axioms ATG.Geometry.cw4_flat_upper_exceeds_ghz_at_12910
+#print axioms ATG.Geometry.cw4_flat_strict_separation_of_12911_le
+#print axioms ATG.Geometry.cw4_flat_strict_separation_at_12911
+#print axioms ATG.Geometry.cw4_flat_square_strict_separation_of_12911_le
+#print axioms ATG.Tier2.cw_cut_rank_all
+#print axioms ATG.Tier2.no_bipartite_cut_rank_spectral_system_fin3
+#print axioms ATG.Tier2.no_cutRank_only_croftonSpectralSystem_fin3
+#print axioms ATG.Tier3.kSliceDecomp_implies_vanishesOnSubspaces
+#print axioms ATG.Tier3.vanishesOnSubspaces_implies_kSliceDecomp
+#print axioms ATG.Tier3.exists_valuationSubring_prime_mem_maximalIdeal
+#print axioms ATG.Tier3.finrank_reduceSubspace_ge
+#print axioms ATG.Tier3.chevalley_sliceRank_reduction
+#print axioms ATG.Tier3.chevalley_rational_sliceRank_reduction
+#print axioms ATG.Tier3.tao_vanishesOnSubspaces_diagK_ge
+#print axioms ATG.Tier3.tao_sliceRank_ghzK_ge
+#print axioms ATG.Tier3.modp_charZero_sliceRank_ghzK_ge
+#print axioms ATG.Tier3.mod_prime_charZero_field_sliceRank_ge
+#print axioms ATG.Tier3.modp_complex_sliceRank_ghzK_ge
+#print axioms ATG.Tier3.modp_littleCW4_ne_restrict_ghz4
+#print axioms ATG.Tier3.mod_prime_cw4_not_restrict_ghz4
+#print axioms ATG.Tier3.two_error_matrix_rank_lower_bound
+#print axioms ATG.Geometry.hyp_croftonWidth_shift
+#print axioms ATG.Geometry.hyp_croftonWidth_scale
+#print axioms ATG.Geometry.hyp_croftonWidth_inv
+#print axioms ATG.Geometry.hyp_croftonWidth_sl2
+#print axioms ATG.Geometry.hyp_croftonWidth_moebius
+#print axioms ATG.Geometry.croftonWidth_convex_polygon
+#print axioms ATG.Geometry.hyp_horocycle_polygon_nonConvexWalls_empty
+#print axioms ATG.Geometry.hyp_horocycle_polygon_croftonWidth
+#print axioms ATG.Geometry.cwk_softRank_le
+#print axioms ATG.Geometry.flat_vs_hyp_kgon_steiner_ratio
+#print axioms ATG.Geometry.γ_hyp_ideal_sub_one_eq
+#print axioms ATG.Geometry.γ_flat_sub_one_le
+#print axioms ATG.Geometry.cw5_hyperbolic_ideal_at_3121
+#print axioms ATG.Geometry.cw5_hyperbolic_ideal_no_sep_at_3120
+#print axioms ATG.Tier3.croftonWidth_submodular_of_nonempty_inter
+#print axioms ATG.Tier3.croftonAnchorWidth_submodular
+#print axioms ATG.Tier3.croftonAnchorWidth_co_mmi
+#print axioms ATG.Tier3.wireDiagram_cutDim_mmi
+#print axioms ATG.Tier3.ghz4_violates_mmi
+#print axioms ATG.Tier3.flattenCut_tprod_rank
+#print axioms ATG.Tier3.croftonCutEnergy_tprod
+#print axioms ATG.Tier3.flattenCut_dsum_rank
+#print axioms ATG.Tier3.croftonCutEnergy_dsum_le_sum_max
+#print axioms ATG.Tier3.croftonCutEnergy_dsum_le
+#print axioms ATG.Tier3.croftonCutEnergy_dsum_self
 EOF
 )"
 echo "${axioms_out}"
 
 python3 - "${axioms_out}" <<'PY'
+import re
 import sys
 
 out = sys.argv[1]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
-lines = [ln.strip() for ln in out.splitlines() if "depends on axioms:" in ln]
-if len(lines) != 32:
-    print(f"FAIL: Expected 32 audited theorems, got {len(lines)}")
+entries = re.findall(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", out, flags=re.S)
+dep_lines = [ln.strip() for ln in out.splitlines() if "depends on axioms:" in ln]
+if len(entries) != 90 or len(dep_lines) != 90:
+    print(f"FAIL: Expected 90 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
     sys.exit(1)
-for ln in lines:
-    _, rhs = ln.split("depends on axioms:", 1)
-    rhs = rhs.strip()
-    if rhs.startswith("[") and rhs.endswith("]"):
-        axs = {a.strip() for a in rhs[1:-1].split(",") if a.strip()}
-    elif rhs == "[]":
-        axs = set()
-    else:
-        print(f"FAIL: Unexpected axiom line format: {ln}")
-        sys.exit(1)
+for thm, body in entries:
+    axs = {a.strip() for a in body.split(",") if a.strip()}
     extra = axs - allowed
     if extra:
-        print(f"FAIL: Non-standard axioms {extra} in: {ln}")
+        print(f"FAIL: Non-standard axioms {extra} in {thm}")
         sys.exit(1)
-print(f"PASS: All {len(lines)} audited theorems use only subsets of {sorted(allowed)}.")
+print(f"PASS: All {len(entries)} audited theorems use only subsets of {sorted(allowed)}.")
 PY

@@ -209,7 +209,7 @@ def littleCW (d : ℕ) : PlacedTensor ℂ (Fin 3) (fun _ => d) :=
        (i1 = 0 ∧ i0 = i2 ∧ 0 < i0) ∨
        (i2 = 0 ∧ i0 = i1 ∧ 0 < i0) then 1 else 0
 
-private lemma restrict_dsum {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S]
+lemma restrict_dsum {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S]
     {n₁ n₂ m : BondProfile S}
     (f : ∀ x : S, Matrix (Fin (m x)) (Fin (n₁ x + n₂ x)) ℂ)
     (T₁ : PlacedTensor ℂ S n₁) (T₂ : PlacedTensor ℂ S n₂)
@@ -800,7 +800,7 @@ private lemma cw_cut_rank_card_one (d : ℕ) (hd : 2 ≤ d) (a : Fin 3) :
     exact le_trans (le_of_eq h1.symm) (by rw [← hMN]; exact Matrix.rank_mul_le_left M N)
   exact le_antisymm hle hge
 
-private lemma flattenCut_rank_compl {R : Type*} [Field R] {S : Type*} [Fintype S] [DecidableEq S]
+theorem flattenCut_rank_compl {R : Type*} [Field R] {S : Type*} [Fintype S] [DecidableEq S]
     {n : BondProfile S} (T : PlacedTensor R S n) (A : Finset S) :
     Matrix.rank (PlacedTensor.flattenCut T A) = Matrix.rank (PlacedTensor.flattenCut T Aᶜ) := by
   rw [← Matrix.rank_transpose (PlacedTensor.flattenCut T A)]
@@ -1042,7 +1042,7 @@ private lemma exists_full_rank_factorization {m n : Type*}
     simpa [Matrix.mulVec, dotProduct, L, Pi.single_apply, eq_comm] using hk
   exact ⟨L, R, L', R', hAR, hL'L, hRR'⟩
 
-private lemma rank_fromBlocks_diag {m₁ n₁ m₂ n₂ : Type*}
+lemma rank_fromBlocks_diag {m₁ n₁ m₂ n₂ : Type*}
     [Fintype m₁] [Fintype n₁] [Fintype m₂] [Fintype n₂]
     [DecidableEq m₁] [DecidableEq n₁] [DecidableEq m₂] [DecidableEq n₂]
     (A : Matrix m₁ n₁ ℂ) (B : Matrix m₂ n₂ ℂ) :
@@ -1085,7 +1085,7 @@ private lemma rank_fromBlocks_diag {m₁ n₁ m₂ n₂ : Type*}
       _ ≤ (Matrix.fromBlocks A 0 0 B).rank := Matrix.rank_mul_le_right _ _
   exact le_antisymm hle hge
 
-private lemma rank_kron_mul {m₁ n₁ m₂ n₂ : Type*}
+lemma rank_kron_mul {m₁ n₁ m₂ n₂ : Type*}
     [Fintype m₁] [Fintype n₁] [Fintype m₂] [Fintype n₂]
     [DecidableEq m₁] [DecidableEq n₁] [DecidableEq m₂] [DecidableEq n₂]
     (A : Matrix m₁ n₁ ℂ) (B : Matrix m₂ n₂ ℂ) :
@@ -1567,5 +1567,292 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
           exact rank_const_one_col Nat.one_pos (d : ℂ) (Nat.cast_ne_zero.mpr hd.ne')
         rw [hrank, Nat.cast_one]
   }⟩
+
+/-!
+## 7. Complete Bipartite Cut-Rank Equivalence & Impossibility on `Fin 3`
+Across *every* bipartite cut `A : Finset (Fin 3)` (including `∅` and `Finset.univ`),
+`littleCW d` (`d ≥ 2`) has the exact same matrix flattening rank as `sharedIndex Finset.univ d`.
+Hence `softRank` on an equilateral triangle cannot factor through bipartite cut-ranks alone.
+-/
+
+private lemma flattenCut_rank_empty {S : Type*} [Fintype S] [DecidableEq S]
+    {n : BondProfile S} (T : PlacedTensor ℂ S n) (hT : ∃ idx, T idx ≠ 0) :
+    (PlacedTensor.flattenCut T ∅).rank = 1 := by
+  classical
+  let M := PlacedTensor.flattenCut T ∅
+  let r₀ : (x : {x : S // x ∈ (∅ : Finset S)}) → Fin (n x.1) :=
+    fun x => absurd x.2 (Finset.notMem_empty x.1)
+  have huniq : ∀ r : (x : {x : S // x ∈ (∅ : Finset S)}) → Fin (n x.1), r = r₀ :=
+    fun r => funext fun x => absurd x.2 (Finset.notMem_empty x.1)
+  have hcard : Fintype.card ((x : {x : S // x ∈ (∅ : Finset S)}) → Fin (n x.1)) = 1 := by
+    rw [Fintype.card_eq_one_iff]
+    exact ⟨r₀, huniq⟩
+  have hle : M.rank ≤ 1 := by
+    calc M.rank ≤ Fintype.card ((x : {x : S // x ∈ (∅ : Finset S)}) → Fin (n x.1)) :=
+          Matrix.rank_le_card_height M
+      _ = 1 := hcard
+  obtain ⟨idx, hidx⟩ := hT
+  let c₀ : (x : {x : S // x ∉ (∅ : Finset S)}) → Fin (n x.1) := fun x => idx x.1
+  have hMne : M r₀ c₀ ≠ 0 := by
+    have heq : M r₀ c₀ = T idx := by
+      dsimp [M, PlacedTensor.flattenCut]
+    rw [heq]
+    exact hidx
+  let L' : Matrix (Fin 1) ((x : {x : S // x ∈ (∅ : Finset S)}) → Fin (n x.1)) ℂ :=
+    fun _ r => if r = r₀ then 1 else 0
+  let R' : Matrix ((x : {x : S // x ∉ (∅ : Finset S)}) → Fin (n x.1)) (Fin 1) ℂ :=
+    fun c _ => if c = c₀ then (M r₀ c₀)⁻¹ else 0
+  have hprod : L' * M * R' = (1 : Matrix (Fin 1) (Fin 1) ℂ) := by
+    ext i j
+    fin_cases i; fin_cases j
+    rw [Matrix.mul_assoc, Matrix.mul_apply, Matrix.one_apply_eq]
+    rw [Finset.sum_eq_single r₀]
+    · have hMR : (M * R') r₀ ⟨0, by simp⟩ = M r₀ c₀ * (M r₀ c₀)⁻¹ := by
+        rw [Matrix.mul_apply, Finset.sum_eq_single c₀]
+        · simp [R']
+        · intro c _ hc; simp [R', hc]
+        · intro hc; exact absurd (Finset.mem_univ c₀) hc
+      simp only [L', ↓reduceIte, one_mul, hMR, mul_inv_cancel₀ hMne]
+    · intro r _ hr
+      simp [L', hr]
+    · intro hr
+      exact absurd (Finset.mem_univ r₀) hr
+  have hge : 1 ≤ M.rank := by
+    calc 1 = (1 : Matrix (Fin 1) (Fin 1) ℂ).rank := by rw [Matrix.rank_one, Fintype.card_fin]
+      _ = (L' * M * R').rank := by rw [hprod]
+      _ ≤ (L' * M).rank := Matrix.rank_mul_le_left _ _
+      _ ≤ M.rank := Matrix.rank_mul_le_right _ _
+  exact le_antisymm hle hge
+
+private lemma littleCW_ne_zero (d : ℕ) (hd : 2 ≤ d) :
+    ∃ idx, littleCW d idx ≠ 0 := by
+  refine ⟨fun x => if x = 0 then ⟨0, lt_of_lt_of_le (by norm_num) hd⟩
+    else ⟨1, lt_of_lt_of_le (by norm_num) hd⟩, ?_⟩
+  simp [littleCW]
+
+private lemma sharedIndex_fin3_ne_zero (d : ℕ) (hd : 2 ≤ d) :
+    ∃ idx, PlacedTensor.sharedIndex (R := ℂ) (Finset.univ : Finset (Fin 3)) d idx ≠ 0 := by
+  refine ⟨fun x => Fin.cast (by simp) ⟨0, lt_of_lt_of_le (by norm_num) hd⟩, ?_⟩
+  dsimp [PlacedTensor.sharedIndex]
+  rw [Finset.sum_eq_single ⟨0, lt_of_lt_of_le (by norm_num) hd⟩]
+  · simp
+  · intro k _ hk
+    rw [if_neg]
+    intro h
+    have h0 := h 0 (Finset.mem_univ _)
+    apply hk
+    exact Fin.ext (by simpa using h0.symm)
+  · intro hm; exact absurd (Finset.mem_univ _) hm
+
+/-- Across **every** cut `A : Finset (Fin 3)` (trivial or nontrivial), `littleCW d` (`d ≥ 2`)
+has the exact same flattening matrix rank as the 3-party GHZ state `sharedIndex Finset.univ d`. -/
+theorem cw_cut_rank_all (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 3)) :
+    Matrix.rank (PlacedTensor.flattenCut (littleCW d) A) =
+      Matrix.rank (PlacedTensor.flattenCut (PlacedTensor.sharedIndex (R := ℂ) Finset.univ d) A) := by
+  by_cases hne : A = ∅
+  · subst hne
+    rw [flattenCut_rank_empty (littleCW d) (littleCW_ne_zero d hd),
+      flattenCut_rank_empty (PlacedTensor.sharedIndex (R := ℂ) Finset.univ d)
+        (sharedIndex_fin3_ne_zero d hd)]
+  · by_cases hnu : A = Finset.univ
+    · subst hnu
+      rw [flattenCut_rank_compl (littleCW d) Finset.univ,
+        flattenCut_rank_compl (PlacedTensor.sharedIndex (R := ℂ) Finset.univ d) Finset.univ,
+        Finset.compl_univ]
+      rw [flattenCut_rank_empty (littleCW d) (littleCW_ne_zero d hd),
+        flattenCut_rank_empty (PlacedTensor.sharedIndex (R := ℂ) Finset.univ d)
+          (sharedIndex_fin3_ne_zero d hd)]
+    · rw [cw_cut_rank_eq d hd A (Finset.nonempty_iff_ne_empty.mpr hne) hnu,
+        sharedIndex_cut_rank_eq d (by omega) A (Finset.nonempty_iff_ne_empty.mpr hne) hnu]
+
+/-- **Bipartite Cut-Rank Impossibility on `Fin 3`:**
+On any equilateral triangle of positive side `L` and width `(3/2) * L`, `softRank sys emb`
+cannot factor through the vector of all bipartite cut matrix ranks `A ↦ rank (flattenCut T A)`. -/
+theorem no_bipartite_cut_rank_spectral_system_fin3 {X : Type*} [CroftonSpace X]
+    (sys : CroftonSpectralSystem X) (emb : Fin 3 ↪ X)
+    (L : ℝ) (hL : 0 < L)
+    (hequil : croftonDist (emb 0) (emb 1) = L ∧
+              croftonDist (emb 1) (emb 2) = L ∧
+              croftonDist (emb 0) (emb 2) = L)
+    (hflat : croftonWidth (Finset.univ.map emb) = (3 / 2 : ℝ) * L) :
+    ¬ ∃ F : (Finset (Fin 3) → ℕ) → ℝ,
+      ∀ (n : BondProfile (Fin 3)) (T : PlacedTensor ℂ (Fin 3) n),
+        softRank sys emb T = F (fun A => Matrix.rank (PlacedTensor.flattenCut T A)) := by
+  rintro ⟨F, hF⟩
+  have hlt := cw_strict_separation_at_25 sys emb L hL hequil hflat 25 le_rfl
+  rw [hF _ (littleCW 25), hF _ (PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25)] at hlt
+  have heq : (fun A => Matrix.rank (PlacedTensor.flattenCut (littleCW 25) A)) =
+      (fun A => Matrix.rank (PlacedTensor.flattenCut
+        (PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25) A)) := by
+    funext A
+    exact cw_cut_rank_all 25 (by norm_num) A
+  rw [heq] at hlt
+  exact lt_irrefl _ hlt
+
+/-- **Fixed-Bond-Profile Bipartite Cut-Rank Impossibility on `Fin 3`:**
+No function `F : (Finset (Fin 3) → ℕ) → ℝ` of bipartite cut matrix ranks alone can compute
+`softRank sys emb T` even when restricted strictly to tensors of fixed bond profile `fun _ => 25`. -/
+theorem no_cutRank_only_croftonSpectralSystem_fin3 {X : Type*} [CroftonSpace X]
+    (sys : CroftonSpectralSystem X) (emb : Fin 3 ↪ X)
+    (L : ℝ) (hL : 0 < L)
+    (hequil : croftonDist (emb 0) (emb 1) = L ∧
+              croftonDist (emb 1) (emb 2) = L ∧
+              croftonDist (emb 0) (emb 2) = L)
+    (hflat : croftonWidth (Finset.univ.map emb) = (3 / 2 : ℝ) * L) :
+    ¬ ∃ F : (Finset (Fin 3) → ℕ) → ℝ,
+      ∀ T : PlacedTensor ℂ (Fin 3) (fun _ => 25),
+        softRank sys emb T = F (fun A => (PlacedTensor.flattenCut T A).rank) := by
+  classical
+  rintro ⟨F, hF⟩
+  let ghz25 : PlacedTensor ℂ (Fin 3) (fun _ => 25) :=
+    fun idx => if idx 0 = idx 1 ∧ idx 1 = idx 2 then 1 else 0
+  let n_si : BondProfile (Fin 3) :=
+    fun x => if x ∈ (Finset.univ : Finset (Fin 3)) then 25 else 1
+  have hn_si : ∀ x : Fin 3, n_si x = 25 := fun _ => if_pos (Finset.mem_univ _)
+  let fFwd : ∀ x : Fin 3, Matrix (Fin 25) (Fin (n_si x)) ℂ :=
+    fun _ r c => if r.val = c.val then 1 else 0
+  let fBwd : ∀ x : Fin 3, Matrix (Fin (n_si x)) (Fin 25) ℂ :=
+    fun _ r c => if r.val = c.val then 1 else 0
+  have hsi_eval : ∀ i : ((x : Fin 3) → Fin (n_si x)),
+      PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25 i =
+        if (i 0).val = (i 1).val ∧ (i 1).val = (i 2).val then 1 else 0 := by
+    intro i
+    dsimp [PlacedTensor.sharedIndex]
+    by_cases h01 : (i 0).val = (i 1).val
+    · by_cases h12 : (i 1).val = (i 2).val
+      · have h0lt : (i 0).val < 25 := by simpa [hn_si 0] using (i 0).isLt
+        let k₀ : Fin 25 := ⟨(i 0).val, h0lt⟩
+        rw [if_pos ⟨h01, h12⟩, Finset.sum_eq_single k₀]
+        · have hall : ∀ x : Fin 3, x ∈ (Finset.univ : Finset (Fin 3)) → (i x).val = k₀.val := by
+            intro x _; fin_cases x <;> [rfl; exact h01.symm; exact h12.symm.trans h01.symm]
+          simp [hall]
+        · intro k _ hk
+          have hfalse : ¬ (∀ x : Fin 3, x ∈ (Finset.univ : Finset (Fin 3)) → (i x).val = k.val) := by
+            intro h
+            exact hk (Fin.ext (by simpa [k₀] using (h 0 (Finset.mem_univ _)).symm))
+          rw [if_neg hfalse]
+        · intro hm; exact absurd (Finset.mem_univ k₀) hm
+      · rw [if_neg (by tauto)]
+        refine Finset.sum_eq_zero fun k _ => ?_
+        have hfalse : ¬ (∀ x : Fin 3, x ∈ (Finset.univ : Finset (Fin 3)) → (i x).val = k.val) := by
+          intro h
+          have h1 := h 1 (Finset.mem_univ _)
+          have h2 := h 2 (Finset.mem_univ _)
+          exact h12 (h1.trans h2.symm)
+        rw [if_neg hfalse]
+    · rw [if_neg (by tauto)]
+      refine Finset.sum_eq_zero fun k _ => ?_
+      have hfalse : ¬ (∀ x : Fin 3, x ∈ (Finset.univ : Finset (Fin 3)) → (i x).val = k.val) := by
+        intro h
+        have h0 := h 0 (Finset.mem_univ _)
+        have h1 := h 1 (Finset.mem_univ _)
+        exact h01 (h0.trans h1.symm)
+      rw [if_neg hfalse]
+  have hfwd : PlacedTensor.restrict fFwd (PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25) = ghz25 := by
+    ext idx
+    simp only [PlacedTensor.restrict, fFwd]
+    let i₀ : (x : Fin 3) → Fin (n_si x) := fun x => Fin.cast (hn_si x).symm (idx x)
+    rw [Finset.sum_eq_single i₀]
+    · have hp : (∏ x : Fin 3, (if (idx x).val = (i₀ x).val then (1 : ℂ) else 0)) = 1 :=
+        Finset.prod_eq_one fun x _ => by simp [i₀]
+      rw [hp, one_mul, hsi_eval i₀]
+      dsimp [ghz25]
+      have h0 : (i₀ 0).val = (idx 0).val := by simp [i₀]
+      have h1 : (i₀ 1).val = (idx 1).val := by simp [i₀]
+      have h2 : (i₀ 2).val = (idx 2).val := by simp [i₀]
+      have hiff : ((i₀ 0).val = (i₀ 1).val ∧ (i₀ 1).val = (i₀ 2).val) ↔
+          (idx 0 = idx 1 ∧ idx 1 = idx 2) := by
+        rw [h0, h1, h2, Fin.ext_iff, Fin.ext_iff]
+      simp [hiff]
+    · intro i _ hi
+      have hex : ∃ x : Fin 3, i x ≠ i₀ x := by
+        by_contra h; push Not at h; exact hi (funext h)
+      obtain ⟨x₀, hx₀⟩ := hex
+      have hx_val : (idx x₀).val ≠ (i x₀).val := by
+        intro heq; apply hx₀; apply Fin.ext; simpa [i₀] using heq.symm
+      have hp0 : (∏ x : Fin 3, (if (idx x).val = (i x).val then (1 : ℂ) else 0)) = 0 :=
+        Finset.prod_eq_zero (Finset.mem_univ x₀) (if_neg hx_val)
+      rw [hp0, zero_mul]
+    · intro hm; exact absurd (Finset.mem_univ i₀) hm
+  have hbwd : PlacedTensor.restrict fBwd ghz25 = PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25 := by
+    ext idx
+    simp only [PlacedTensor.restrict, fBwd]
+    let i₀ : Fin 3 → Fin 25 := fun x => Fin.cast (hn_si x) (idx x)
+    rw [Finset.sum_eq_single i₀]
+    · have hp : (∏ x : Fin 3, (if (idx x).val = (i₀ x).val then (1 : ℂ) else 0)) = 1 :=
+        Finset.prod_eq_one fun x _ => by simp [i₀]
+      rw [hp, one_mul, hsi_eval idx]
+      dsimp [ghz25]
+      have h0 : (i₀ 0).val = (idx 0).val := by simp [i₀]
+      have h1 : (i₀ 1).val = (idx 1).val := by simp [i₀]
+      have h2 : (i₀ 2).val = (idx 2).val := by simp [i₀]
+      have hiff : (i₀ 0 = i₀ 1 ∧ i₀ 1 = i₀ 2) ↔
+          ((idx 0).val = (idx 1).val ∧ (idx 1).val = (idx 2).val) := by
+        rw [Fin.ext_iff, Fin.ext_iff, h0, h1, h2]
+      simp [hiff]
+    · intro i _ hi
+      have hex : ∃ x : Fin 3, i x ≠ i₀ x := by
+        by_contra h; push Not at h; exact hi (funext h)
+      obtain ⟨x₀, hx₀⟩ := hex
+      have hx_val : (idx x₀).val ≠ (i x₀).val := by
+        intro heq; apply hx₀; apply Fin.ext; simpa [i₀] using heq.symm
+      have hp0 : (∏ x : Fin 3, (if (idx x).val = (i x).val then (1 : ℂ) else 0)) = 0 :=
+        Finset.prod_eq_zero (Finset.mem_univ x₀) (if_neg hx_val)
+      rw [hp0, zero_mul]
+    · intro hm; exact absurd (Finset.mem_univ i₀) hm
+  have hphi_eq : sys.phi emb (fun _ => 25) ghz25 =
+      sys.phi emb n_si (PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25) := by
+    have h1 : sys.phi emb (fun _ => 25) ghz25 ≤
+        sys.phi emb n_si (PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25) := by
+      rw [← hfwd]; exact sys.mono_restrict emb fFwd _
+    have h2 : sys.phi emb n_si (PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25) ≤
+        sys.phi emb (fun _ => 25) ghz25 := by
+      rw [← hbwd]; exact sys.mono_restrict emb fBwd _
+    exact le_antisymm h1 h2
+  have hsoft_eq : softRank sys emb ghz25 =
+      softRank sys emb (PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25) := by
+    dsimp [softRank]
+    change croftonWidth (Finset.univ.map emb) * Real.logb 2 (sys.phi emb (fun _ => 25) ghz25) =
+      croftonWidth (Finset.univ.map emb) *
+        Real.logb 2 (sys.phi emb n_si (PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25))
+    rw [hphi_eq]
+  have hcut_eq : ∀ A : Finset (Fin 3),
+      (PlacedTensor.flattenCut ghz25 A).rank =
+        (PlacedTensor.flattenCut (PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25) A).rank := by
+    intro A
+    let eRow : ((x : {x : Fin 3 // x ∈ A}) → Fin 25) ≃
+        ((x : {x : Fin 3 // x ∈ A}) → Fin (n_si x.1)) :=
+      Equiv.piCongrRight fun x => finCongr (hn_si x.1).symm
+    let eCol : ((x : {x : Fin 3 // x ∉ A}) → Fin 25) ≃
+        ((x : {x : Fin 3 // x ∉ A}) → Fin (n_si x.1)) :=
+      Equiv.piCongrRight fun x => finCongr (hn_si x.1).symm
+    have hmat : Matrix.reindex eRow eCol (PlacedTensor.flattenCut ghz25 A) =
+        PlacedTensor.flattenCut (PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25) A := by
+      ext r c
+      simp only [Matrix.reindex_apply, Matrix.submatrix_apply, PlacedTensor.flattenCut]
+      rw [hsi_eval]
+      dsimp [ghz25]
+      let fL : Fin 3 → Fin 25 := fun y =>
+        if h : y ∈ A then (eRow.symm r) ⟨y, h⟩ else (eCol.symm c) ⟨y, h⟩
+      let fR : (y : Fin 3) → Fin (n_si y) := fun y =>
+        if h : y ∈ A then r ⟨y, h⟩ else c ⟨y, h⟩
+      have hval : ∀ x : Fin 3, (fL x).val = (fR x).val := fun x => by
+        dsimp [fL, fR]
+        by_cases hx : x ∈ A <;> simp [hx, eRow, eCol]
+      have hiff : (fL 0 = fL 1 ∧ fL 1 = fL 2) ↔ ((fR 0).val = (fR 1).val ∧ (fR 1).val = (fR 2).val) := by
+        rw [Fin.ext_iff, Fin.ext_iff, hval 0, hval 1, hval 2]
+      change (if fL 0 = fL 1 ∧ fL 1 = fL 2 then (1 : ℂ) else 0) =
+        if (fR 0).val = (fR 1).val ∧ (fR 1).val = (fR 2).val then (1 : ℂ) else 0
+      simp [hiff]
+    rw [← Matrix.rank_reindex eRow eCol, hmat]
+  have hlt := cw_strict_separation_at_25 sys emb L hL hequil hflat 25 le_rfl
+  rw [← hsoft_eq, hF (littleCW 25), hF ghz25] at hlt
+  have hall : (fun A => (PlacedTensor.flattenCut (littleCW 25) A).rank) =
+      (fun A => (PlacedTensor.flattenCut ghz25 A).rank) := by
+    funext A
+    rw [hcut_eq A]
+    exact cw_cut_rank_all 25 (by norm_num) A
+  rw [hall] at hlt
+  exact lt_irrefl _ hlt
 
 end ATG.Tier2

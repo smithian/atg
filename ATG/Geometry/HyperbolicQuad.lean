@@ -1,6 +1,7 @@
 import ATG.Geometry.HyperbolicCrofton
 import ATG.Geometry.EuclideanCrofton
 import ATG.Tier2.CroftonPlacedTensors
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Hyperbolic Convex Quads (`k = 4`) & Curvature-Shifted Holographic Phase Transition
@@ -1076,5 +1077,1107 @@ theorem cw4_flat_upper_exceeds_ghz_at_360 (L : ℝ) (hL : 0 < L) :
       (L / 10) * (17 * Real.logb 2 359 + 20 * Real.logb 2 4) :=
     mul_lt_mul_of_pos_left hlog (by linarith)
   nlinarith
+
+/-!
+## 6. Bipartite Cut-Rank Mimicry of `littleCW4` (`1|3` and `2|2` Cuts)
+Every `1|3` cut of `littleCW4 d` (`d ≥ 2`) has exact flattening rank `d`, and every `2|2` cut
+has exact flattening rank `2 * (d - 1) ≥ d`. Hence `littleCW4 d` matches or strictly exceeds
+the 4-party GHZ state `D_{0,1,2,3}(d)` across **every** nontrivial bipartite cut.
+-/
+
+private lemma cw4_eq_one_iff (d : ℕ) (idx : Fin 4 → Fin d) :
+    littleCW4 d idx = 1 ↔
+      ∃ z : Fin 4, (idx z).val = 0 ∧ ∃ v : ℕ, 0 < v ∧ ∀ y : Fin 4, y ≠ z → (idx y).val = v := by
+  dsimp [littleCW4]
+  constructor
+  · intro h
+    have hp : (idx 0).val = 0 ∧ 0 < (idx 1).val ∧ (idx 1).val = (idx 2).val ∧ (idx 2).val = (idx 3).val ∨
+        (idx 1).val = 0 ∧ 0 < (idx 0).val ∧ (idx 0).val = (idx 2).val ∧ (idx 2).val = (idx 3).val ∨
+        (idx 2).val = 0 ∧ 0 < (idx 0).val ∧ (idx 0).val = (idx 1).val ∧ (idx 1).val = (idx 3).val ∨
+        (idx 3).val = 0 ∧ 0 < (idx 0).val ∧ (idx 0).val = (idx 1).val ∧ (idx 1).val = (idx 2).val := by
+      by_contra hc
+      rw [if_neg hc] at h
+      exact zero_ne_one h
+    rcases hp with ⟨h0, h1, h12, h23⟩ | ⟨h1, h0, h02, h23⟩ | ⟨h2, h0, h01, h13⟩ | ⟨h3, h0, h01, h12⟩
+    · refine ⟨0, h0, (idx 1).val, h1, fun y hy => ?_⟩
+      fin_cases y <;> simp_all
+    · refine ⟨1, h1, (idx 0).val, h0, fun y hy => ?_⟩
+      fin_cases y <;> simp_all
+    · refine ⟨2, h2, (idx 0).val, h0, fun y hy => ?_⟩
+      fin_cases y <;> simp_all
+    · refine ⟨3, h3, (idx 0).val, h0, fun y hy => ?_⟩
+      fin_cases y <;> simp_all
+  · rintro ⟨z, hz, v, hv, hall⟩
+    rw [if_pos]
+    fin_cases z
+    · left; exact ⟨hz, by rw [hall 1 (by decide)]; exact hv,
+        by rw [hall 1 (by decide), hall 2 (by decide)],
+        by rw [hall 2 (by decide), hall 3 (by decide)]⟩
+    · right; left; exact ⟨hz, by rw [hall 0 (by decide)]; exact hv,
+        by rw [hall 0 (by decide), hall 2 (by decide)],
+        by rw [hall 2 (by decide), hall 3 (by decide)]⟩
+    · right; right; left; exact ⟨hz, by rw [hall 0 (by decide)]; exact hv,
+        by rw [hall 0 (by decide), hall 1 (by decide)],
+        by rw [hall 1 (by decide), hall 3 (by decide)]⟩
+    · right; right; right; exact ⟨hz, by rw [hall 0 (by decide)]; exact hv,
+        by rw [hall 0 (by decide), hall 1 (by decide)],
+        by rw [hall 1 (by decide), hall 2 (by decide)]⟩
+
+private lemma cw4_cut_rank_card_one (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)) (hA : A.card = 1) :
+    Matrix.rank (PlacedTensor.flattenCut (littleCW4 d) A) = d := by
+  classical
+  obtain ⟨a, ha_eq⟩ := Finset.card_eq_one.mp hA
+  subst ha_eq
+  let Aset : Finset (Fin 4) := {a}
+  let rowFin : ((x : {x : Fin 4 // x ∈ Aset}) → Fin d) ≃ Fin d :=
+    { toFun := fun r => r ⟨a, Finset.mem_singleton_self a⟩
+      invFun := fun k _ => k
+      left_inv := fun r => by
+        ext x
+        have hx : x.1 = a := Finset.mem_singleton.mp x.2
+        have hsub : x = ⟨a, Finset.mem_singleton_self a⟩ := Subtype.ext hx
+        rw [hsub]
+      right_inv := fun _ => rfl }
+  let M := PlacedTensor.flattenCut (littleCW4 d) Aset
+  have hcard : Fintype.card ((x : {x : Fin 4 // x ∈ Aset}) → Fin d) = d := by
+    rw [Fintype.card_congr rowFin, Fintype.card_fin]
+  have hle : M.rank ≤ d := le_trans M.rank_le_card_height (le_of_eq hcard)
+  have hAc : (Finset.univ \ Aset).Nonempty := by
+    rw [← Finset.card_pos, Finset.card_sdiff_of_subset (Finset.subset_univ Aset),
+      Finset.card_univ, Fintype.card_fin]
+    have hc1 : Aset.card = 1 := Finset.card_singleton a
+    omega
+  obtain ⟨b, hb_mem⟩ := hAc
+  have hb_notin : b ∉ Aset := (Finset.mem_sdiff.mp hb_mem).2
+  have hab : b ≠ a := by simpa [Aset] using hb_notin
+  have hc_ex : ∃ c : Fin 4, c ∉ Aset ∧ c ≠ b := by
+    by_contra hnone
+    push Not at hnone
+    have hsub : Finset.univ ⊆ ({a, b} : Finset (Fin 4)) := by
+      intro x _
+      by_cases hxa : x ∈ Aset
+      · simp only [Aset, Finset.mem_singleton] at hxa
+        simp [hxa]
+      · simp [hnone x hxa]
+    have hle4 := Finset.card_le_card hsub
+    have h2 : ({a, b} : Finset (Fin 4)).card ≤ 2 := Finset.card_le_two
+    simp at hle4
+    omega
+  obtain ⟨c₀, hc₀_notin, hc₀_ne_b⟩ := hc_ex
+  let colOf : Fin d → ((x : {x : Fin 4 // x ∉ Aset}) → Fin d) := fun k x =>
+    if k.val = 0 then ⟨1, hd⟩
+    else if x.1 = b then ⟨0, by omega⟩
+    else k
+  let N : Matrix ((x : {x : Fin 4 // x ∉ Aset}) → Fin d)
+                 ((x : {x : Fin 4 // x ∈ Aset}) → Fin d) ℂ :=
+    fun col r => if col = colOf (rowFin r) then 1 else 0
+  have hMN : M * N = 1 := by
+    ext r₁ r₂
+    rw [Matrix.mul_apply, Matrix.one_apply]
+    rw [Finset.sum_eq_single (colOf (rowFin r₂))]
+    · simp only [N, ↓reduceIte, mul_one, M, PlacedTensor.flattenCut]
+      set k1 := rowFin r₁
+      set k2 := rowFin r₂
+      let idx : Fin 4 → Fin d := fun x =>
+        if h : x ∈ Aset then r₁ ⟨x, h⟩ else colOf k2 ⟨x, h⟩
+      have ha_in : a ∈ Aset := Finset.mem_singleton_self a
+      have hidx_a : idx a = k1 := by
+        simp [idx, ha_in, k1, rowFin]
+      have hidx_b : (idx b).val = if k2.val = 0 then 1 else 0 := by
+        simp [idx, hb_notin, colOf]
+        split_ifs <;> rfl
+      have hidx_c : (idx c₀).val = if k2.val = 0 then 1 else k2.val := by
+        simp [idx, hc₀_notin, colOf, hc₀_ne_b]
+        split_ifs <;> rfl
+      by_cases hr : r₁ = r₂
+      · subst hr
+        rw [if_pos rfl]
+        change littleCW4 d idx = 1
+        rw [cw4_eq_one_iff]
+        by_cases hk1 : k1.val = 0
+        · refine ⟨a, by rw [hidx_a, hk1], 1, Nat.one_pos, fun y hy => ?_⟩
+          have hy_notin : y ∉ Aset := by simpa [Aset] using hy
+          have hk2 : k2.val = 0 := hk1
+          simp [idx, hy_notin, colOf, hk2]
+        · refine ⟨b, ?_, k1.val, Nat.pos_of_ne_zero hk1, fun y hy => ?_⟩
+          · have hk2 : k2.val = k1.val := rfl
+            simp [hidx_b, hk2, hk1]
+          · by_cases hyA : y ∈ Aset
+            · have hya : y = a := Finset.mem_singleton.mp hyA
+              subst hya
+              simp [hidx_a]
+            · have hk2 : k2.val = k1.val := rfl
+              simp [idx, hyA, colOf, hk2, hk1, hy]
+      · rw [if_neg hr]
+        have hk_ne : k1.val ≠ k2.val := fun heq => hr (rowFin.injective (Fin.ext heq))
+        change littleCW4 d idx = 0
+        by_contra hnz
+        have hone : littleCW4 d idx = 1 := by
+          dsimp [littleCW4] at hnz ⊢
+          split_ifs at hnz ⊢ with hcond
+          · rfl
+          · exact absurd rfl hnz
+        rw [cw4_eq_one_iff] at hone
+        rcases hone with ⟨z, hz0, v, hvpos, hall⟩
+        by_cases hk1 : k1.val = 0
+        · have hk2_ne0 : k2.val ≠ 0 := by omega
+          have hidx_b0 : (idx b).val = 0 := by simp [hidx_b, hk2_ne0]
+          have hidx_a0 : (idx a).val = 0 := by rw [hidx_a, hk1]
+          by_cases hza : z = a
+          · subst hza; have := hall b hab; omega
+          · have := hall a (Ne.symm hza); omega
+        · by_cases hk2 : k2.val = 0
+          · have hidx_b1 : (idx b).val = 1 := by simp [hidx_b, hk2]
+            have hidx_c1 : (idx c₀).val = 1 := by simp [hidx_c, hk2]
+            have hidx_a_ne0 : (idx a).val ≠ 0 := by rw [hidx_a]; exact hk1
+            by_cases hzb : z = b
+            · subst hzb; exact absurd (hz0.symm.trans hidx_b1) (by decide)
+            · by_cases hzc : z = c₀
+              · subst hzc; exact absurd (hz0.symm.trans hidx_c1) (by decide)
+              · by_cases hza : z = a
+                · subst hza; exact hidx_a_ne0 hz0
+                · have hsub : z ∈ Aset := by
+                    by_contra hzA
+                    have hzv : (idx z).val = 1 := by simp [idx, hzA, colOf, hk2]
+                    omega
+                  exact hza (Finset.mem_singleton.mp hsub)
+          · have hidx_b0 : (idx b).val = 0 := by simp [hidx_b, hk2]
+            have hidx_c_eq : (idx c₀).val = k2.val := by simp [hidx_c, hk2]
+            have hidx_a_eq : (idx a).val = k1.val := by rw [hidx_a]
+            by_cases hzb : z = b
+            · have hc0_v : k2.val = v := hidx_c_eq.symm.trans (hall c₀ (hzb ▸ hc₀_ne_b))
+              have ha_v : k1.val = v := hidx_a_eq.symm.trans (hall a (hzb ▸ hab.symm))
+              exact hk_ne (ha_v.trans hc0_v.symm)
+            · have := hall b (Ne.symm hzb); omega
+    · intro col _ hcol
+      simp [N, hcol]
+    · intro hm; exact absurd (Finset.mem_univ _) hm
+  have hge : d ≤ M.rank := by
+    have h1 : (1 : Matrix ((x : {x : Fin 4 // x ∈ Aset}) → Fin d)
+                          ((x : {x : Fin 4 // x ∈ Aset}) → Fin d) ℂ).rank = d := by
+      rw [Matrix.rank_one, hcard]
+    exact le_trans (le_of_eq h1.symm) (by rw [← hMN]; exact Matrix.rank_mul_le_left M N)
+  exact le_antisymm hle hge
+
+/-- Every `1|3` or `3|1` bipartite cut of `littleCW4 d` (`d ≥ 2`) has exact flattening rank `d`. -/
+theorem cw4_cut_rank_1_3 (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4))
+    (hA : A.card = 1 ∨ A.card = 3) :
+    Matrix.rank (PlacedTensor.flattenCut (littleCW4 d) A) = d := by
+  rcases hA with h1 | h3
+  · exact cw4_cut_rank_card_one d hd A h1
+  · rw [flattenCut_rank_compl]
+    have hc1 : Aᶜ.card = 1 := by
+      have := Finset.card_compl_add_card A
+      simp only [Fintype.card_fin] at this
+      omega
+    exact cw4_cut_rank_card_one d hd Aᶜ hc1
+
+/-- Every `2|2` bipartite cut of `littleCW4 d` (`d ≥ 2`) has exact flattening rank `2 * (d - 1)`. -/
+theorem cw4_cut_rank_2_2 (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)) (hA : A.card = 2) :
+    Matrix.rank (PlacedTensor.flattenCut (littleCW4 d) A) = 2 * (d - 1) := by
+  classical
+  have hAc_card : Aᶜ.card = 2 := by
+    have := Finset.card_compl_add_card A
+    simp only [Fintype.card_fin] at this
+    omega
+  obtain ⟨a₀, a₁, ha_ne, ha_eq⟩ := Finset.card_eq_two.mp hA
+  obtain ⟨b₀, b₁, hb_ne, hb_eq⟩ := Finset.card_eq_two.mp hAc_card
+  have ha0A : a₀ ∈ A := by rw [ha_eq]; simp
+  have ha1A : a₁ ∈ A := by rw [ha_eq]; simp
+  have hb0Ac : b₀ ∉ A := by
+    rw [← Finset.mem_compl, hb_eq]; simp
+  have hb1Ac : b₁ ∉ A := by
+    rw [← Finset.mem_compl, hb_eq]; simp
+  have hcovA : ∀ x : {x : Fin 4 // x ∈ A}, x.1 = a₀ ∨ x.1 = a₁ := by
+    intro x
+    have hx : x.1 ∈ ({a₀, a₁} : Finset (Fin 4)) := ha_eq ▸ x.2
+    simpa using hx
+  have hcovAc : ∀ x : {x : Fin 4 // x ∉ A}, x.1 = b₀ ∨ x.1 = b₁ := by
+    intro x
+    have hx : x.1 ∈ ({b₀, b₁} : Finset (Fin 4)) := hb_eq ▸ Finset.mem_compl.mpr x.2
+    simpa using hx
+  let M := PlacedTensor.flattenCut (littleCW4 d) A
+  let L : Matrix ((x : {x : Fin 4 // x ∈ A}) → Fin d) (Fin (d - 1) ⊕ Fin (d - 1)) ℂ :=
+    fun r s => match s with
+    | Sum.inl k =>
+      if ((r ⟨a₀, ha0A⟩).val = 0 ∧ (r ⟨a₁, ha1A⟩).val = k.val + 1) ∨
+         ((r ⟨a₁, ha1A⟩).val = 0 ∧ (r ⟨a₀, ha0A⟩).val = k.val + 1) then 1 else 0
+    | Sum.inr k =>
+      if (r ⟨a₀, ha0A⟩).val = k.val + 1 ∧ (r ⟨a₁, ha1A⟩).val = k.val + 1 then 1 else 0
+  let R : Matrix (Fin (d - 1) ⊕ Fin (d - 1)) ((x : {x : Fin 4 // x ∉ A}) → Fin d) ℂ :=
+    fun s c => match s with
+    | Sum.inl k =>
+      if (c ⟨b₀, hb0Ac⟩).val = k.val + 1 ∧ (c ⟨b₁, hb1Ac⟩).val = k.val + 1 then 1 else 0
+    | Sum.inr k =>
+      if ((c ⟨b₀, hb0Ac⟩).val = 0 ∧ (c ⟨b₁, hb1Ac⟩).val = k.val + 1) ∨
+         ((c ⟨b₁, hb1Ac⟩).val = 0 ∧ (c ⟨b₀, hb0Ac⟩).val = k.val + 1) then 1 else 0
+  have hcw : ∀ idx : Fin 4 → Fin d, littleCW4 d idx = 1 ↔
+      ∃ z : Fin 4, (idx z).val = 0 ∧ ∃ v : ℕ, 0 < v ∧ ∀ y : Fin 4, y ≠ z → (idx y).val = v :=
+    cw4_eq_one_iff d
+  have hMR : M = L * R := by
+    ext r c
+    rw [Matrix.mul_apply, Fintype.sum_sum_type]
+    let idx : Fin 4 → Fin d := fun x => if h : x ∈ A then r ⟨x, h⟩ else c ⟨x, h⟩
+    have ha0_idx : idx a₀ = r ⟨a₀, ha0A⟩ := by simp [idx, ha0A]
+    have ha1_idx : idx a₁ = r ⟨a₁, ha1A⟩ := by simp [idx, ha1A]
+    have hb0_idx : idx b₀ = c ⟨b₀, hb0Ac⟩ := by simp [idx, hb0Ac]
+    have hb1_idx : idx b₁ = c ⟨b₁, hb1Ac⟩ := by simp [idx, hb1Ac]
+    have ha0_ne_b0 : a₀ ≠ b₀ := fun h => hb0Ac (h ▸ ha0A)
+    have ha0_ne_b1 : a₀ ≠ b₁ := fun h => hb1Ac (h ▸ ha0A)
+    have ha1_ne_b0 : a₁ ≠ b₀ := fun h => hb0Ac (h ▸ ha1A)
+    have ha1_ne_b1 : a₁ ≠ b₁ := fun h => hb1Ac (h ▸ ha1A)
+    have hall4 : ∀ x : Fin 4, x = a₀ ∨ x = a₁ ∨ x = b₀ ∨ x = b₁ := by
+      intro x
+      by_cases hxA : x ∈ A
+      · rcases hcovA ⟨x, hxA⟩ with h | h
+        · exact Or.inl h
+        · exact Or.inr (Or.inl h)
+      · rcases hcovAc ⟨x, hxA⟩ with h | h
+        · exact Or.inr (Or.inr (Or.inl h))
+        · exact Or.inr (Or.inr (Or.inr h))
+    by_cases hM : M r c = 1
+    · have hcw_idx : littleCW4 d idx = 1 := hM
+      rw [cw4_eq_one_iff] at hcw_idx
+      rcases hcw_idx with ⟨z, hz, v, hv, hall⟩
+      have hv_lt : v - 1 < d - 1 := by
+        have hvd : v < d := by
+          by_cases h : z = a₀
+          · have hne : a₁ ≠ z := by rw [h]; exact ha_ne.symm
+            rw [← hall a₁ hne]; exact (idx a₁).isLt
+          · rw [← hall a₀ (Ne.symm h)]; exact (idx a₀).isLt
+        omega
+      let k₀ : Fin (d - 1) := ⟨v - 1, hv_lt⟩
+      have hk0_eq : k₀.val + 1 = v := by dsimp [k₀]; omega
+      rcases hall4 z with hz0_eq | hz1_eq | hz2_eq | hz3_eq
+      · have hz_b0 : b₀ ≠ z := hz0_eq ▸ ha0_ne_b0.symm
+        have hz_b1 : b₁ ≠ z := hz0_eq ▸ ha0_ne_b1.symm
+        have hz_a1 : a₁ ≠ z := hz0_eq ▸ ha_ne.symm
+        have sum_inr : ∑ k : Fin (d - 1), L r (Sum.inr k) * R (Sum.inr k) c = 0 := by
+          refine Finset.sum_eq_zero fun k _ => ?_
+          have hrz0 : (r ⟨a₀, ha0A⟩).val = 0 := by rw [← ha0_idx, ← hz0_eq]; exact hz
+          dsimp only [L]
+          rw [if_neg (by omega), zero_mul]
+        have sum_inl : ∑ k : Fin (d - 1), L r (Sum.inl k) * R (Sum.inl k) c = 1 := by
+          rw [Finset.sum_eq_single k₀]
+          · simp only [L, R, ← ha0_idx, ← ha1_idx, ← hb0_idx, ← hb1_idx, ← hz0_eq, hz,
+              hall a₁ hz_a1, hall b₀ hz_b0, hall b₁ hz_b1, hk0_eq]
+            split_ifs <;> simp_all
+          · intro k _ hkne
+            have hv_ne : k.val + 1 ≠ v := fun h => hkne (Fin.ext (by omega))
+            dsimp only [R]
+            rw [← hb0_idx, hall b₀ hz_b0, if_neg (by omega), mul_zero]
+          · intro hm; exact absurd (Finset.mem_univ k₀) hm
+        rw [hM, sum_inl, sum_inr, add_zero]
+      · have hz_b0 : b₀ ≠ z := hz1_eq ▸ ha1_ne_b0.symm
+        have hz_b1 : b₁ ≠ z := hz1_eq ▸ ha1_ne_b1.symm
+        have hz_a0 : a₀ ≠ z := hz1_eq ▸ ha_ne
+        have sum_inr : ∑ k : Fin (d - 1), L r (Sum.inr k) * R (Sum.inr k) c = 0 := by
+          refine Finset.sum_eq_zero fun k _ => ?_
+          have hrz0 : (r ⟨a₁, ha1A⟩).val = 0 := by rw [← ha1_idx, ← hz1_eq]; exact hz
+          dsimp only [L]
+          rw [if_neg (by omega), zero_mul]
+        have sum_inl : ∑ k : Fin (d - 1), L r (Sum.inl k) * R (Sum.inl k) c = 1 := by
+          rw [Finset.sum_eq_single k₀]
+          · simp only [L, R, ← ha0_idx, ← ha1_idx, ← hb0_idx, ← hb1_idx, ← hz1_eq, hz,
+              hall a₀ hz_a0, hall b₀ hz_b0, hall b₁ hz_b1, hk0_eq]
+            split_ifs <;> simp_all
+          · intro k _ hkne
+            have hv_ne : k.val + 1 ≠ v := fun h => hkne (Fin.ext (by omega))
+            dsimp only [R]
+            rw [← hb0_idx, hall b₀ hz_b0, if_neg (by omega), mul_zero]
+          · intro hm; exact absurd (Finset.mem_univ k₀) hm
+        rw [hM, sum_inl, sum_inr, add_zero]
+      · have hz_a0 : a₀ ≠ z := hz2_eq ▸ ha0_ne_b0
+        have hz_a1 : a₁ ≠ z := hz2_eq ▸ ha1_ne_b0
+        have hz_b1 : b₁ ≠ z := hz2_eq ▸ hb_ne.symm
+        have sum_inl : ∑ k : Fin (d - 1), L r (Sum.inl k) * R (Sum.inl k) c = 0 := by
+          refine Finset.sum_eq_zero fun k _ => ?_
+          have hrz0 : (c ⟨b₀, hb0Ac⟩).val = 0 := by rw [← hb0_idx, ← hz2_eq]; exact hz
+          dsimp only [R]
+          rw [if_neg (by omega), mul_zero]
+        have sum_inr : ∑ k : Fin (d - 1), L r (Sum.inr k) * R (Sum.inr k) c = 1 := by
+          rw [Finset.sum_eq_single k₀]
+          · simp only [L, R, ← ha0_idx, ← ha1_idx, ← hb0_idx, ← hb1_idx, ← hz2_eq, hz,
+              hall a₀ hz_a0, hall a₁ hz_a1, hall b₁ hz_b1, hk0_eq]
+            split_ifs <;> simp_all
+          · intro k _ hkne
+            have hv_ne : k.val + 1 ≠ v := fun h => hkne (Fin.ext (by omega))
+            dsimp only [L]
+            rw [← ha0_idx, hall a₀ hz_a0, if_neg (by omega), zero_mul]
+          · intro hm; exact absurd (Finset.mem_univ k₀) hm
+        rw [hM, sum_inl, sum_inr, zero_add]
+      · have hz_a0 : a₀ ≠ z := hz3_eq ▸ ha0_ne_b1
+        have hz_a1 : a₁ ≠ z := hz3_eq ▸ ha1_ne_b1
+        have hz_b0 : b₀ ≠ z := hz3_eq ▸ hb_ne
+        have sum_inl : ∑ k : Fin (d - 1), L r (Sum.inl k) * R (Sum.inl k) c = 0 := by
+          refine Finset.sum_eq_zero fun k _ => ?_
+          have hrz0 : (c ⟨b₁, hb1Ac⟩).val = 0 := by rw [← hb1_idx, ← hz3_eq]; exact hz
+          dsimp only [R]
+          rw [if_neg (by omega), mul_zero]
+        have sum_inr : ∑ k : Fin (d - 1), L r (Sum.inr k) * R (Sum.inr k) c = 1 := by
+          rw [Finset.sum_eq_single k₀]
+          · simp only [L, R, ← ha0_idx, ← ha1_idx, ← hb0_idx, ← hb1_idx, ← hz3_eq, hz,
+              hall a₀ hz_a0, hall a₁ hz_a1, hall b₀ hz_b0, hk0_eq]
+            split_ifs <;> simp_all
+          · intro k _ hkne
+            have hv_ne : k.val + 1 ≠ v := fun h => hkne (Fin.ext (by omega))
+            dsimp only [L]
+            rw [← ha0_idx, hall a₀ hz_a0, if_neg (by omega), zero_mul]
+          · intro hm; exact absurd (Finset.mem_univ k₀) hm
+        rw [hM, sum_inl, sum_inr, zero_add]
+    · have hM0 : M r c = 0 := by
+        by_contra hnz
+        apply hM
+        dsimp [M, PlacedTensor.flattenCut, littleCW4] at hnz ⊢
+        split_ifs at hnz ⊢ <;> first | rfl | exact absurd rfl hnz
+      rw [hM0]
+      have hnot_cw : ¬ (littleCW4 d idx = 1) := by
+        change ¬ (M r c = 1); rw [hM0]; exact zero_ne_one
+      rw [cw4_eq_one_iff] at hnot_cw
+      have hterm1 : ∀ k : Fin (d - 1), L r (Sum.inl k) * R (Sum.inl k) c = 0 := by
+        intro k
+        by_contra hnz
+        dsimp only [L, R] at hnz
+        split_ifs at hnz with hL1 hR1
+        · apply hnot_cw
+          rcases hL1 with ⟨h0, h1⟩ | ⟨h1, h0⟩
+          · refine ⟨a₀, by rw [ha0_idx]; exact h0, k.val + 1, by omega, fun y hy => ?_⟩
+            rcases hall4 y with hy0 | hy1 | hy2 | hy3
+            · exact absurd hy0 hy
+            · rw [hy1, ha1_idx]; exact h1
+            · rw [hy2, hb0_idx]; exact hR1.1
+            · rw [hy3, hb1_idx]; exact hR1.2
+          · refine ⟨a₁, by rw [ha1_idx]; exact h1, k.val + 1, by omega, fun y hy => ?_⟩
+            rcases hall4 y with hy0 | hy1 | hy2 | hy3
+            · rw [hy0, ha0_idx]; exact h0
+            · exact absurd hy1 hy
+            · rw [hy2, hb0_idx]; exact hR1.1
+            · rw [hy3, hb1_idx]; exact hR1.2
+        all_goals simp at hnz
+      have hterm2 : ∀ k : Fin (d - 1), L r (Sum.inr k) * R (Sum.inr k) c = 0 := by
+        intro k
+        by_contra hnz
+        dsimp only [L, R] at hnz
+        split_ifs at hnz with hL2 hR2
+        · apply hnot_cw
+          rcases hR2 with ⟨h0, h1⟩ | ⟨h1, h0⟩
+          · refine ⟨b₀, by rw [hb0_idx]; exact h0, k.val + 1, by omega, fun y hy => ?_⟩
+            rcases hall4 y with hy0 | hy1 | hy2 | hy3
+            · rw [hy0, ha0_idx]; exact hL2.1
+            · rw [hy1, ha1_idx]; exact hL2.2
+            · exact absurd hy2 hy
+            · rw [hy3, hb1_idx]; exact h1
+          · refine ⟨b₁, by rw [hb1_idx]; exact h1, k.val + 1, by omega, fun y hy => ?_⟩
+            rcases hall4 y with hy0 | hy1 | hy2 | hy3
+            · rw [hy0, ha0_idx]; exact hL2.1
+            · rw [hy1, ha1_idx]; exact hL2.2
+            · rw [hy2, hb0_idx]; exact h0
+            · exact absurd hy3 hy
+        all_goals simp at hnz
+      simp [Finset.sum_eq_zero (fun k _ => hterm1 k), Finset.sum_eq_zero (fun k _ => hterm2 k)]
+  have hle : M.rank ≤ 2 * (d - 1) := by
+    calc M.rank = (L * R).rank := by rw [hMR]
+      _ ≤ L.rank := Matrix.rank_mul_le_left L R
+      _ ≤ Fintype.card (Fin (d - 1) ⊕ Fin (d - 1)) := Matrix.rank_le_card_width L
+      _ = 2 * (d - 1) := by
+        simp only [Fintype.card_sum, Fintype.card_fin]
+        omega
+  let rowInl : Fin (d - 1) → ((x : {x : Fin 4 // x ∈ A}) → Fin d) := fun k x =>
+    if x.1 = a₀ then ⟨0, by omega⟩ else ⟨k.val + 1, by omega⟩
+  let rowInr : Fin (d - 1) → ((x : {x : Fin 4 // x ∈ A}) → Fin d) := fun k _ =>
+    ⟨k.val + 1, by omega⟩
+  let colInl : Fin (d - 1) → ((x : {x : Fin 4 // x ∉ A}) → Fin d) := fun k _ =>
+    ⟨k.val + 1, by omega⟩
+  let colInr : Fin (d - 1) → ((x : {x : Fin 4 // x ∉ A}) → Fin d) := fun k x =>
+    if x.1 = b₀ then ⟨0, by omega⟩ else ⟨k.val + 1, by omega⟩
+  let L' : Matrix (Fin (d - 1) ⊕ Fin (d - 1)) ((x : {x : Fin 4 // x ∈ A}) → Fin d) ℂ :=
+    fun s r => match s with
+    | Sum.inl k => if r = rowInl k then 1 else 0
+    | Sum.inr k => if r = rowInr k then 1 else 0
+  let R' : Matrix ((x : {x : Fin 4 // x ∉ A}) → Fin d) (Fin (d - 1) ⊕ Fin (d - 1)) ℂ :=
+    fun c s => match s with
+    | Sum.inl k => if c = colInl k then 1 else 0
+    | Sum.inr k => if c = colInr k then 1 else 0
+  have hLMR : L' * M * R' = 1 := by
+    ext s₁ s₂
+    rw [Matrix.mul_assoc, Matrix.mul_apply]
+    let rOf : (Fin (d - 1) ⊕ Fin (d - 1)) → ((x : {x : Fin 4 // x ∈ A}) → Fin d) :=
+      fun s => match s with | Sum.inl k => rowInl k | Sum.inr k => rowInr k
+    let cOf : (Fin (d - 1) ⊕ Fin (d - 1)) → ((x : {x : Fin 4 // x ∉ A}) → Fin d) :=
+      fun s => match s with | Sum.inl k => colInl k | Sum.inr k => colInr k
+    rw [Finset.sum_eq_single (rOf s₁)]
+    · have hMR_eval : (M * R') (rOf s₁) s₂ = M (rOf s₁) (cOf s₂) := by
+        rw [Matrix.mul_apply]
+        rw [Finset.sum_eq_single (cOf s₂)]
+        · cases s₂ <;> simp [R', cOf]
+        · intro c _ hc
+          cases s₂ <;> simp [R', cOf, hc]
+        · intro hm; exact absurd (Finset.mem_univ _) hm
+      have hL_eval : L' s₁ (rOf s₁) = 1 := by cases s₁ <;> simp [L', rOf]
+      rw [hL_eval, one_mul, hMR_eval, hMR, Matrix.mul_apply, Fintype.sum_sum_type]
+      rcases s₁ with k₁ | k₁ <;> rcases s₂ with k₂ | k₂
+      · rw [Matrix.one_apply]
+        have hs_eq : (Sum.inl k₁ = (Sum.inl k₂ : Fin (d - 1) ⊕ Fin (d - 1))) ↔ k₁ = k₂ := by simp
+        have sum2 : ∑ k : Fin (d - 1), L (rOf (Sum.inl k₁)) (Sum.inr k) *
+            R (Sum.inr k) (cOf (Sum.inl k₂)) = 0 := by
+          refine Finset.sum_eq_zero fun k _ => ?_
+          simp [L, R, rOf, rowInl, ha0A]
+        have sum_1 : ∑ k : Fin (d - 1), L (rOf (Sum.inl k₁)) (Sum.inl k) *
+            R (Sum.inl k) (cOf (Sum.inl k₂)) = if k₁ = k₂ then 1 else 0 := by
+          by_cases hk : k₁ = k₂
+          · subst hk
+            rw [if_pos rfl, Finset.sum_eq_single k₁]
+            · simp [L, R, rOf, cOf, rowInl, colInl, ha_ne.symm]
+            · intro k _ hk_ne
+              have hkval : k₁.val + 1 ≠ k.val + 1 := fun h => hk_ne (Fin.ext (by omega)).symm
+              have hL0 : L (rOf (Sum.inl k₁)) (Sum.inl k) = 0 := by
+                simp [L, rOf, rowInl, ha_ne.symm]; omega
+              rw [hL0, zero_mul]
+            · intro hm; exact absurd (Finset.mem_univ k₁) hm
+          · rw [if_neg hk]
+            refine Finset.sum_eq_zero fun k _ => ?_
+            by_cases h1 : k.val = k₁.val
+            · have h2 : k.val ≠ k₂.val := fun h => hk (Fin.ext (h1.symm.trans h))
+              have hR0 : R (Sum.inl k) (cOf (Sum.inl k₂)) = 0 := by
+                simp [R, cOf, colInl]; omega
+              rw [hR0, mul_zero]
+            · have hL0 : L (rOf (Sum.inl k₁)) (Sum.inl k) = 0 := by
+                simp [L, rOf, rowInl, ha_ne.symm]; omega
+              rw [hL0, zero_mul]
+        rw [sum_1, sum2, add_zero, if_congr hs_eq rfl rfl]
+      · rw [Matrix.one_apply_ne (by simp)]
+        have sum1 : ∑ k : Fin (d - 1), L (rOf (Sum.inl k₁)) (Sum.inl k) *
+            R (Sum.inl k) (cOf (Sum.inr k₂)) = 0 := by
+          refine Finset.sum_eq_zero fun k _ => ?_
+          simp [R, cOf, colInr]
+        have sum2 : ∑ k : Fin (d - 1), L (rOf (Sum.inl k₁)) (Sum.inr k) *
+            R (Sum.inr k) (cOf (Sum.inr k₂)) = 0 := by
+          refine Finset.sum_eq_zero fun k _ => ?_
+          simp [L, rOf, rowInl]
+        rw [sum1, sum2, add_zero]
+      · rw [Matrix.one_apply_ne (by simp)]
+        have sum1 : ∑ k : Fin (d - 1), L (rOf (Sum.inr k₁)) (Sum.inl k) *
+            R (Sum.inl k) (cOf (Sum.inl k₂)) = 0 := by
+          refine Finset.sum_eq_zero fun k _ => ?_
+          simp [L, rOf, rowInr]
+        have sum2 : ∑ k : Fin (d - 1), L (rOf (Sum.inr k₁)) (Sum.inr k) *
+            R (Sum.inr k) (cOf (Sum.inl k₂)) = 0 := by
+          refine Finset.sum_eq_zero fun k _ => ?_
+          simp [R, cOf, colInl]
+        rw [sum1, sum2, add_zero]
+      · rw [Matrix.one_apply]
+        have hs_eq : (Sum.inr k₁ = (Sum.inr k₂ : Fin (d - 1) ⊕ Fin (d - 1))) ↔ k₁ = k₂ := by simp
+        have sum1 : ∑ k : Fin (d - 1), L (rOf (Sum.inr k₁)) (Sum.inl k) *
+            R (Sum.inl k) (cOf (Sum.inr k₂)) = 0 := by
+          refine Finset.sum_eq_zero fun k _ => ?_
+          simp [L, rOf, rowInr]
+        have sum2 : ∑ k : Fin (d - 1), L (rOf (Sum.inr k₁)) (Sum.inr k) *
+            R (Sum.inr k) (cOf (Sum.inr k₂)) = if k₁ = k₂ then 1 else 0 := by
+          by_cases hk : k₁ = k₂
+          · subst hk
+            rw [if_pos rfl, Finset.sum_eq_single k₁]
+            · simp [L, R, rOf, cOf, rowInr, colInr, hb_ne.symm]
+            · intro k _ hk_ne
+              have hkval : k₁.val + 1 ≠ k.val + 1 := fun h => hk_ne (Fin.ext (by omega)).symm
+              dsimp only [L, rOf, rowInr]
+              rw [if_neg (by simp; omega), zero_mul]
+            · intro hm; exact absurd (Finset.mem_univ k₁) hm
+          · rw [if_neg hk]
+            refine Finset.sum_eq_zero fun k _ => ?_
+            by_cases h1 : k.val = k₁.val
+            · have h2 : k.val ≠ k₂.val := fun h => hk (Fin.ext (h1.symm.trans h))
+              have hR0 : R (Sum.inr k) (cOf (Sum.inr k₂)) = 0 := by
+                simp [R, cOf, colInr, hb_ne.symm]; omega
+              rw [hR0, mul_zero]
+            · dsimp only [L, rOf, rowInr]
+              rw [if_neg (by simp; omega), zero_mul]
+        rw [sum1, sum2, zero_add, if_congr hs_eq rfl rfl]
+    · intro r _ hr
+      have hL0 : L' s₁ r = 0 := by cases s₁ <;> simp [L', rOf, hr]
+      rw [hL0, zero_mul]
+    · intro hm; exact absurd (Finset.mem_univ _) hm
+  have hge : 2 * (d - 1) ≤ M.rank := by
+    have h1 : (1 : Matrix (Fin (d - 1) ⊕ Fin (d - 1)) (Fin (d - 1) ⊕ Fin (d - 1)) ℂ).rank =
+        2 * (d - 1) := by
+      rw [Matrix.rank_one, Fintype.card_sum, Fintype.card_fin]
+      omega
+    calc 2 * (d - 1) = (L' * M * R').rank := by rw [hLMR, h1]
+      _ ≤ (L' * M).rank := Matrix.rank_mul_le_left _ _
+      _ ≤ M.rank := Matrix.rank_mul_le_right _ _
+  exact le_antisymm hle hge
+
+/-- Across every nontrivial bipartite cut `A : Finset (Fin 4)`, `littleCW4 d` (`d ≥ 2`) has
+flattening matrix rank at least `d` (`= d` on `1|3` cuts and `= 2*(d - 1) ≥ d` on `2|2` cuts). -/
+theorem cw4_cut_rank_ge (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4))
+    (hne : A.Nonempty) (hnu : A ≠ Finset.univ) :
+    d ≤ Matrix.rank (PlacedTensor.flattenCut (littleCW4 d) A) := by
+  have hcard1 : 1 ≤ A.card := Finset.card_pos.mpr hne
+  have hcard4 : A.card < 4 := by
+    have hlt := Finset.card_lt_card (ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ A, hnu⟩)
+    simpa using hlt
+  rcases (by omega : A.card = 1 ∨ A.card = 2 ∨ A.card = 3) with h1 | h2 | h3
+  · rw [cw4_cut_rank_1_3 d hd A (Or.inl h1)]
+  · rw [cw4_cut_rank_2_2 d hd A h2]
+    omega
+  · rw [cw4_cut_rank_1_3 d hd A (Or.inr h3)]
+
+/-- Every nontrivial bipartite cut of the 4-party GHZ state `D_{0,1,2,3}(d)` (`d ≥ 1`)
+has exact flattening matrix rank `d`. -/
+theorem sharedIndex4_cut_rank_eq (d : ℕ) (hd : 0 < d) (A : Finset (Fin 4))
+    (hne : A.Nonempty) (hnu : A ≠ Finset.univ) :
+    Matrix.rank
+        (PlacedTensor.flattenCut (PlacedTensor.sharedIndex (R := ℂ) Finset.univ d) A) = d := by
+  classical
+  let n_si : BondProfile (Fin 4) := fun x => if x ∈ (Finset.univ : Finset (Fin 4)) then d else 1
+  have hn_si : ∀ x : Fin 4, n_si x = d := fun x => by simp [n_si]
+  obtain ⟨a, haA⟩ := hne
+  have hAc_ne : Aᶜ.Nonempty := by
+    by_contra hc
+    rw [Finset.not_nonempty_iff_eq_empty, Finset.compl_eq_empty_iff] at hc
+    exact hnu hc
+  obtain ⟨b, hbAc⟩ := hAc_ne
+  have hb_notin : b ∉ A := Finset.mem_compl.mp hbAc
+  let M := PlacedTensor.flattenCut (PlacedTensor.sharedIndex (R := ℂ) Finset.univ d) A
+  let L : Matrix ((x : {x : Fin 4 // x ∈ A}) → Fin (if x.1 ∈ Finset.univ then d else 1)) (Fin d) ℂ :=
+    fun r k => if ∀ x : {x : Fin 4 // x ∈ A}, (r x).val = k.val then 1 else 0
+  let R : Matrix (Fin d) ((x : {x : Fin 4 // x ∉ A}) → Fin (if x.1 ∈ Finset.univ then d else 1)) ℂ :=
+    fun k c => if ∀ x : {x : Fin 4 // x ∉ A}, (c x).val = k.val then 1 else 0
+  have hMR : M = L * R := by
+    ext r c
+    rw [Matrix.mul_apply]
+    dsimp only [M, PlacedTensor.flattenCut, PlacedTensor.sharedIndex]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    have heqv : (∀ x : Fin 4, x ∈ (Finset.univ : Finset (Fin 4)) →
+        ((if h : x ∈ A then r ⟨x, h⟩ else c ⟨x, h⟩ : Fin (if x ∈ Finset.univ then d else 1)).val = k.val)) ↔
+        ((∀ x : {x : Fin 4 // x ∈ A}, (r x).val = k.val) ∧
+         (∀ x : {x : Fin 4 // x ∉ A}, (c x).val = k.val)) := by
+      constructor
+      · intro h
+        refine ⟨fun x => ?_, fun x => ?_⟩
+        · have hx := h x.1 (Finset.mem_univ _)
+          simpa [x.2] using hx
+        · have hx := h x.1 (Finset.mem_univ _)
+          simpa [x.2] using hx
+      · rintro ⟨hr, hc⟩ x _
+        by_cases hx : x ∈ A
+        · simpa [hx] using hr ⟨x, hx⟩
+        · simpa [hx] using hc ⟨x, hx⟩
+    by_cases hp : (∀ x : {x : Fin 4 // x ∈ A}, (r x).val = k.val) ∧
+        (∀ x : {x : Fin 4 // x ∉ A}, (c x).val = k.val)
+    · have hp' : ∀ x : Fin 4, x ∈ (Finset.univ : Finset (Fin 4)) →
+          ((if h : x ∈ A then r ⟨x, h⟩ else c ⟨x, h⟩ : Fin (if x ∈ Finset.univ then d else 1)).val = k.val) :=
+        heqv.mpr hp
+      dsimp only [L, R]
+      rw [if_pos hp.1, if_pos hp.2, if_pos hp', mul_one]
+    · have hp' : ¬ ∀ x : Fin 4, x ∈ (Finset.univ : Finset (Fin 4)) →
+          ((if h : x ∈ A then r ⟨x, h⟩ else c ⟨x, h⟩ : Fin (if x ∈ Finset.univ then d else 1)).val = k.val) :=
+        fun h => hp (heqv.mp h)
+      by_cases hp1 : ∀ x : {x : Fin 4 // x ∈ A}, (r x).val = k.val
+      · have hp2 : ¬ ∀ x : {x : Fin 4 // x ∉ A}, (c x).val = k.val := fun h => hp ⟨hp1, h⟩
+        simp only [L, R, hp1, hp2, hp', ↓reduceIte, mul_zero]
+      · simp only [L, R, hp1, hp', ↓reduceIte, zero_mul]
+  have hle : M.rank ≤ d := by
+    calc M.rank = (L * R).rank := by rw [hMR]
+      _ ≤ L.rank := Matrix.rank_mul_le_left L R
+      _ ≤ Fintype.card (Fin d) := Matrix.rank_le_card_width L
+      _ = d := Fintype.card_fin d
+  let constR : Fin d → ((x : {x : Fin 4 // x ∈ A}) → Fin (if x.1 ∈ Finset.univ then d else 1)) :=
+    fun k x => Fin.cast (hn_si x.1).symm k
+  let constC : Fin d → ((x : {x : Fin 4 // x ∉ A}) → Fin (if x.1 ∈ Finset.univ then d else 1)) :=
+    fun k x => Fin.cast (hn_si x.1).symm k
+  let L' : Matrix (Fin d) ((x : {x : Fin 4 // x ∈ A}) → Fin (if x.1 ∈ Finset.univ then d else 1)) ℂ := fun k r =>
+    if r = constR k then 1 else 0
+  let R' : Matrix ((x : {x : Fin 4 // x ∉ A}) → Fin (if x.1 ∈ Finset.univ then d else 1)) (Fin d) ℂ := fun c k =>
+    if c = constC k then 1 else 0
+  have hLMR : L' * M * R' = 1 := by
+    ext k₁ k₂
+    rw [Matrix.mul_assoc, Matrix.mul_apply]
+    rw [Finset.sum_eq_single (constR k₁)]
+    · have hMR_eval : (M * R') (constR k₁) k₂ = M (constR k₁) (constC k₂) := by
+        rw [Matrix.mul_apply, Finset.sum_eq_single (constC k₂)]
+        · simp [R']
+        · intro c _ hc; simp [R', hc]
+        · intro hm; exact absurd (Finset.mem_univ (constC k₂)) hm
+      have hL1 : L' k₁ (constR k₁) = 1 := by simp [L']
+      rw [hL1, one_mul, hMR_eval]
+      change M (constR k₁) (constC k₂) = (1 : Matrix (Fin d) (Fin d) ℂ) k₁ k₂
+      rw [hMR, Matrix.mul_apply, Matrix.one_apply]
+      by_cases hk : k₁ = k₂
+      · subst hk
+        rw [if_pos rfl, Finset.sum_eq_single k₁]
+        · have hR : ∀ x : {x : Fin 4 // x ∈ A}, (constR k₁ x).val = k₁.val := fun x => by
+            simp [constR]
+          have hC : ∀ x : {x : Fin 4 // x ∉ A}, (constC k₁ x).val = k₁.val := fun x => by
+            simp [constC]
+          simp [L, R, hR, hC]
+        · intro k _ hk_ne
+          have hfalse : ¬ (∀ x : {x : Fin 4 // x ∈ A}, (constR k₁ x).val = k.val) := by
+            intro h
+            have h0 := h ⟨a, haA⟩
+            simp only [constR, Fin.val_cast] at h0
+            exact hk_ne (Fin.ext h0.symm)
+          dsimp only [L]
+          rw [if_neg hfalse, zero_mul]
+        · intro hm; exact absurd (Finset.mem_univ k₁) hm
+      · rw [if_neg hk]
+        refine Finset.sum_eq_zero fun k _ => ?_
+        by_cases hk1 : k = k₁
+        · subst hk1
+          have hfalse : ¬ (∀ x : {x : Fin 4 // x ∉ A}, (constC k₂ x).val = k.val) := by
+            intro h
+            have h0 := h ⟨b, hb_notin⟩
+            simp only [constC, Fin.val_cast] at h0
+            exact hk (Fin.ext h0.symm)
+          dsimp only [R]
+          rw [if_neg hfalse, mul_zero]
+        · have hfalse : ¬ (∀ x : {x : Fin 4 // x ∈ A}, (constR k₁ x).val = k.val) := by
+            intro h
+            have h0 := h ⟨a, haA⟩
+            simp only [constR, Fin.val_cast] at h0
+            exact hk1 (Fin.ext h0.symm)
+          dsimp only [L]
+          rw [if_neg hfalse, zero_mul]
+    · intro r _ hr; simp [L', hr]
+    · intro hm; exact absurd (Finset.mem_univ (constR k₁)) hm
+  have hge : d ≤ M.rank := by
+    have h1 : (1 : Matrix (Fin d) (Fin d) ℂ).rank = d := by rw [Matrix.rank_one, Fintype.card_fin]
+    calc d = (L' * M * R').rank := by rw [hLMR, h1]
+      _ ≤ (L' * M).rank := Matrix.rank_mul_le_left _ _
+      _ ≤ M.rank := Matrix.rank_mul_le_right _ _
+  exact le_antisymm hle hge
+
+/-!
+## 7. Sharp `k = 4` Phase-Transition Thresholds (`d*_ℍ = 253` & `d*_𝔼 = 12,911`)
+-/
+
+/-- **Sharp Ideal-`ℍ²` Crossover (`d ≥ 253`):**
+In the ideal `AdS₃` diagonal limit `D_diag = L`, `cw4`'s upper bound strictly drops below
+`D_{0,1,2,3}(d)`'s cost `(2L) log₂ d` for **every** `d ≥ 253`. -/
+theorem cw4_strict_separation_hyperbolic_ideal_of_253_le (L : ℝ) (hL : 0 < L)
+    (d : ℕ) (hd : 253 ≤ d) :
+    (L + L / 2) * Real.logb 2 ((d - 1 : ℕ) : ℝ) + (2 * L) * Real.logb 2 4 <
+      (2 * L) * Real.logb 2 (d : ℝ) := by
+  have hd1_eq : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by
+    rw [Nat.cast_sub (by omega), Nat.cast_one]
+  set t : ℝ := (d : ℝ) - 253
+  have ht : 0 ≤ t := by
+    have : (253 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
+    linarith
+  have hd1_pos : (0 : ℝ) < ((d - 1 : ℕ) : ℝ) := by rw [hd1_eq]; linarith
+  have hdiff : (d : ℝ) ^ 4 - 256 * ((d - 1 : ℕ) : ℝ) ^ 3 =
+      t ^ 4 + 756 * t ^ 3 + 190518 * t ^ 2 + 16006036 * t + 382033 := by
+    rw [hd1_eq]
+    dsimp [t]
+    ring
+  have hpos_diff : 0 < (d : ℝ) ^ 4 - 256 * ((d - 1 : ℕ) : ℝ) ^ 3 := by
+    rw [hdiff]
+    positivity
+  have hpoly : 256 * ((d - 1 : ℕ) : ℝ) ^ 3 < (d : ℝ) ^ 4 := by linarith
+  have hlog : Real.logb 2 (256 * ((d - 1 : ℕ) : ℝ) ^ 3) < Real.logb 2 ((d : ℝ) ^ 4) :=
+    Real.logb_lt_logb (by norm_num) (mul_pos (by norm_num) (pow_pos hd1_pos 3)) hpoly
+  have hlhs : Real.logb 2 (256 * ((d - 1 : ℕ) : ℝ) ^ 3) =
+      4 * Real.logb 2 4 + 3 * Real.logb 2 ((d - 1 : ℕ) : ℝ) := by
+    have h256 : (256 : ℝ) = 4 ^ 4 := by norm_num
+    rw [Real.logb_mul (by norm_num) (pow_ne_zero 3 hd1_pos.ne'), h256, Real.logb_pow, Real.logb_pow]
+    push_cast; ring
+  have hrhs : Real.logb 2 ((d : ℝ) ^ 4) = 4 * Real.logb 2 (d : ℝ) := by
+    rw [Real.logb_pow]; push_cast; ring
+  rw [hlhs, hrhs] at hlog
+  have hmul : (L / 2) * (4 * Real.logb 2 4 + 3 * Real.logb 2 ((d - 1 : ℕ) : ℝ)) <
+      (L / 2) * (4 * Real.logb 2 (d : ℝ)) :=
+    mul_lt_mul_of_pos_left hlog (by linarith)
+  linarith
+
+/-- **Sharp Ideal-`ℍ²` Non-Separation Below Threshold (`2 ≤ d ≤ 252`):**
+For every `2 ≤ d ≤ 252`, `253` is optimal: the ideal `ℍ²` upper bound on `littleCW4 d`
+does not beat `(2L) log₂ d`. -/
+theorem cw4_ideal_upper_ge_ghz_of_le_252 (L : ℝ) (hL : 0 < L)
+    (d : ℕ) (hd2 : 2 ≤ d) (hd : d ≤ 252) :
+    (2 * L) * Real.logb 2 (d : ℝ) ≤
+      (L + L / 2) * Real.logb 2 ((d - 1 : ℕ) : ℝ) + (2 * L) * Real.logb 2 4 := by
+  have hd1_eq : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by
+    rw [Nat.cast_sub (by omega), Nat.cast_one]
+  have hd1_pos : (0 : ℝ) < ((d - 1 : ℕ) : ℝ) := by
+    have : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd2
+    rw [hd1_eq]; linarith
+  have hpoly : (d : ℝ) ^ 4 ≤ 256 * ((d - 1 : ℕ) : ℝ) ^ 3 := by
+    by_cases h4 : d < 4
+    · have : d = 2 ∨ d = 3 := by omega
+      rcases this with rfl | rfl <;> norm_num
+    · have hd4 : (4 : ℝ) ≤ (d : ℝ) := by exact_mod_cast (by omega : 4 ≤ d)
+      have hd252 : (d : ℝ) ≤ 252 := by exact_mod_cast hd
+      let f : ℝ → ℝ := fun x => x ^ 4 / (x - 1) ^ 3
+      have hderiv : ∀ x ∈ Set.Ici (4 : ℝ),
+          HasDerivAt f ((x ^ 3 * (x - 4)) / (x - 1) ^ 4) x := by
+        intro x hx
+        have hx1 : x - 1 ≠ 0 := by linarith [Set.mem_Ici.mp hx]
+        have hd_num : HasDerivAt (fun x : ℝ => x ^ 4) (4 * x ^ 3) x := by
+          simpa using (hasDerivAt_pow 4 x)
+        have hd_den : HasDerivAt (fun x : ℝ => (x - 1) ^ 3) (3 * (x - 1) ^ 2 * 1) x := by
+          exact ((hasDerivAt_id x).sub_const 1).pow 3
+        convert hd_num.div hd_den (pow_ne_zero 3 hx1) using 1
+        field_simp [hx1]
+        ring
+      have hmono : MonotoneOn f (Set.Ici (4 : ℝ)) := by
+        apply monotoneOn_of_deriv_nonneg (convex_Ici 4)
+        · exact continuousOn_of_forall_continuousAt fun x hx =>
+            (hderiv x hx).continuousAt
+        · exact fun x hx => (hderiv x (interior_subset hx)).differentiableAt.differentiableWithinAt
+        · intro x hx
+          have hx4 : 4 ≤ x := interior_subset hx
+          rw [(hderiv x (interior_subset hx)).deriv]
+          have hsub : 0 ≤ x - 4 := by linarith
+          positivity
+      have hfle : f (d : ℝ) ≤ f 252 := hmono hd4 (by norm_num) hd252
+      have h252 : f 252 ≤ 256 := by dsimp [f]; norm_num
+      have hdiv : (d : ℝ) ^ 4 / ((d : ℝ) - 1) ^ 3 ≤ 256 := hfle.trans h252
+      rw [hd1_eq]
+      have h1d : (0 : ℝ) < (d : ℝ) - 1 := by linarith
+      have hden_pos : (0 : ℝ) < ((d : ℝ) - 1) ^ 3 := by positivity
+      exact (div_le_iff₀ hden_pos).mp hdiv
+  have hlog : Real.logb 2 ((d : ℝ) ^ 4) ≤ Real.logb 2 (256 * ((d - 1 : ℕ) : ℝ) ^ 3) := by
+    apply Real.logb_le_logb_of_le (by norm_num) (by positivity) hpoly
+  have hlhs : Real.logb 2 ((d : ℝ) ^ 4) = 4 * Real.logb 2 (d : ℝ) := by
+    rw [Real.logb_pow]; push_cast; ring
+  have hrhs : Real.logb 2 (256 * ((d - 1 : ℕ) : ℝ) ^ 3) =
+      4 * Real.logb 2 4 + 3 * Real.logb 2 ((d - 1 : ℕ) : ℝ) := by
+    have h256 : (256 : ℝ) = 4 ^ 4 := by norm_num
+    rw [Real.logb_mul (by norm_num) (by positivity), h256, Real.logb_pow, Real.logb_pow]
+    push_cast; ring
+  rw [hlhs, hrhs] at hlog
+  have hmul : (L / 2) * (4 * Real.logb 2 (d : ℝ)) ≤
+      (L / 2) * (4 * Real.logb 2 4 + 3 * Real.logb 2 ((d - 1 : ℕ) : ℝ)) :=
+    mul_le_mul_of_nonneg_left hlog (by linarith)
+  linarith
+
+private lemma log_one_sub_le_quad {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1) :
+    Real.log (1 - u) ≤ -(u + u ^ 2 / 2) := by
+  let g : ℝ → ℝ := fun x => Real.log (1 - x) + (x + x ^ 2 / 2)
+  have hderiv : ∀ x ∈ Set.Ico (0 : ℝ) 1, HasDerivAt g (-(x ^ 2 / (1 - x))) x := by
+    intro x hx
+    have hx1 : 1 - x ≠ 0 := by linarith [hx.2]
+    have h1 : HasDerivAt (fun x : ℝ => 1 - x) (-1) x := by
+      exact ((hasDerivAt_id x).const_sub 1).congr_deriv (by ring)
+    have hlog : HasDerivAt (fun x : ℝ => Real.log (1 - x)) (-1 / (1 - x)) x :=
+      h1.log hx1
+    have hpoly : HasDerivAt (fun x : ℝ => x + x ^ 2 / 2) (1 + x) x := by
+      have hx2 : HasDerivAt (fun x : ℝ => x ^ 2 / 2) x x :=
+        ((hasDerivAt_pow 2 x).div_const 2).congr_deriv (by norm_num)
+      exact (hasDerivAt_id x).add hx2
+    exact (hlog.add hpoly).congr_deriv (by field_simp [hx1]; ring)
+  have hanti : AntitoneOn g (Set.Ico (0 : ℝ) 1) := by
+    apply antitoneOn_of_deriv_nonpos (convex_Ico 0 1)
+    · exact continuousOn_of_forall_continuousAt fun x hx => (hderiv x hx).continuousAt
+    · exact fun x hx => (hderiv x (interior_subset hx)).differentiableAt.differentiableWithinAt
+    · intro x hx
+      have hxIco := interior_subset hx
+      rw [(hderiv x hxIco).deriv]
+      have h1x : 0 < 1 - x := by linarith [hxIco.2]
+      have hnonneg : 0 ≤ x ^ 2 / (1 - x) := by positivity
+      linarith
+  have hle : g u ≤ g 0 := hanti (by exact ⟨le_rfl, by norm_num⟩) ⟨hu0, hu1⟩ hu0
+  dsimp [g] at hle
+  norm_num at hle
+  linarith
+
+private lemma neg_cub_le_log_one_sub {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1) :
+    -(u + u ^ 2 / 2 + u ^ 3 / (3 * (1 - u))) ≤ Real.log (1 - u) := by
+  let h : ℝ → ℝ := fun x => Real.log (1 - x) + (x + x ^ 2 / 2) + x ^ 3 / (3 * (1 - x))
+  have hderiv : ∀ x ∈ Set.Ico (0 : ℝ) 1,
+      HasDerivAt h (x ^ 3 / (3 * (1 - x) ^ 2)) x := by
+    intro x hx
+    have hx1 : 1 - x ≠ 0 := by linarith [hx.2]
+    have h1 : HasDerivAt (fun x : ℝ => 1 - x) (-1) x := by
+      exact ((hasDerivAt_id x).const_sub 1).congr_deriv (by ring)
+    have hlog : HasDerivAt (fun x : ℝ => Real.log (1 - x)) (-1 / (1 - x)) x :=
+      h1.log hx1
+    have hpoly : HasDerivAt (fun x : ℝ => x + x ^ 2 / 2) (1 + x) x := by
+      have hx2 : HasDerivAt (fun x : ℝ => x ^ 2 / 2) x x :=
+        ((hasDerivAt_pow 2 x).div_const 2).congr_deriv (by norm_num)
+      exact (hasDerivAt_id x).add hx2
+    have hnum : HasDerivAt (fun x : ℝ => x ^ 3) (3 * x ^ 2) x := by
+      exact (hasDerivAt_pow 3 x).congr_deriv (by norm_num)
+    have hden : HasDerivAt (fun x : ℝ => 3 * (1 - x)) (3 * (-1)) x :=
+      h1.const_mul 3
+    have hrat : HasDerivAt (fun x : ℝ => x ^ 3 / (3 * (1 - x)))
+        ((3 * x ^ 2 * (3 * (1 - x)) - x ^ 3 * (3 * (-1))) / (3 * (1 - x)) ^ 2) x :=
+      hnum.div hden (mul_ne_zero (by norm_num) hx1)
+    exact ((hlog.add hpoly).add hrat).congr_deriv (by field_simp [hx1]; ring)
+  have hmono : MonotoneOn h (Set.Ico (0 : ℝ) 1) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Ico 0 1)
+    · exact continuousOn_of_forall_continuousAt fun x hx => (hderiv x hx).continuousAt
+    · exact fun x hx => (hderiv x (interior_subset hx)).differentiableAt.differentiableWithinAt
+    · intro x hx
+      have hxIco := interior_subset hx
+      rw [(hderiv x hxIco).deriv]
+      have hx0 : 0 ≤ x := hxIco.1
+      have h1x : 0 < 1 - x := by linarith [hxIco.2]
+      positivity
+  have hge : h 0 ≤ h u := hmono (by exact ⟨le_rfl, by norm_num⟩) ⟨hu0, hu1⟩ hu0
+  dsimp [h] at hge
+  norm_num at hge
+  linarith
+
+private lemma flat_gap_strictMonoOn :
+    StrictMonoOn (fun x : ℝ => 2 * Real.log x - (1 + Real.sqrt 2 / 2) * Real.log (x - 1))
+      (Set.Ici (10 : ℝ)) := by
+  let c : ℝ := 1 + Real.sqrt 2 / 2
+  let g : ℝ → ℝ := fun x => 2 * Real.log x - c * Real.log (x - 1)
+  have hsqrt_lt : Real.sqrt 2 < 19601 / 13860 := by
+    rw [Real.sqrt_lt' (by norm_num)]
+    norm_num
+  have hderiv : ∀ x ∈ Set.Ici (10 : ℝ),
+      HasDerivAt g (2 / x - c / (x - 1)) x := by
+    intro x hx
+    have hx10 : 10 ≤ x := Set.mem_Ici.mp hx
+    have hx0 : x ≠ 0 := by linarith
+    have hx1 : x - 1 ≠ 0 := by linarith
+    have hlog1 : HasDerivAt (fun x : ℝ => 2 * Real.log x) (2 * x⁻¹) x :=
+      (Real.hasDerivAt_log hx0).const_mul 2
+    have hlog2 : HasDerivAt (fun x : ℝ => c * Real.log (x - 1)) (c * (x - 1)⁻¹) x := by
+      have hs : HasDerivAt (fun x : ℝ => x - 1) 1 x := by
+        simpa using (hasDerivAt_id x).sub_const 1
+      simpa using (hs.log hx1).const_mul c
+    convert hlog1.sub hlog2 using 1
+    simp [div_eq_mul_inv]
+  apply strictMonoOn_of_deriv_pos (convex_Ici 10)
+  · exact continuousOn_of_forall_continuousAt fun x hx => (hderiv x hx).continuousAt
+  · intro x hx
+    have hx10 : 10 < x := by
+      simpa [interior_Ici] using hx
+    rw [(hderiv x (le_of_lt hx10)).deriv]
+    have hx0 : 0 < x := by linarith
+    have hx1 : 0 < x - 1 := by linarith
+    have hc_lt : c < 2 - 2 / 10 := by
+      dsimp [c]
+      linarith
+    have hnum : 0 < 2 * (x - 1) - c * x := by
+      have : (2 - c) * x > 2 := by nlinarith
+      linarith
+    have heq : 2 / x - c / (x - 1) = (2 * (x - 1) - c * x) / (x * (x - 1)) := by
+      field_simp [hx0.ne', hx1.ne']
+    rw [heq]
+    positivity
+
+private lemma log_12960_bounds :
+    5 * (0.6931471803 : ℝ) + 4 * 1.0986122885 + 1.6094379123 < Real.log 12960 ∧
+    Real.log 12960 < 5 * (0.6931471808 : ℝ) + 4 * 1.0986122888 + 1.6094379126 := by
+  have hfact : (12960 : ℝ) = 2 ^ 5 * 3 ^ 4 * 5 := by norm_num
+  have hlog : Real.log 12960 = 5 * Real.log 2 + 4 * Real.log 3 + Real.log 5 := by
+    rw [hfact, Real.log_mul (by positivity) (by positivity),
+      Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow]
+    push_cast; ring
+  rw [hlog]
+  have h2a := Real.log_two_gt_d9
+  have h2b := Real.log_two_lt_d9
+  have h3a := Real.log_three_gt_d9
+  have h3b := Real.log_three_lt_d9
+  have h5a := Real.log_five_gt_d9
+  have h5b := Real.log_five_lt_d9
+  constructor <;> linarith
+
+/-- **Sharp Flat-`ℝ²` Non-Separation Below Threshold (`2 ≤ d ≤ 12,910`):**
+In flat `ℝ²` (`D_diag = √2 L`), `littleCW4 d`'s upper bound strictly exceeds `(2L) log₂ d`
+for every `2 ≤ d ≤ 12,910`. -/
+theorem cw4_flat_upper_exceeds_ghz_of_le_12910 (L : ℝ) (hL : 0 < L)
+    (d : ℕ) (hd2 : 2 ≤ d) (hd : d ≤ 12910) :
+    (2 * L) * Real.logb 2 (d : ℝ) <
+      (L + Real.sqrt 2 * L / 2) * Real.logb 2 ((d - 1 : ℕ) : ℝ) + (2 * L) * Real.logb 2 4 := by
+  have hd1_eq : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by
+    rw [Nat.cast_sub (by omega), Nat.cast_one]
+  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hcore : 2 * Real.log (d : ℝ) <
+      (1 + Real.sqrt 2 / 2) * Real.log ((d - 1 : ℕ) : ℝ) + 4 * Real.log 2 := by
+    by_cases h10 : d < 10
+    · have hd9 : (d : ℝ) ^ 2 < 16 * ((d - 1 : ℕ) : ℝ) := by
+        have : d = 2 ∨ d = 3 ∨ d = 4 ∨ d = 5 ∨ d = 6 ∨ d = 7 ∨ d = 8 ∨ d = 9 := by omega
+        rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+      have hd1_pos : (0 : ℝ) < ((d - 1 : ℕ) : ℝ) := by
+        have : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd2
+        rw [hd1_eq]; linarith
+      have hd1_ge1 : (1 : ℝ) ≤ ((d - 1 : ℕ) : ℝ) := by
+        have : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd2
+        rw [hd1_eq]; linarith
+      have hlog_nonneg : 0 ≤ Real.log ((d - 1 : ℕ) : ℝ) := Real.log_nonneg hd1_ge1
+      have hc_ge1 : 1 ≤ 1 + Real.sqrt 2 / 2 := by
+        have : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
+        linarith
+      have hlog_lt : Real.log ((d : ℝ) ^ 2) < Real.log (16 * ((d - 1 : ℕ) : ℝ)) :=
+        Real.log_lt_log (by positivity) hd9
+      have h2d : Real.log ((d : ℝ) ^ 2) = 2 * Real.log (d : ℝ) := by
+        rw [Real.log_pow]; push_cast; ring
+      have h16 : Real.log (16 * ((d - 1 : ℕ) : ℝ)) =
+          4 * Real.log 2 + Real.log ((d - 1 : ℕ) : ℝ) := by
+        have h24 : (16 : ℝ) = 2 ^ 4 := by norm_num
+        rw [Real.log_mul (by norm_num) hd1_pos.ne', h24, Real.log_pow]
+        push_cast; ring
+      rw [h2d, h16] at hlog_lt
+      nlinarith
+    · have hd10 : (10 : ℝ) ≤ (d : ℝ) := by exact_mod_cast (by omega : 10 ≤ d)
+      have hd12910 : (d : ℝ) ≤ 12910 := by exact_mod_cast hd
+      have hmono := flat_gap_strictMonoOn.monotoneOn hd10 (by norm_num) hd12910
+      have h12910_sub : (12910 : ℝ) - 1 = 12909 := by norm_num
+      have hd_gap_le : 2 * Real.log (d : ℝ) - (1 + Real.sqrt 2 / 2) * Real.log ((d - 1 : ℕ) : ℝ) ≤
+          2 * Real.log 12910 - (1 + Real.sqrt 2 / 2) * Real.log 12909 := by
+        rw [hd1_eq]
+        simpa [h12910_sub] using hmono
+      have hu10 : Real.log 12910 ≤
+          Real.log 12960 - ((50 / 12960 : ℝ) + (50 / 12960) ^ 2 / 2) := by
+        have hsub : (12910 : ℝ) = 12960 * (1 - 50 / 12960) := by norm_num
+        rw [hsub, Real.log_mul (by norm_num) (by norm_num)]
+        have hle := log_one_sub_le_quad (u := 50 / 12960) (by norm_num) (by norm_num)
+        linarith
+      have hl09 : Real.log 12960 -
+          ((51 / 12960 : ℝ) + (51 / 12960) ^ 2 / 2 + (51 / 12960) ^ 3 / (3 * (1 - 51 / 12960))) ≤
+          Real.log 12909 := by
+        have hsub : (12909 : ℝ) = 12960 * (1 - 51 / 12960) := by norm_num
+        rw [hsub, Real.log_mul (by norm_num) (by norm_num)]
+        have hge := neg_cub_le_log_one_sub (u := 51 / 12960) (by norm_num) (by norm_num)
+        linarith
+      obtain ⟨hl12960, hu12960⟩ := log_12960_bounds
+      have hlog09_pos : 0 < Real.log 12909 := Real.log_pos (by norm_num)
+      have hsqrt_gt : 8119 / 5741 < Real.sqrt 2 :=
+        Real.lt_sqrt_of_sq_lt (by norm_num)
+      have h2a := Real.log_two_gt_d9
+      nlinarith
+  have hlogb : 2 * Real.logb 2 (d : ℝ) <
+      (1 + Real.sqrt 2 / 2) * Real.logb 2 ((d - 1 : ℕ) : ℝ) + 4 * Real.logb 2 2 := by
+    rw [Real.logb, Real.logb, Real.logb]
+    rw [mul_div_assoc', mul_div_assoc', mul_div_assoc', ← add_div, div_lt_div_iff_of_pos_right hlog2_pos]
+    exact hcore
+  have h4eq : Real.logb 2 4 = 2 * Real.logb 2 2 := by
+    have h4 : (4 : ℝ) = 2 ^ 2 := by norm_num
+    rw [h4, Real.logb_pow]; push_cast; ring
+  have hmul := mul_lt_mul_of_pos_left hlogb hL
+  rw [h4eq]
+  linarith
+
+/-- **Sharp Flat-`ℝ²` Separation (`d ≥ 12,911`):**
+In flat `ℝ²` (`D_diag = √2 L`), `littleCW4 d`'s upper bound strictly beats `(2L) log₂ d`
+for every `d ≥ 12,911`. -/
+theorem cw4_flat_strict_separation_of_12911_le (L : ℝ) (hL : 0 < L)
+    (d : ℕ) (hd : 12911 ≤ d) :
+    (L + Real.sqrt 2 * L / 2) * Real.logb 2 ((d - 1 : ℕ) : ℝ) + (2 * L) * Real.logb 2 4 <
+      (2 * L) * Real.logb 2 (d : ℝ) := by
+  have hd1_eq : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by
+    rw [Nat.cast_sub (by omega), Nat.cast_one]
+  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hd12911 : (12911 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
+  have hmono := flat_gap_strictMonoOn.monotoneOn (by norm_num) (by linarith : (10 : ℝ) ≤ (d : ℝ)) hd12911
+  have h12911_sub : (12911 : ℝ) - 1 = 12910 := by norm_num
+  have hd_gap_ge : 2 * Real.log 12911 - (1 + Real.sqrt 2 / 2) * Real.log 12910 ≤
+      2 * Real.log (d : ℝ) - (1 + Real.sqrt 2 / 2) * Real.log ((d - 1 : ℕ) : ℝ) := by
+    rw [hd1_eq]
+    simpa [h12911_sub] using hmono
+  have hu10 : Real.log 12910 ≤
+      Real.log 12960 - ((50 / 12960 : ℝ) + (50 / 12960) ^ 2 / 2) := by
+    have hsub : (12910 : ℝ) = 12960 * (1 - 50 / 12960) := by norm_num
+    rw [hsub, Real.log_mul (by norm_num) (by norm_num)]
+    have hle := log_one_sub_le_quad (u := 50 / 12960) (by norm_num) (by norm_num)
+    linarith
+  have hl11 : Real.log 12960 -
+      ((49 / 12960 : ℝ) + (49 / 12960) ^ 2 / 2 + (49 / 12960) ^ 3 / (3 * (1 - 49 / 12960))) ≤
+      Real.log 12911 := by
+    have hsub : (12911 : ℝ) = 12960 * (1 - 49 / 12960) := by norm_num
+    rw [hsub, Real.log_mul (by norm_num) (by norm_num)]
+    have hge := neg_cub_le_log_one_sub (u := 49 / 12960) (by norm_num) (by norm_num)
+    linarith
+  obtain ⟨hl12960, hu12960⟩ := log_12960_bounds
+  have hlog10_pos : 0 < Real.log 12910 := Real.log_pos (by norm_num)
+  have hsqrt_lt : Real.sqrt 2 < 19601 / 13860 := by
+    rw [Real.sqrt_lt' (by norm_num)]
+    norm_num
+  have h2b := Real.log_two_lt_d9
+  have hcore : (1 + Real.sqrt 2 / 2) * Real.log ((d - 1 : ℕ) : ℝ) + 4 * Real.log 2 <
+      2 * Real.log (d : ℝ) := by
+    nlinarith
+  have hlogb : (1 + Real.sqrt 2 / 2) * Real.logb 2 ((d - 1 : ℕ) : ℝ) + 4 * Real.logb 2 2 <
+      2 * Real.logb 2 (d : ℝ) := by
+    rw [Real.logb, Real.logb, Real.logb]
+    rw [mul_div_assoc', mul_div_assoc', mul_div_assoc', ← add_div, div_lt_div_iff_of_pos_right hlog2_pos]
+    exact hcore
+  have h4eq : Real.logb 2 4 = 2 * Real.logb 2 2 := by
+    have h4 : (4 : ℝ) = 2 ^ 2 := by norm_num
+    rw [h4, Real.logb_pow]; push_cast; ring
+  have hmul := mul_lt_mul_of_pos_left hlogb hL
+  rw [h4eq]
+  linarith
+
+/-- **Flat-`ℝ²` `CroftonSpectralSystem` Separation (`d ≥ 12,911`):**
+For any convex flat square of side `L` and diagonal `√2 * L`, strict holographic separation
+holds for `littleCW4 d` vs `D_{0,1,2,3}(d)` whenever `d ≥ 12,911`. -/
+theorem cw4_flat_square_strict_separation_of_12911_le {X : Type*} [CroftonSpace X]
+    (sys : CroftonSpectralSystem X) (emb : Fin 4 ↪ X)
+    (L : ℝ) (hL : 0 < L)
+    (hmeas : ∀ i : Fin 4, MeasurableSet {w : CroftonSpace.Wall X | CroftonSpace.side w (emb i) = false})
+    (hcross : CroftonSpace.mu (crossingWalls (emb 0) (emb 1) (emb 2) (emb 3)) = 0)
+    (hsides : croftonDist (emb 0) (emb 1) = L ∧ croftonDist (emb 1) (emb 2) = L ∧
+              croftonDist (emb 2) (emb 3) = L ∧ croftonDist (emb 3) (emb 0) = L)
+    (hdiags : croftonDist (emb 0) (emb 2) = Real.sqrt 2 * L ∧
+              croftonDist (emb 1) (emb 3) = Real.sqrt 2 * L)
+    (d : ℕ) (hd : 12911 ≤ d) :
+    softRank sys emb (littleCW4 d) <
+      softRank sys emb (PlacedTensor.sharedIndex Finset.univ d) := by
+  have hD : 0 < Real.sqrt 2 * L := mul_pos (Real.sqrt_pos.mpr (by norm_num)) hL
+  obtain ⟨hup, hghz⟩ := cw4_curvature_phase_shift sys emb L (Real.sqrt 2 * L) hL hD
+    hmeas hcross hsides hdiags d (by omega)
+  have hgap := cw4_flat_strict_separation_of_12911_le L hL d hd
+  linarith
+
+/-!
+## 8. Sprint A Theorem Aliases & `CroftonSpectralSystem` Threshold Corollaries
+-/
+
+/-- Alias of `sharedIndex4_cut_rank_eq` matching Sprint A naming. -/
+theorem sharedIndex_fin4_cut_rank_eq (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4))
+    (hne : A.Nonempty) (hnu : A ≠ Finset.univ) :
+    (PlacedTensor.flattenCut (PlacedTensor.sharedIndex (R := ℂ) Finset.univ d) A).rank = d :=
+  sharedIndex4_cut_rank_eq d (by omega) A hne hnu
+
+/-- Alias of `cw4_cut_rank_1_3` matching Sprint A naming. -/
+theorem cw4_cut_rank_one_three (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4))
+    (hA : A.card = 1 ∨ A.card = 3) :
+    (PlacedTensor.flattenCut (littleCW4 d) A).rank = d :=
+  cw4_cut_rank_1_3 d hd A hA
+
+/-- Alias of `cw4_cut_rank_2_2` matching Sprint A naming. -/
+theorem cw4_cut_rank_two_two (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)) (hA : A.card = 2) :
+    (PlacedTensor.flattenCut (littleCW4 d) A).rank = 2 * (d - 1) :=
+  cw4_cut_rank_2_2 d hd A hA
+
+/-- Ideal-`ℍ²` `CroftonSpectralSystem` separation at the sharp minimum threshold `d = 253`. -/
+theorem cw4_strict_separation_hyperbolic_ideal_at_253 {X : Type*} [CroftonSpace X]
+    (sys : CroftonSpectralSystem X) (emb : Fin 4 ↪ X)
+    (L : ℝ) (hL : 0 < L)
+    (hmeas : ∀ i : Fin 4, MeasurableSet {w : CroftonSpace.Wall X | CroftonSpace.side w (emb i) = false})
+    (hcross : CroftonSpace.mu (crossingWalls (emb 0) (emb 1) (emb 2) (emb 3)) = 0)
+    (hsides : croftonDist (emb 0) (emb 1) = L ∧ croftonDist (emb 1) (emb 2) = L ∧
+              croftonDist (emb 2) (emb 3) = L ∧ croftonDist (emb 3) (emb 0) = L)
+    (hdiags : croftonDist (emb 0) (emb 2) = L ∧ croftonDist (emb 1) (emb 3) = L) :
+    softRank sys emb (littleCW4 253) <
+      softRank sys emb (PlacedTensor.sharedIndex Finset.univ 253) := by
+  obtain ⟨hup, hghz⟩ := cw4_curvature_phase_shift sys emb L L hL hL hmeas hcross hsides hdiags 253 (by decide)
+  have hgap := cw4_strict_separation_hyperbolic_ideal_of_253_le L hL 253 le_rfl
+  norm_num at hup hghz hgap
+  linarith
+
+/-- Sharp ideal-`ℍ²` non-separation for every `2 ≤ d ≤ 252`. -/
+theorem cw4_no_separation_hyperbolic_ideal_le_252 (L : ℝ) (hL : 0 < L)
+    (d : ℕ) (hd2 : 2 ≤ d) (hd : d ≤ 252) :
+    (2 * L) * Real.logb 2 (d : ℝ) ≤
+      (L + L / 2) * Real.logb 2 ((d - 1 : ℕ) : ℝ) + (2 * L) * Real.logb 2 4 :=
+  cw4_ideal_upper_ge_ghz_of_le_252 L hL d hd2 hd
+
+/-- Sharp flat-`ℝ²` separation at `d = 12,911`. -/
+theorem cw4_flat_strict_separation_at_12911 (L : ℝ) (hL : 0 < L) :
+    (L + Real.sqrt 2 * L / 2) * Real.logb 2 12910 + (2 * L) * Real.logb 2 4 <
+      (2 * L) * Real.logb 2 12911 := by
+  simpa using cw4_flat_strict_separation_of_12911_le L hL 12911 le_rfl
+
+/-- Sharp flat-`ℝ²` non-separation at `d = 12,910`. -/
+theorem cw4_flat_upper_exceeds_ghz_at_12910 (L : ℝ) (hL : 0 < L) :
+    (2 * L) * Real.logb 2 12910 <
+      (L + Real.sqrt 2 * L / 2) * Real.logb 2 12909 + (2 * L) * Real.logb 2 4 := by
+  simpa using cw4_flat_upper_exceeds_ghz_of_le_12910 L hL 12910 (by norm_num) le_rfl
 
 end ATG.Geometry

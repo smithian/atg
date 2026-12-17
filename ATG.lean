@@ -4,6 +4,9 @@ import ATG.Tier3.BoxBoundaryContraction
 import ATG.Geometry.EuclideanCrofton
 import ATG.Geometry.HyperbolicCrofton
 import ATG.Geometry.HyperbolicQuad
+import ATG.Geometry.HyperbolicPolygon
 import ATG.Tier3.Mod2CutRigidity
 import ATG.Tier3.Mod2SliceRank
 import ATG.Tier3.CroftonCutEnergy
+import ATG.Tier3.ChevalleySliceRank
+import ATG.Tier3.TwoErrorMatrix
