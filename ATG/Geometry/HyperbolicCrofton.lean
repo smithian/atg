@@ -86,7 +86,7 @@ lemma measurableSet_hypSide_false (z : UpperHalfPlane) :
     MeasurableSet {w : ℝ × ℝ | hypSide w z = false} := by
   have hcomp : {w : ℝ × ℝ | hypSide w z = false} = ({w : ℝ × ℝ | hypSide w z = true})ᶜ := by
     ext w
-    cases h : hypSide w z <;> simp [h]
+    cases hypSide w z <;> simp
   rw [hcomp]
   exact (measurableSet_hypSide_true z).compl
 
@@ -376,7 +376,7 @@ theorem hyp_pair_one_sided_finite (z₁ z₂ : UpperHalfPlane) :
         have : y₁ ^ 2 / (b - x₁) < x₁ - a := (div_lt_iff₀ hv).mpr (by linarith)
         linarith
       · right
-        push_neg at hA hB
+        push Not at hA hB
         have hua : 1 < x₂ - a := by
           have hdx : -(x₂ - x₁) ≤ |x₂ - x₁| := neg_le_abs _
           dsimp [M] at hA
@@ -825,7 +825,6 @@ lemma hypShift_im (t : ℝ) (z : UpperHalfPlane) :
 
 def hypScale (a : ℝ) (ha : 0 < a) (z : UpperHalfPlane) : UpperHalfPlane :=
   ⟨(a : ℂ) * (z : ℂ), by
-    change 0 < ((a : ℂ) * (z : ℂ)).im
     rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero]
     exact mul_pos ha z.im_pos⟩
 
@@ -1581,7 +1580,7 @@ theorem hyp_croftonWidth_scale (a : ℝ) (ha : 0 < a) (I : Finset UpperHalfPlane
     · rintro ⟨h1, h2⟩
       refine ⟨h1, ?_⟩
       by_contra hge
-      push_neg at hge
+      push Not at hge
       linarith [mul_nonneg ha2.le hge]
     · rintro ⟨h1, h2⟩
       exact ⟨h1, mul_neg_of_pos_of_neg ha2 h2⟩

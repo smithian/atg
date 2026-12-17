@@ -188,13 +188,13 @@ theorem tao_sliceRank_ghz3_ge {K : Type*} [Field K] {d a b c : ℕ}
     dsimp [M]
     by_cases hij : i = j
     · subst hij
-      rw [if_pos rfl, Finset.sum_eq_single i]
+      rw [ite_eq_left rfl, Finset.sum_eq_single i]
       · simp [ghz3Tensor, idx3d]
       · intro k _ hki
         have hne : (idx3d i i k 1) ≠ (idx3d i i k 2) := by simpa [idx3d] using hki.symm
         simp [ghz3Tensor, hne]
       · intro hi; exact absurd (Finset.mem_univ i) hi
-    · rw [if_neg hij]
+    · rw [ite_eq_right hij]
       refine Finset.sum_eq_zero fun k _ => ?_
       have hne : (idx3d i j k 0) ≠ (idx3d i j k 1) := by simpa [idx3d] using hij
       simp [ghz3Tensor, hne]
@@ -212,7 +212,7 @@ theorem tao_sliceRank_ghz3_ge {K : Type*} [Field K] {d a b c : ℕ}
       · simp only [P, Matrix.of_apply, ↓reduceIte, hM_diag]
         by_cases hrx : r.1 = x
         · have hfnz : f r.1 ≠ 0 := (Finset.mem_filter.mp r.2).2
-          rw [← hrx, if_pos rfl, inv_mul_cancel₀ hfnz, if_pos rfl]
+          rw [← hrx, ite_eq_left rfl, inv_mul_cancel₀ hfnz, ite_eq_left rfl]
         · simp [hrx]
       · intro y _ hyr
         simp [P, hyr.symm]
@@ -249,14 +249,14 @@ theorem tao_sliceRank_ghz3_ge {K : Type*} [Field K] {d a b c : ℕ}
     have hA : (∑ α : Fin a, L i (Fin.castAdd b α) * R (Fin.castAdd b α) j) =
         ∑ α : Fin a, ∑ k : Fin d, (sd.u α i * sd.A α j k) * f k := by
       refine Finset.sum_congr rfl fun α _ => ?_
-      simp only [L, R, Matrix.of_apply, Fin.coe_castAdd, dif_pos α.isLt, Finset.mul_sum]
+      simp only [L, R, Matrix.of_apply, Fin.val_castAdd, dite_eq_left α.isLt, Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ => ?_
       ring
     have hB : (∑ β : Fin b, L i (Fin.natAdd a β) * R (Fin.natAdd a β) j) =
         ∑ β : Fin b, ∑ k : Fin d, (sd.v β j * sd.B β i k) * f k := by
       refine Finset.sum_congr rfl fun β _ => ?_
       have hnot : ¬ a + β.val < a := Nat.not_lt.mpr (Nat.le_add_right _ _)
-      simp only [L, R, Matrix.of_apply, Fin.coe_natAdd, dif_neg hnot]
+      simp only [L, R, Matrix.of_apply, Fin.val_natAdd, dite_eq_right hnot]
       have hβ : (⟨a + β.val - a, by omega⟩ : Fin b) = β := by
         ext; exact Nat.add_sub_cancel_left _ _
       rw [hβ, Finset.sum_mul]
@@ -341,18 +341,18 @@ def littleCW3_has_sliceDecomp_three (R : Type*) [CommRing R] (d : ℕ) :
       try (rcases c1 with ⟨h1a, h1b, h1c⟩)
       try (rcases c2 with ⟨h2a, h2b, h2c⟩)
       try omega
-    · simp only [h0a, h0c, Fin.ext_iff.mpr h0b, ↓reduceIte, mul_one, or_self, true_or]
+    · simp only [h0a, Fin.ext_iff.mpr h0b, ↓reduceIte]
       have hj0 : j.val ≠ 0 := by omega
       have hk0 : k.val ≠ 0 := by omega
-      simp [hj0, hk0]
-    · simp only [h1a, h1c, Fin.ext_iff.mpr h1b, ↓reduceIte]
+      simp [hk0]
+    · simp only [h1a, Fin.ext_iff.mpr h1b, ↓reduceIte]
       have hi0 : i.val ≠ 0 := by omega
       have hk0 : k.val ≠ 0 := by omega
-      simp [hi0, hk0]
-    · simp only [h2a, h2c, Fin.ext_iff.mpr h2b, ↓reduceIte]
+      simp [hk0]
+    · simp only [h2a, Fin.ext_iff.mpr h2b, ↓reduceIte]
       have hi0 : i.val ≠ 0 := by omega
       have hj0 : j.val ≠ 0 := by omega
-      simp [hi0, hj0]
+      simp [hj0]
     · have hn0 : ¬ (i.val = 0 ∧ j = k ∧ 0 < j.val) := fun ⟨ha, hb, hc⟩ =>
         c0 ⟨ha, congrArg Fin.val hb, hc⟩
       have hn1 : ¬ (j.val = 0 ∧ i = k ∧ 0 < i.val) := fun ⟨ha, hb, hc⟩ =>
@@ -363,7 +363,7 @@ def littleCW3_has_sliceDecomp_three (R : Type*) [CommRing R] (d : ℕ) :
           (j.val = 0 ∧ i.val = k.val ∧ 0 < i.val) ∨
           (k.val = 0 ∧ i.val = j.val ∧ 0 < i.val)) := by
         tauto
-      rw [if_neg hL]
+      rw [ite_eq_right hL]
       have f0 : (if i.val = 0 then (1 : R) else 0) * (if j = k ∧ 0 < j.val then 1 else 0) = 0 := by
         split_ifs with h1 h2
         · exact absurd ⟨h1, h2⟩ hn0
@@ -532,7 +532,7 @@ theorem exists_valSubring_mem_residue_support_ge_finrank {K : Type*} [Field K]
         (Finset.univ.filter fun i =>
           Ideal.Quotient.mk (IsLocalRing.maximalIdeal O) (f i) ≠ 0).card := by
   let m := IsLocalRing.maximalIdeal O
-  letI : Field (O ⧸ m) := Ideal.Quotient.field m
+  let : Field (O ⧸ m) := Ideal.Quotient.field m
   let π : O →+* (O ⧸ m) := Ideal.Quotient.mk m
   have hstep : ∀ n ≤ Module.finrank K W,
       ∃ f : ι → O, (fun i => (f i : K)) ∈ W ∧
@@ -632,7 +632,7 @@ theorem mod2_charZero_field_sliceRank_ge (K : Type*) [Field K] [CharZero K]
     (sd : SliceDecomp (fun idx => (T_int idx : K)) a b c) : d ≤ a + b + c := by
   obtain ⟨O, h2m⟩ := exists_valuationSubring_two_mem_maximalIdeal K
   let m := IsLocalRing.maximalIdeal O
-  letI : Field (O ⧸ m) := Ideal.Quotient.field m
+  let : Field (O ⧸ m) := Ideal.Quotient.field m
   let π : O →+* (O ⧸ m) := Ideal.Quotient.mk m
   have hπ2 : π (2 : O) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr h2m
   have hπT : ∀ idx, π (T_int idx : O) =
@@ -681,14 +681,14 @@ theorem mod2_charZero_field_sliceRank_ge (K : Type*) [Field K] [CharZero K]
       Matrix.diagonal_apply]
     by_cases hrc : r = col
     · subst hrc
-      rw [if_pos rfl, Finset.sum_eq_single r.1]
+      rw [ite_eq_left rfl, Finset.sum_eq_single r.1]
       · simp [idx3d]
       · intro k _ hkr
         have hne : (idx3d r.1 r.1 k 1) ≠ (idx3d r.1 r.1 k 2) := by simpa [idx3d] using hkr.symm
         simp [hne]
       · intro hr; exact absurd (Finset.mem_univ r.1) hr
     · have hne_val : r.1 ≠ col.1 := fun h => hrc (Subtype.ext h)
-      rw [if_neg hrc]
+      rw [ite_eq_right hrc]
       refine Finset.sum_eq_zero fun k _ => ?_
       have hne01 : (idx3d r.1 col.1 k 0) ≠ (idx3d r.1 col.1 k 1) := by simpa [idx3d] using hne_val
       simp [hne01]
@@ -751,14 +751,14 @@ theorem mod2_charZero_field_sliceRank_ge (K : Type*) [Field K] [CharZero K]
     have hA : (∑ α : Fin a, L i (Fin.castAdd b α) * R (Fin.castAdd b α) j) =
         ∑ α : Fin a, ∑ k : Fin d, (sd.u α i * sd.A α j k) * (f k : K) := by
       refine Finset.sum_congr rfl fun α _ => ?_
-      simp only [L, R, Matrix.of_apply, Fin.coe_castAdd, dif_pos α.isLt, Finset.mul_sum]
+      simp only [L, R, Matrix.of_apply, Fin.val_castAdd, dite_eq_left α.isLt, Finset.mul_sum]
       refine Finset.sum_congr rfl fun k _ => ?_
       ring
     have hB : (∑ β : Fin b, L i (Fin.natAdd a β) * R (Fin.natAdd a β) j) =
         ∑ β : Fin b, ∑ k : Fin d, (sd.v β j * sd.B β i k) * (f k : K) := by
       refine Finset.sum_congr rfl fun β _ => ?_
       have hnot : ¬ a + β.val < a := Nat.not_lt.mpr (Nat.le_add_right _ _)
-      simp only [L, R, Matrix.of_apply, Fin.coe_natAdd, dif_neg hnot]
+      simp only [L, R, Matrix.of_apply, Fin.val_natAdd, dite_eq_right hnot]
       have hβ : (⟨a + β.val - a, by omega⟩ : Fin b) = β := by
         ext; exact Nat.add_sub_cancel_left _ _
       rw [hβ, Finset.sum_mul]

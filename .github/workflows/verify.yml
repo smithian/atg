@@ -1,0 +1,35 @@
+name: Verify Lean 4 Proofs & Audits
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and pinned Lean toolchain
+        run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain "$(cat lean-toolchain)"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib prebuilt cache
+        run: lake exe cache get
+
+      - name: Run zero-trust Lean 4 build, leanchecker, and #print axioms audit
+        run: |
+          chmod +x scripts/audit_axioms.sh
+          ./scripts/audit_axioms.sh
+
+      - name: Check Python numerical verification & counterexample tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install --quiet numpy
+          python3 scripts/atg_verify_predictions.py

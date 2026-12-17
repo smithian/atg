@@ -90,8 +90,8 @@ lemma measurableSet_cutWalls {X : Type*} [CroftonSpace X] {S : Type*} [Fintype S
   rw [hset]
   refine MeasurableSet.iInter fun x => ?_
   by_cases hx : x ∈ A
-  · rw [if_pos hx]; exact hmeas x
-  · rw [if_neg hx]; exact (hmeas x).compl
+  · rw [ite_eq_left hx]; exact hmeas x
+  · rw [ite_eq_right hx]; exact (hmeas x).compl
 
 lemma cutWalls_pairwiseDisjoint {X : Type*} [CroftonSpace X] {S : Type*} [Fintype S] [DecidableEq S]
     (emb : S ↪ X) :
@@ -280,7 +280,7 @@ theorem diagramCroftonCost_eq_sum_cutDim {X : Type*} [CroftonSpace X]
       have hdim_pos : (0 : ℝ) < (e.dim : ℝ) := Nat.cast_pos.mpr e.hdim
       have hcut_pos : (0 : ℝ) < (cutDim es A : ℝ) := Nat.cast_pos.mpr (cutDim_pos es A)
       by_cases hcr : crossesCut e A = true
-      · rw [hcr, if_pos rfl, if_pos rfl, Nat.cast_mul]
+      · rw [hcr, ite_eq_left rfl, ite_eq_left rfl, Nat.cast_mul]
         exact Real.logb_mul hdim_pos.ne' hcut_pos.ne'
       · simp [hcr]
     unfold diagramCroftonCost
@@ -338,7 +338,7 @@ private lemma measurableSet_sepWalls_local {X : Type*} [CroftonSpace X]
     ext w; simp
   have h2 : {w : CroftonSpace.Wall X | ∃ y ∈ K, CroftonSpace.side w y = true} =
       ⋃ y ∈ K, ({w : CroftonSpace.Wall X | CroftonSpace.side w y = false})ᶜ := by
-    ext w; simp [Bool.eq_true_eq_not_eq_false]
+    ext w; simp
   change MeasurableSet ({w | ∃ x ∈ K, CroftonSpace.side w x = false} ∩
     {w | ∃ y ∈ K, CroftonSpace.side w y = true})
   rw [h1, h2]
@@ -432,7 +432,7 @@ theorem croftonAnchorWidth_submodular {X : Type*} [CroftonSpace X] [DecidableEq 
     croftonAnchorWidth x₀ (A ∪ B) + croftonAnchorWidth x₀ (A ∩ B) ≤
       croftonAnchorWidth x₀ A + croftonAnchorWidth x₀ B := by
   have hU : insert x₀ (A ∪ B) = insert x₀ A ∪ insert x₀ B := by
-    ext x; simp [or_left_comm, or_assoc]
+    ext x; simp
   have hI : insert x₀ (A ∩ B) = insert x₀ A ∩ insert x₀ B := by
     ext x; simp [or_and_left]
   unfold croftonAnchorWidth
@@ -497,18 +497,18 @@ theorem croftonAnchorWidth_co_mmi {X : Type*} [CroftonSpace X] [DecidableEq X]
     have hAB : (S (A ∪ B)).indicator (1 : CroftonSpace.Wall X → ℝ≥0∞) w =
         if (w ∈ S A ∨ w ∈ S B) then 1 else 0 := by
       by_cases h : w ∈ S A ∨ w ∈ S B
-      · rw [Set.indicator_of_mem ((hunion A B w).mpr h), if_pos h]; rfl
-      · rw [Set.indicator_of_notMem (fun hc => h ((hunion A B w).mp hc)), if_neg h]
+      · rw [Set.indicator_of_mem ((hunion A B w).mpr h), ite_eq_left h]; rfl
+      · rw [Set.indicator_of_notMem (fun hc => h ((hunion A B w).mp hc)), ite_eq_right h]
     have hBC : (S (B ∪ C)).indicator (1 : CroftonSpace.Wall X → ℝ≥0∞) w =
         if (w ∈ S B ∨ w ∈ S C) then 1 else 0 := by
       by_cases h : w ∈ S B ∨ w ∈ S C
-      · rw [Set.indicator_of_mem ((hunion B C w).mpr h), if_pos h]; rfl
-      · rw [Set.indicator_of_notMem (fun hc => h ((hunion B C w).mp hc)), if_neg h]
+      · rw [Set.indicator_of_mem ((hunion B C w).mpr h), ite_eq_left h]; rfl
+      · rw [Set.indicator_of_notMem (fun hc => h ((hunion B C w).mp hc)), ite_eq_right h]
     have hAC : (S (A ∪ C)).indicator (1 : CroftonSpace.Wall X → ℝ≥0∞) w =
         if (w ∈ S A ∨ w ∈ S C) then 1 else 0 := by
       by_cases h : w ∈ S A ∨ w ∈ S C
-      · rw [Set.indicator_of_mem ((hunion A C w).mpr h), if_pos h]; rfl
-      · rw [Set.indicator_of_notMem (fun hc => h ((hunion A C w).mp hc)), if_neg h]
+      · rw [Set.indicator_of_mem ((hunion A C w).mpr h), ite_eq_left h]; rfl
+      · rw [Set.indicator_of_notMem (fun hc => h ((hunion A C w).mp hc)), ite_eq_right h]
     have hABC : (S (A ∪ B ∪ C)).indicator (1 : CroftonSpace.Wall X → ℝ≥0∞) w =
         if ((w ∈ S A ∨ w ∈ S B) ∨ w ∈ S C) then 1 else 0 := by
       by_cases h : (w ∈ S A ∨ w ∈ S B) ∨ w ∈ S C
@@ -516,12 +516,12 @@ theorem croftonAnchorWidth_co_mmi {X : Type*} [CroftonSpace X] [DecidableEq X]
           rcases h with h1 | h2
           · exact Or.inl ((hunion A B w).mpr h1)
           · exact Or.inr h2)
-        rw [Set.indicator_of_mem hw, if_pos h]; rfl
+        rw [Set.indicator_of_mem hw, ite_eq_left h]; rfl
       · have hnw : w ∉ S (A ∪ B ∪ C) := fun hw => by
           rcases (hunion (A ∪ B) C w).mp hw with h1 | h2
           · exact h (Or.inl ((hunion A B w).mp h1))
           · exact h (Or.inr h2)
-        rw [Set.indicator_of_notMem hnw, if_neg h]
+        rw [Set.indicator_of_notMem hnw, ite_eq_right h]
     have hA : (S A).indicator (1 : CroftonSpace.Wall X → ℝ≥0∞) w = if w ∈ S A then 1 else 0 := by
       by_cases h : w ∈ S A <;> simp [h]
     have hB : (S B).indicator (1 : CroftonSpace.Wall X → ℝ≥0∞) w = if w ∈ S B then 1 else 0 := by
@@ -530,7 +530,7 @@ theorem croftonAnchorWidth_co_mmi {X : Type*} [CroftonSpace X] [DecidableEq X]
       by_cases h : w ∈ S C <;> simp [h]
     rw [hAB, hBC, hAC, hABC, hA, hB, hC]
     by_cases ha : w ∈ S A <;> by_cases hb : w ∈ S B <;> by_cases hc : w ∈ S C <;>
-      simp [ha, hb, hc] <;> norm_num
+      simp [ha, hb, hc]
   have hmAB := hmS (A ∪ B) (Finset.union_subset (Finset.subset_union_left.trans Finset.subset_union_left)
     (Finset.subset_union_right.trans Finset.subset_union_left))
   have hmBC := hmS (B ∪ C) (Finset.union_subset (Finset.subset_union_right.trans Finset.subset_union_left)
@@ -649,7 +649,7 @@ private lemma diagramCutEntropy_eq_sum {S : Type} [DecidableEq S]
     have hcut_pos : (0 : ℝ) < (cutDim es A : ℝ) :=
       Nat.cast_pos.mpr (cutDim_pos es A)
     by_cases hcr : crossesCut e A = true
-    · rw [hcr, if_pos rfl, if_pos rfl, Nat.cast_mul, Real.logb_mul hdim_pos.ne' hcut_pos.ne']
+    · rw [hcr, ite_eq_left rfl, ite_eq_left rfl, Nat.cast_mul, Real.logb_mul hdim_pos.ne' hcut_pos.ne']
     · simp [hcr]
 
 private lemma hyperEdge_crossesCut_mmi {S : Type} [DecidableEq S]
@@ -701,8 +701,7 @@ private lemma hyperEdge_crossesCut_mmi {S : Type} [DecidableEq S]
       · exact ⟨x, hx, Finset.mem_union_left Y hX⟩
       · exact ⟨x, hx, Finset.mem_union_right X hY⟩
   have hA : crossesCut e A = true ↔ (a = true ∧ (b = true ∨ c = true ∨ r = true)) := by
-    simp only [crossesCut, Bool.and_eq_true, decide_eq_true_iff, Finset.Nonempty,
-      Finset.mem_inter, Finset.mem_sdiff, a, b, c, r]
+    simp only [crossesCut, decide_eq_true_iff, a, b, c, r]
     refine and_congr_right fun _ => ?_
     constructor
     · rintro ⟨y, hy, hyA⟩
@@ -716,8 +715,7 @@ private lemma hyperEdge_crossesCut_mmi {S : Type} [DecidableEq S]
       · exact ⟨y, hy, Finset.disjoint_right.mp hAC hyC⟩
       · exact ⟨y, hy, fun hyA => hyR (Finset.mem_union_left C (Finset.mem_union_left B hyA))⟩
   have hB : crossesCut e B = true ↔ (b = true ∧ (a = true ∨ c = true ∨ r = true)) := by
-    simp only [crossesCut, Bool.and_eq_true, decide_eq_true_iff, Finset.Nonempty,
-      Finset.mem_inter, Finset.mem_sdiff, a, b, c, r]
+    simp only [crossesCut, decide_eq_true_iff, a, b, c, r]
     refine and_congr_right fun _ => ?_
     constructor
     · rintro ⟨y, hy, hyB⟩
@@ -731,8 +729,7 @@ private lemma hyperEdge_crossesCut_mmi {S : Type} [DecidableEq S]
       · exact ⟨y, hy, Finset.disjoint_right.mp hBC hyC⟩
       · exact ⟨y, hy, fun hyB => hyR (Finset.mem_union_left C (Finset.mem_union_right A hyB))⟩
   have hC : crossesCut e C = true ↔ (c = true ∧ (a = true ∨ b = true ∨ r = true)) := by
-    simp only [crossesCut, Bool.and_eq_true, decide_eq_true_iff, Finset.Nonempty,
-      Finset.mem_inter, Finset.mem_sdiff, a, b, c, r]
+    simp only [crossesCut, decide_eq_true_iff, a, b, c, r]
     refine and_congr_right fun _ => ?_
     constructor
     · rintro ⟨y, hy, hyC⟩
@@ -746,8 +743,7 @@ private lemma hyperEdge_crossesCut_mmi {S : Type} [DecidableEq S]
       · exact ⟨y, hy, Finset.disjoint_left.mp hBC hyB⟩
       · exact ⟨y, hy, fun hyC => hyR (Finset.mem_union_right (A ∪ B) hyC)⟩
   have hABc : crossesCut e (A ∪ B) = true ↔ ((a = true ∨ b = true) ∧ (c = true ∨ r = true)) := by
-    simp only [crossesCut, Bool.and_eq_true, decide_eq_true_iff, Finset.Nonempty,
-      Finset.mem_inter, Finset.mem_sdiff, a, b, c, r]
+    simp only [crossesCut, decide_eq_true_iff, a, b, c, r]
     refine and_congr (h_mem_union A B) ?_
     constructor
     · rintro ⟨y, hy, hyAB⟩
@@ -761,8 +757,7 @@ private lemma hyperEdge_crossesCut_mmi {S : Type} [DecidableEq S]
           · exact Finset.disjoint_left.mp hBC hB' hyC⟩
       · exact ⟨y, hy, fun hu => hyR (Finset.mem_union_left C hu)⟩
   have hBCc : crossesCut e (B ∪ C) = true ↔ ((b = true ∨ c = true) ∧ (a = true ∨ r = true)) := by
-    simp only [crossesCut, Bool.and_eq_true, decide_eq_true_iff, Finset.Nonempty,
-      Finset.mem_inter, Finset.mem_sdiff, a, b, c, r]
+    simp only [crossesCut, decide_eq_true_iff, a, b, c, r]
     refine and_congr (h_mem_union B C) ?_
     constructor
     · rintro ⟨y, hy, hyBC⟩
@@ -784,8 +779,7 @@ private lemma hyperEdge_crossesCut_mmi {S : Type} [DecidableEq S]
           · exact Finset.mem_union_left C (Finset.mem_union_right A hB')
           · exact Finset.mem_union_right (A ∪ B) hC')⟩
   have hACc : crossesCut e (A ∪ C) = true ↔ ((a = true ∨ c = true) ∧ (b = true ∨ r = true)) := by
-    simp only [crossesCut, Bool.and_eq_true, decide_eq_true_iff, Finset.Nonempty,
-      Finset.mem_inter, Finset.mem_sdiff, a, b, c, r]
+    simp only [crossesCut, decide_eq_true_iff, a, b, c, r]
     refine and_congr (h_mem_union A C) ?_
     constructor
     · rintro ⟨y, hy, hyAC⟩
@@ -807,8 +801,7 @@ private lemma hyperEdge_crossesCut_mmi {S : Type} [DecidableEq S]
           · exact Finset.mem_union_left C (Finset.mem_union_left B hA')
           · exact Finset.mem_union_right (A ∪ B) hC')⟩
   have hABCc : crossesCut e (A ∪ B ∪ C) = true ↔ ((a = true ∨ b = true ∨ c = true) ∧ r = true) := by
-    simp only [crossesCut, Bool.and_eq_true, decide_eq_true_iff, Finset.Nonempty,
-      Finset.mem_inter, Finset.mem_sdiff, a, b, c, r]
+    simp only [crossesCut, decide_eq_true_iff, a, b, c, r]
     refine and_congr ?_ Iff.rfl
     constructor
     · rintro ⟨x, hx, hxU⟩
@@ -823,7 +816,7 @@ private lemma hyperEdge_crossesCut_mmi {S : Type} [DecidableEq S]
       · exact ⟨x, hx, Finset.mem_union_right (A ∪ B) hC'⟩
   simp only [hA, hB, hC, hABc, hBCc, hACc, hABCc]
   cases ha : a <;> cases hb : b <;> cases hc : c <;> cases hr : r <;>
-    simp [ha, hb, hc, hr]
+    simp
   exact absurd ⟨ha, hb, hc, hr⟩ hnot_abcr
 
 /-- **Holographic Entropy Cone — Monogamy of Mutual Information (`I₃ ≤ 0`) for `≤ 3`-Site Diagrams:**
@@ -1014,7 +1007,7 @@ theorem flattenCut_dsum_rank {S : Type*} [Fintype S] [DecidableEq S]
   have hAne : A.Nonempty := (Finset.mem_filter.mp hA).2.1
   have hAcne : ∃ y : S, y ∉ A := by
     by_contra hall
-    push_neg at hall
+    push Not at hall
     exact (Finset.mem_filter.mp hA).2.2 (Finset.eq_univ_iff_forall.mpr hall)
   obtain ⟨xA, hxA⟩ := hAne
   obtain ⟨yC, hyC⟩ := hAcne
@@ -1449,8 +1442,7 @@ private lemma crossesCut_unionMask5 {S : Type} [DecidableEq S]
   have hK : ∀ m : Fin 6, m ∈ K ↔ ∃ x ∈ e.sites, partIdx6 A B C D E x = m := fun m => by
     simp [K, Finset.mem_image]
   apply Bool.eq_iff_iff.mpr
-  simp only [crossesCut, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, Finset.Nonempty,
-    Finset.mem_inter, Finset.mem_sdiff]
+  simp only [crossesCut, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq]
   simp only [hmem_union, hK]
   refine and_congr ?_ ?_
   · constructor
@@ -1611,7 +1603,7 @@ private lemma hyperEdge_crossesCut_five_party_cyclic {S : Type} [DecidableEq S]
   have hEA_eq : E ∪ A = unionMask5 A B C D E true false false false true := by
     ext x; simp [unionMask5]; tauto
   have hU_eq : A ∪ B ∪ C ∪ D ∪ E = unionMask5 A B C D E true true true true true := by
-    ext x; simp [unionMask5]; try tauto
+    ext x; simp [unionMask5]
   have hABC_eq : A ∪ B ∪ C = unionMask5 A B C D E true true true false false := by
     ext x; simp [unionMask5]
   have hBCD_eq : B ∪ C ∪ D = unionMask5 A B C D E false true true true false := by

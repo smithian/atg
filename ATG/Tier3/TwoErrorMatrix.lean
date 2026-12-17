@@ -157,14 +157,14 @@ private lemma int_matrix_unimodular_annihilate_rows {d : ℕ}
           induction s using Finset.induction_on with
           | empty => simp
           | @insert x s hx ih =>
-            rw [Finset.sum_insert hx, Finset.sum_insert hx, Finsupp.add_apply, ih]
+            rw [Finset.sum_insert hx, Finset.sum_insert hx, add_apply, ih]
         rw [hsum_eval Uset.attach, Finset.sum_eq_single i]
         · rw [map_smul, Module.Basis.repr_self]
           simp
         · intro x _ hx
           have hxne : x.1 ≠ i.1 := fun h => hx (Subtype.ext h)
           rw [map_smul, Module.Basis.repr_self]
-          simp [Finsupp.single_apply, hxne]
+          simp [hxne]
         · intro hm; exact absurd (Finset.mem_univ i) hm
       rw [← hrepr_val]
       exact hrepr0
@@ -204,7 +204,7 @@ private lemma int_matrix_unimodular_annihilate_rows {d : ℕ}
   have hBC_eq : Qsel * PA_C = B_C := by
     ext r c
     rw [Matrix.mul_apply, Finset.sum_eq_single r.1]
-    · have h1 : Qsel r r.1 = 1 := if_pos rfl
+    · have h1 : Qsel r r.1 = 1 := ite_eq_left rfl
       have h2 : PA_C r.1 c = ((PA_int r.1 c : ℤ) : ℂ) := Matrix.map_apply
       have h3 : B_C r c = ((B_Q r c : ℚ) : ℂ) := Matrix.map_apply
       rw [h1, one_mul, h2, h3]
@@ -532,7 +532,7 @@ theorem prime_matrix_two_error_rank_lower_bound
     · have hPA0 : (P * Z_int) i j = 0 := hZ_zero i hi j
       rw [Matrix.map_apply]
       dsimp only [W_int]
-      rw [if_pos hi]
+      rw [ite_eq_left hi]
       simp only [scaleVec, hi, ↓reduceIte, Matrix.add_apply, Matrix.smul_apply,
         Matrix.map_apply, Int.coe_castRingHom, smul_eq_mul, hPA0, Int.cast_zero, mul_zero,
         zero_add]
@@ -543,7 +543,7 @@ theorem prime_matrix_two_error_rank_lower_bound
         _ = ((P * G_int) i j : ℂ) := by rw [hzpow, one_mul]
     · rw [Matrix.map_apply]
       dsimp only [W_int]
-      rw [if_neg hi]
+      rw [ite_eq_right hi]
       simp only [scaleVec, hi, ↓reduceIte, Matrix.add_apply, Matrix.smul_apply,
         Matrix.map_apply, Int.coe_castRingHom, smul_eq_mul]
       have hb_eq : (p : ℂ) ^ (b : ℤ) * (p : ℂ) ^ (-(b : ℤ)) = 1 := by
@@ -618,11 +618,11 @@ theorem prime_matrix_two_error_rank_lower_bound
         rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ Zrows)]
         congr 1
         · rw [Finset.filter_mem_eq_inter, Finset.univ_inter]
-          exact Finset.sum_congr rfl fun i hi => if_pos hi
+          exact Finset.sum_congr rfl fun i hi => ite_eq_left hi
         · have hf : Finset.univ.filter (· ∉ Zrows) = Finset.univ \ Zrows := by
             ext i; simp
           rw [hf]
-          exact Finset.sum_congr rfl fun i hi => if_neg (Finset.mem_sdiff.mp hi).2
+          exact Finset.sum_congr rfl fun i hi => ite_eq_right (Finset.mem_sdiff.mp hi).2
       rw [h1, Finset.sum_const, Finset.sum_const, hZ_card, hcomp_card, nsmul_eq_mul, nsmul_eq_mul]
       ring
     rw [hsum_split]
@@ -705,7 +705,7 @@ theorem prime_two_error_matrix_rank_lower_bound
   classical
   let Y := PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ d
   let n_si : BondProfile (Fin 2) := fun x => if x ∈ (Finset.univ : Finset (Fin 2)) then d else 1
-  have hn_si : ∀ x : Fin 2, n_si x = d := fun _ => if_pos (Finset.mem_univ _)
+  have hn_si : ∀ x : Fin 2, n_si x = d := fun _ => ite_eq_left (Finset.mem_univ _)
   let rowEq : ((x : {x : Fin 2 // x ∈ ({0} : Finset (Fin 2))}) → Fin (n_si x.1)) ≃ Fin d :=
     { toFun := fun f => Fin.cast (hn_si 0) (f ⟨0, Finset.mem_singleton_self 0⟩)
       invFun := fun i x => Fin.cast (hn_si x.1).symm i
@@ -757,18 +757,18 @@ theorem prime_two_error_matrix_rank_lower_bound
     dsimp [Y, PlacedTensor.sharedIndex, idxOf]
     by_cases hij : i = j
     · subst hij
-      rw [if_pos rfl, Finset.sum_eq_single i]
+      rw [ite_eq_left rfl, Finset.sum_eq_single i]
       · simp
       · intro k _ hk
-        rw [if_neg]
+        rw [ite_eq_right]
         intro h
         have h0 := h 0 (Finset.mem_univ _)
         simp at h0
         exact hk (Fin.ext h0.symm)
       · intro hm; exact absurd (Finset.mem_univ _) hm
-    · rw [if_neg hij]
+    · rw [ite_eq_right hij]
       refine Finset.sum_eq_zero fun k _ => ?_
-      rw [if_neg]
+      rw [ite_eq_right]
       intro h
       have h0 := h 0 (Finset.mem_univ _)
       have h1 := h 1 (Finset.mem_univ _)
@@ -828,5 +828,180 @@ theorem two_error_matrix_rank_lower_bound
   have hlog2 : Real.logb 2 ((2 : ℕ) : ℝ) = 1 := by norm_num
   rw [hlog2, mul_one] at hres
   exact hres
+
+/-!
+## 4. Necessity of `b`-Quantization: Unquantized Continuous Rank Collapse
+-/
+
+/-- **Tightness of `b`-Quantization (Matrix Form):**
+Without bounded `p`-adic precision (`Z ∈ p^{-b} ℤ`), `p^q`-modular perturbation plus arbitrarily small
+norm error `‖L‖_F < ε` collapses `I₂` to rank `1 < 2` (`rank = 1` over `ℂ`). -/
+theorem unquantized_continuous_rank_collapse
+    {p q : ℕ} (hp : Nat.Prime p) (hq : 0 < q) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (G_int : Matrix (Fin 2) (Fin 2) ℤ)
+      (Z_unquant L : Matrix (Fin 2) (Fin 2) ℂ),
+      (1 : Matrix (Fin 2) (Fin 2) ℂ) =
+        Z_unquant + ((p : ℂ) ^ (q : ℕ)) • (G_int.map (Int.castRingHom ℂ)) + L ∧
+      Z_unquant.rank = 1 ∧
+      Real.sqrt (∑ i : Fin 2, ∑ j : Fin 2, ‖L i j‖ ^ 2) < ε := by
+  obtain ⟨M, hM⟩ := exists_nat_gt (1 / ε)
+  have hM_pos : 0 < M := by
+    by_contra h0
+    have hM0 : M = 0 := by omega
+    subst hM0
+    have h1 : 0 < 1 / ε := div_pos zero_lt_one hε
+    linarith
+  have hM_R : (1 / ε) < (M : ℝ) := hM
+  have hM_R_pos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr hM_pos
+  have hp_ge2 : (2 : ℕ) ≤ p ^ q := by
+    have h1 : 2 ≤ p := hp.two_le
+    calc 2 ≤ p := h1
+      _ = p ^ 1 := (pow_one p).symm
+      _ ≤ p ^ q := Nat.pow_le_pow_right hp.pos hq
+  have hpq_ge2_R : (2 : ℝ) ≤ (p : ℝ) ^ q := by exact_mod_cast hp_ge2
+  let t : ℂ := (p : ℂ) ^ q * (M : ℂ)
+  have ht_ne : t ≠ 0 := by
+    dsimp [t]
+    have hp_ne : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
+    have hM_ne : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hM_pos.ne'
+    exact mul_ne_zero (pow_ne_zero q hp_ne) hM_ne
+  let G_int : Matrix (Fin 2) (Fin 2) ℤ := !![0, -(M : ℤ); 0, 0]
+  let Z_unquant : Matrix (Fin 2) (Fin 2) ℂ := !![1, t; t⁻¹, 1]
+  let L : Matrix (Fin 2) (Fin 2) ℂ := !![0, 0; -t⁻¹, 0]
+  refine ⟨G_int, Z_unquant, L, ?_, ?_, ?_⟩
+  · ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [G_int, Z_unquant, L, t]
+  · let P : Matrix (Fin 2) (Fin 1) ℂ := !![1; t⁻¹]
+    let Q : Matrix (Fin 1) (Fin 2) ℂ := !![1, t]
+    have hZ_eq : Z_unquant = P * Q := by
+      ext i j
+      fin_cases i <;> fin_cases j <;>
+        simp [Z_unquant, P, Q, Matrix.mul_apply, ht_ne]
+    have hle1 : Z_unquant.rank ≤ 1 := by
+      rw [hZ_eq]
+      exact (Matrix.rank_mul_le_left P Q).trans (Matrix.rank_le_width P)
+    have hge1 : 1 ≤ Z_unquant.rank := by
+      let u0 : Matrix (Fin 1) (Fin 2) ℂ := !![1, 0]
+      let v0 : Matrix (Fin 2) (Fin 1) ℂ := !![1; 0]
+      have hid : u0 * Z_unquant * v0 = (1 : Matrix (Fin 1) (Fin 1) ℂ) := by
+        ext i j
+        fin_cases i; fin_cases j
+        simp [u0, v0, Z_unquant, Matrix.mul_apply]
+      have hr : (1 : Matrix (Fin 1) (Fin 1) ℂ).rank ≤ Z_unquant.rank := by
+        rw [← hid]
+        exact (Matrix.rank_mul_le_left _ v0).trans (Matrix.rank_mul_le_right u0 _)
+      simpa using hr
+    omega
+  · have hsum : (∑ i : Fin 2, ∑ j : Fin 2, ‖L i j‖ ^ 2) = ‖t⁻¹‖ ^ 2 := by
+      simp [L, Fin.sum_univ_two]
+    rw [hsum, Real.sqrt_sq (norm_nonneg _), norm_inv]
+    have ht_norm : ‖t‖ = (p : ℝ) ^ q * (M : ℝ) := by
+      dsimp [t]
+      rw [norm_mul, norm_pow, Complex.norm_natCast, Complex.norm_natCast]
+    have ht_gt : 1 / ε < (p : ℝ) ^ q * (M : ℝ) := by nlinarith
+    rw [one_div] at ht_gt
+    rw [ht_norm, inv_lt_comm₀ (by positivity) hε]
+    exact ht_gt
+
+/-- **Tightness of `b`-Quantization (`PlacedTensor ℂ (Fin 2)` Form):**
+Directly contrasts with `prime_two_error_matrix_rank_lower_bound`: dropping bounded precision
+allows a rank-1 `Z` approximating `D_{Fin 2}(2)` up to `p^q G_int` and arbitrarily small `‖L‖_F < ε`. -/
+theorem unquantized_placedTensor_rank_collapse
+    {p q : ℕ} (hp : Nat.Prime p) (hq : 0 < q) {ε : ℝ} (hε : 0 < ε) :
+    let n_si : BondProfile (Fin 2) := fun x => if x ∈ (Finset.univ : Finset (Fin 2)) then 2 else 1
+    ∃ (G_int : PlacedTensor ℤ (Fin 2) n_si)
+      (Z_unquant L : PlacedTensor ℂ (Fin 2) n_si),
+      PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ 2 =
+        (fun idx => Z_unquant idx + (p : ℂ) ^ (q : ℕ) * (G_int idx : ℂ) + L idx) ∧
+      (PlacedTensor.flattenCut Z_unquant ({0} : Finset (Fin 2))).rank = 1 ∧
+      tensorNorm L < ε := by
+  intro n_si
+  have hn_si : ∀ x : Fin 2, n_si x = 2 := fun x => by simp [n_si]
+  obtain ⟨Gm, Zm, Lm, hdec, hrank, hnorm⟩ := unquantized_continuous_rank_collapse hp hq hε
+  let G_int : PlacedTensor ℤ (Fin 2) n_si := fun idx =>
+    Gm (Fin.cast (hn_si 0) (idx 0)) (Fin.cast (hn_si 1) (idx 1))
+  let Z_unquant : PlacedTensor ℂ (Fin 2) n_si := fun idx =>
+    Zm (Fin.cast (hn_si 0) (idx 0)) (Fin.cast (hn_si 1) (idx 1))
+  let L : PlacedTensor ℂ (Fin 2) n_si := fun idx =>
+    Lm (Fin.cast (hn_si 0) (idx 0)) (Fin.cast (hn_si 1) (idx 1))
+  let idxOf : Fin 2 → Fin 2 → ((x : Fin 2) → Fin (n_si x)) := fun i j x =>
+    Fin.cast (hn_si x).symm (if x = 0 then i else j)
+  let rEq : ((x : {x : Fin 2 // x ∈ ({0} : Finset (Fin 2))}) → Fin (n_si x.1)) ≃ Fin 2 :=
+    { toFun := fun f => Fin.cast (hn_si 0) (f ⟨0, by simp⟩)
+      invFun := fun i x => Fin.cast (hn_si x.1).symm i
+      left_inv := fun f => by
+        ext ⟨xv, hxv⟩
+        have hx0 : xv = 0 := by simpa using hxv
+        subst hx0
+        simp
+      right_inv := fun i => by simp }
+  let cEq : ((x : {x : Fin 2 // x ∉ ({0} : Finset (Fin 2))}) → Fin (n_si x.1)) ≃ Fin 2 :=
+    { toFun := fun f => Fin.cast (hn_si 1) (f ⟨1, by simp⟩)
+      invFun := fun j x => Fin.cast (hn_si x.1).symm j
+      left_inv := fun f => by
+        ext ⟨xv, hxv⟩
+        have hx1 : xv = 1 := by
+          have : xv ≠ 0 := by simpa using hxv
+          omega
+        subst hx1
+        simp
+      right_inv := fun j => by simp }
+  have idxOf_bij : ∀ i j : Fin 2, idxOf i j = fun x =>
+      if h : x ∈ ({0} : Finset (Fin 2)) then rEq.symm i ⟨x, h⟩ else cEq.symm j ⟨x, h⟩ := by
+    intro i j
+    ext x
+    by_cases hx : x = 0
+    · subst hx; simp [idxOf, rEq]
+    · have hx1 : x = 1 := by omega
+      subst hx1; simp [idxOf, cEq]
+  refine ⟨G_int, Z_unquant, L, ?_, ?_, ?_⟩
+  · ext idx
+    have hpt := congrFun (congrFun hdec (Fin.cast (hn_si 0) (idx 0))) (Fin.cast (hn_si 1) (idx 1))
+    have hsh : PlacedTensor.sharedIndex (R := ℂ) (S := Fin 2) Finset.univ 2 idx =
+        (1 : Matrix (Fin 2) (Fin 2) ℂ) (Fin.cast (hn_si 0) (idx 0)) (Fin.cast (hn_si 1) (idx 1)) := by
+      simp only [PlacedTensor.sharedIndex, Matrix.one_apply]
+      by_cases h01 : Fin.cast (hn_si 0) (idx 0) = Fin.cast (hn_si 1) (idx 1)
+      · rw [ite_eq_left h01]
+        rw [Finset.sum_eq_single (Fin.cast (hn_si 0) (idx 0))]
+        · have hall : ∀ x : Fin 2, x ∈ Finset.univ →
+              (idx x).val = (Fin.cast (hn_si 0) (idx 0)).val := by
+            intro x _
+            fin_cases x
+            · rfl
+            · exact congrArg Fin.val h01.symm
+          rw [ite_eq_left hall]
+        · intro k _ hk
+          rw [ite_eq_right]
+          intro hall
+          exact hk (Fin.ext (hall 0 (Finset.mem_univ 0)).symm)
+        · intro hm; exact absurd (Finset.mem_univ _) hm
+      · rw [ite_eq_right (fun h => h01 h)]
+        refine Finset.sum_eq_zero fun k _ => ?_
+        rw [ite_eq_right]
+        intro hall
+        have h0 := hall 0 (Finset.mem_univ 0)
+        have h1 := hall 1 (Finset.mem_univ 1)
+        exact h01 (Fin.ext (h0.trans h1.symm))
+    rw [hsh, hpt]
+    simp [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, G_int, Z_unquant, L]
+  · have hmat : Matrix.reindex rEq cEq (PlacedTensor.flattenCut Z_unquant ({0} : Finset (Fin 2))) = Zm := by
+      ext i j
+      simp [Matrix.reindex_apply, Matrix.submatrix_apply, PlacedTensor.flattenCut, Z_unquant, rEq, cEq]
+    rw [← Matrix.rank_reindex rEq cEq (PlacedTensor.flattenCut Z_unquant ({0} : Finset (Fin 2))), hmat]
+    exact hrank
+  · let eIdx : Fin 2 × Fin 2 ≃ ((x : Fin 2) → Fin (n_si x)) :=
+      { toFun := fun p => idxOf p.1 p.2
+        invFun := fun f => (Fin.cast (hn_si 0) (f 0), Fin.cast (hn_si 1) (f 1))
+        left_inv := fun p => by ext <;> simp [idxOf]
+        right_inv := fun f => by ext x; fin_cases x <;> simp [idxOf] }
+    have hnorm_eq : tensorNorm L = Real.sqrt (∑ i : Fin 2, ∑ j : Fin 2, ‖Lm i j‖ ^ 2) := by
+      unfold tensorNorm tensorNormSq
+      congr 1
+      rw [← Equiv.sum_comp eIdx (fun idx => ‖L idx‖ ^ 2), Fintype.sum_prod_type]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+      simp [L, eIdx, idxOf]
+    rw [hnorm_eq]
+    exact hnorm
 
 end ATG.Tier3

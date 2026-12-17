@@ -102,7 +102,8 @@ theorem croftonWidth_convex_quad {X : Type*} [CroftonSpace X]
         Set.mem_ofPred_eq, Finset.mem_insert, Finset.mem_singleton]
       first
       | (exfalso; apply hw; simp [crossingWalls, h0, h1, h2, h3]; done)
-      | (simp [h0, h1, h2, h3]; try norm_num)
+      | (simp [h0, h1, h2, h3]; done)
+      | (simp [h0, h1, h2, h3]; norm_num)
   have hae : (fun w => (2 : ℝ≥0∞) * S.indicator 1 w) =ᵐ[μ]
       (fun w => S₀₁.indicator 1 w + S₁₂.indicator 1 w + S₂₃.indicator 1 w + S₃₀.indicator 1 w) := by
     change ∀ᵐ w ∂μ, (2 : ℝ≥0∞) * S.indicator 1 w =
@@ -157,7 +158,7 @@ theorem hyp_horocycle_crossingWalls_empty
     (hre : z₀.re < z₁.re ∧ z₁.re < z₂.re ∧ z₂.re < z₃.re) :
     crossingWalls z₀ z₁ z₂ z₃ = ∅ := by
   ext ⟨u, v⟩
-  simp only [crossingWalls, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+  simp only [crossingWalls, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
   rintro ⟨h02, h13, h01⟩
   have hne01 : hypSide (u, v) z₀ ≠ hypSide (u, v) z₁ := h01
   have heq02 : hypSide (u, v) z₀ = hypSide (u, v) z₂ := h02
@@ -281,7 +282,7 @@ private lemma restrict_dsum4 {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S
     · intro _ _; ext x; rfl
     · intro i hi
       have h1 : ∀ x : S, (i x : ℕ) < n₁ x := (Finset.mem_filter.mp hi).2
-      simp only [PlacedTensor.dsum, dif_pos h1, Matrix.of_apply]
+      simp only [PlacedTensor.dsum, dite_eq_left h1, Matrix.of_apply]
   · refine Finset.sum_bij'
       (fun i hi => fun x => ⟨(i x).val - n₁ x,
         Nat.sub_lt_left_of_lt_add ((Finset.mem_filter.mp hi).2 x) (i x).isLt⟩)
@@ -298,7 +299,7 @@ private lemma restrict_dsum4 {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S
       have hnot1 : ¬ ∀ x : S, (i x : ℕ) < n₁ x := by
         obtain ⟨x₀⟩ := ‹Nonempty S›
         exact fun h => absurd (h x₀) (not_lt.mpr (h2 x₀))
-      simp only [PlacedTensor.dsum, dif_neg hnot1, dif_pos h2, Matrix.of_apply]
+      simp only [PlacedTensor.dsum, dite_eq_right hnot1, dite_eq_left h2, Matrix.of_apply]
       congr 1
       refine Finset.prod_congr rfl fun x _ => ?_
       congr 1
@@ -311,7 +312,7 @@ private def cw4Gate (k : Fin 4) (d : ℕ) :
     if x = k then (if r.val = 0 then 1 else 0)
     else (if r.val = c.val + 1 then 1 else 0)
 
-private lemma restrict_sharedIndex_erase (k : Fin 4) (d : ℕ) (hd : 2 ≤ d)
+private lemma restrict_sharedIndex_erase (k : Fin 4) (d : ℕ) (_hd : 2 ≤ d)
     (j : (x : Fin 4) → Fin d) :
     PlacedTensor.restrict (cw4Gate k d)
       (PlacedTensor.sharedIndex (R := ℂ) (Finset.univ.erase k) (d - 1)) j =
@@ -319,7 +320,7 @@ private lemma restrict_sharedIndex_erase (k : Fin 4) (d : ℕ) (hd : 2 ≤ d)
   unfold PlacedTensor.restrict PlacedTensor.sharedIndex
   let cond : Prop := (j k).val = 0 ∧ ∃ m : Fin (d - 1), ∀ x : Fin 4, x ≠ k → (j x).val = m.val + 1
   by_cases hcond : cond
-  · rw [if_pos hcond]
+  · rw [ite_eq_left hcond]
     obtain ⟨hjk, ⟨m₀, hm₀⟩⟩ := hcond
     let i₀ : (x : Fin 4) → Fin (if x ∈ (Finset.univ.erase k : Finset (Fin 4)) then d - 1 else 1) :=
       fun x => if hx : x = k then ⟨0, by simp [hx]⟩ else ⟨m₀.val, by simp [hx, m₀.isLt]⟩
@@ -335,7 +336,7 @@ private lemma restrict_sharedIndex_erase (k : Fin 4) (d : ℕ) (hd : 2 ≤ d)
           intro x hx
           have hxk : x ≠ k := (Finset.mem_erase.mp hx).1
           simp [i₀, hxk]
-        rw [if_pos hi0]
+        rw [ite_eq_left hi0]
       · intro m _ hmm
         let x₁ : Fin 4 := if k = 0 then 1 else 0
         have hx₁ : x₁ ≠ k := by fin_cases k <;> simp [x₁]
@@ -346,7 +347,7 @@ private lemma restrict_sharedIndex_erase (k : Fin 4) (d : ℕ) (hd : 2 ≤ d)
           have h1 := h x₁ (Finset.mem_erase.mpr ⟨hx₁, Finset.mem_univ _⟩)
           simp [i₀, hx₁] at h1
           exact h1.symm
-        rw [if_neg hnot]
+        rw [ite_eq_right hnot]
       · intro hm; exact absurd (Finset.mem_univ m₀) hm
     · intro i _ hii₀
       rw [Finset.mul_sum]
@@ -378,7 +379,7 @@ private lemma restrict_sharedIndex_erase (k : Fin 4) (d : ℕ) (hd : 2 ≤ d)
         exact Finset.prod_eq_zero (Finset.mem_univ x) hgate0
       · rw [mul_zero]
     · intro hi; exact absurd (Finset.mem_univ i₀) hi
-  · rw [if_neg hcond]
+  · rw [ite_eq_right hcond]
     refine Finset.sum_eq_zero fun i _ => ?_
     rw [Finset.mul_sum]
     refine Finset.sum_eq_zero fun m _ => ?_
@@ -439,7 +440,7 @@ private lemma cw4_eq_restrict_dsum (d : ℕ) (hd : 2 ≤ d) :
     intro hpf; congr 1; ext x r c
     have hnot : ¬ n₀ x + c.val < n₀ x := Nat.not_lt.mpr (Nat.le_add_right _ _)
     have hlt : n₀ x + c.val - n₀ x < n₁ x := by rw [Nat.add_sub_cancel_left]; exact c.isLt
-    simp only [f, Matrix.of_apply, dif_neg hnot, dif_pos hlt]
+    simp only [f, Matrix.of_apply, dite_eq_right hnot, dite_eq_left hlt]
     congr 1; ext; exact Nat.add_sub_cancel_left _ _
   have hf2 : ∀ (hpf : ∀ x (c : Fin (n₂ x)), n₀ x + (n₁ x + c.val) < n₀ x + (n₁ x + (n₂ x + n₃ x))),
       PlacedTensor.restrict (fun x => Matrix.of fun r c => f x r ⟨n₀ x + (n₁ x + c.val), hpf x c⟩)
@@ -452,7 +453,7 @@ private lemma cw4_eq_restrict_dsum (d : ℕ) (hd : 2 ≤ d) :
       rw [Nat.add_sub_cancel_left]; exact Nat.not_lt.mpr (Nat.le_add_right _ _)
     have hlt2 : n₀ x + (n₁ x + c.val) - n₀ x - n₁ x < n₂ x := by
       rw [Nat.add_sub_cancel_left, Nat.add_sub_cancel_left]; exact c.isLt
-    simp only [f, Matrix.of_apply, dif_neg hnot0, dif_neg hnot1, dif_pos hlt2]
+    simp only [f, Matrix.of_apply, dite_eq_right hnot0, dite_eq_right hnot1, dite_eq_left hlt2]
     congr 1; apply Fin.ext; dsimp only; simp only [Nat.add_sub_cancel_left]
   have hf3 : ∀ (hpf : ∀ x (c : Fin (n₃ x)), n₀ x + (n₁ x + (n₂ x + c.val)) < n₀ x + (n₁ x + (n₂ x + n₃ x))),
       PlacedTensor.restrict (fun x => Matrix.of fun r c => f x r ⟨n₀ x + (n₁ x + (n₂ x + c.val)), hpf x c⟩)
@@ -465,7 +466,7 @@ private lemma cw4_eq_restrict_dsum (d : ℕ) (hd : 2 ≤ d) :
       rw [Nat.add_sub_cancel_left]; exact Nat.not_lt.mpr (Nat.le_add_right _ _)
     have hnot2 : ¬ n₀ x + (n₁ x + (n₂ x + c.val)) - n₀ x - n₁ x < n₂ x := by
       rw [Nat.add_sub_cancel_left, Nat.add_sub_cancel_left]; exact Nat.not_lt.mpr (Nat.le_add_right _ _)
-    simp only [f, Matrix.of_apply, dif_neg hnot0, dif_neg hnot1, dif_neg hnot2]
+    simp only [f, Matrix.of_apply, dite_eq_right hnot0, dite_eq_right hnot1, dite_eq_right hnot2]
     congr 1; apply Fin.ext; dsimp only; simp only [Nat.add_sub_cancel_left]
   rw [hf0 _, hf1 _, hf2 _, hf3 _]
   rw [restrict_sharedIndex_erase 0 d hd j, restrict_sharedIndex_erase 1 d hd j,
@@ -1096,7 +1097,7 @@ private lemma cw4_eq_one_iff (d : ℕ) (idx : Fin 4 → Fin d) :
         (idx 2).val = 0 ∧ 0 < (idx 0).val ∧ (idx 0).val = (idx 1).val ∧ (idx 1).val = (idx 3).val ∨
         (idx 3).val = 0 ∧ 0 < (idx 0).val ∧ (idx 0).val = (idx 1).val ∧ (idx 1).val = (idx 2).val := by
       by_contra hc
-      rw [if_neg hc] at h
+      rw [ite_eq_right hc] at h
       exact zero_ne_one h
     rcases hp with ⟨h0, h1, h12, h23⟩ | ⟨h1, h0, h02, h23⟩ | ⟨h2, h0, h01, h13⟩ | ⟨h3, h0, h01, h12⟩
     · refine ⟨0, h0, (idx 1).val, h1, fun y hy => ?_⟩
@@ -1108,7 +1109,7 @@ private lemma cw4_eq_one_iff (d : ℕ) (idx : Fin 4 → Fin d) :
     · refine ⟨3, h3, (idx 0).val, h0, fun y hy => ?_⟩
       fin_cases y <;> simp_all
   · rintro ⟨z, hz, v, hv, hall⟩
-    rw [if_pos]
+    rw [ite_eq_left]
     fin_cases z
     · left; exact ⟨hz, by rw [hall 1 (by decide)]; exact hv,
         by rw [hall 1 (by decide), hall 2 (by decide)],
@@ -1191,7 +1192,7 @@ private lemma cw4_cut_rank_card_one (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)
         split_ifs <;> rfl
       by_cases hr : r₁ = r₂
       · subst hr
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
         change littleCW4 d idx = 1
         rw [cw4_eq_one_iff]
         by_cases hk1 : k1.val = 0
@@ -1208,7 +1209,7 @@ private lemma cw4_cut_rank_card_one (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)
               simp [hidx_a]
             · have hk2 : k2.val = k1.val := rfl
               simp [idx, hyA, colOf, hk2, hk1, hy]
-      · rw [if_neg hr]
+      · rw [ite_eq_right hr]
         have hk_ne : k1.val ≠ k2.val := fun heq => hr (rowFin.injective (Fin.ext heq))
         change littleCW4 d idx = 0
         by_contra hnz
@@ -1356,16 +1357,16 @@ theorem cw4_cut_rank_2_2 (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)) (hA : A.c
           refine Finset.sum_eq_zero fun k _ => ?_
           have hrz0 : (r ⟨a₀, ha0A⟩).val = 0 := by rw [← ha0_idx, ← hz0_eq]; exact hz
           dsimp only [L]
-          rw [if_neg (by omega), zero_mul]
+          rw [ite_eq_right (by omega), zero_mul]
         have sum_inl : ∑ k : Fin (d - 1), L r (Sum.inl k) * R (Sum.inl k) c = 1 := by
           rw [Finset.sum_eq_single k₀]
-          · simp only [L, R, ← ha0_idx, ← ha1_idx, ← hb0_idx, ← hb1_idx, ← hz0_eq, hz,
+          · simp only [L, R, ← ha1_idx, ← hb0_idx, ← hb1_idx, ← hz0_eq,
               hall a₁ hz_a1, hall b₀ hz_b0, hall b₁ hz_b1, hk0_eq]
             split_ifs <;> simp_all
           · intro k _ hkne
             have hv_ne : k.val + 1 ≠ v := fun h => hkne (Fin.ext (by omega))
             dsimp only [R]
-            rw [← hb0_idx, hall b₀ hz_b0, if_neg (by omega), mul_zero]
+            rw [← hb0_idx, hall b₀ hz_b0, ite_eq_right (by omega), mul_zero]
           · intro hm; exact absurd (Finset.mem_univ k₀) hm
         rw [hM, sum_inl, sum_inr, add_zero]
       · have hz_b0 : b₀ ≠ z := hz1_eq ▸ ha1_ne_b0.symm
@@ -1375,16 +1376,16 @@ theorem cw4_cut_rank_2_2 (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)) (hA : A.c
           refine Finset.sum_eq_zero fun k _ => ?_
           have hrz0 : (r ⟨a₁, ha1A⟩).val = 0 := by rw [← ha1_idx, ← hz1_eq]; exact hz
           dsimp only [L]
-          rw [if_neg (by omega), zero_mul]
+          rw [ite_eq_right (by omega), zero_mul]
         have sum_inl : ∑ k : Fin (d - 1), L r (Sum.inl k) * R (Sum.inl k) c = 1 := by
           rw [Finset.sum_eq_single k₀]
-          · simp only [L, R, ← ha0_idx, ← ha1_idx, ← hb0_idx, ← hb1_idx, ← hz1_eq, hz,
+          · simp only [L, R, ← ha0_idx, ← hb0_idx, ← hb1_idx, ← hz1_eq,
               hall a₀ hz_a0, hall b₀ hz_b0, hall b₁ hz_b1, hk0_eq]
             split_ifs <;> simp_all
           · intro k _ hkne
             have hv_ne : k.val + 1 ≠ v := fun h => hkne (Fin.ext (by omega))
             dsimp only [R]
-            rw [← hb0_idx, hall b₀ hz_b0, if_neg (by omega), mul_zero]
+            rw [← hb0_idx, hall b₀ hz_b0, ite_eq_right (by omega), mul_zero]
           · intro hm; exact absurd (Finset.mem_univ k₀) hm
         rw [hM, sum_inl, sum_inr, add_zero]
       · have hz_a0 : a₀ ≠ z := hz2_eq ▸ ha0_ne_b0
@@ -1394,16 +1395,16 @@ theorem cw4_cut_rank_2_2 (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)) (hA : A.c
           refine Finset.sum_eq_zero fun k _ => ?_
           have hrz0 : (c ⟨b₀, hb0Ac⟩).val = 0 := by rw [← hb0_idx, ← hz2_eq]; exact hz
           dsimp only [R]
-          rw [if_neg (by omega), mul_zero]
+          rw [ite_eq_right (by omega), mul_zero]
         have sum_inr : ∑ k : Fin (d - 1), L r (Sum.inr k) * R (Sum.inr k) c = 1 := by
           rw [Finset.sum_eq_single k₀]
-          · simp only [L, R, ← ha0_idx, ← ha1_idx, ← hb0_idx, ← hb1_idx, ← hz2_eq, hz,
+          · simp only [L, R, ← ha0_idx, ← ha1_idx, ← hb1_idx, ← hz2_eq,
               hall a₀ hz_a0, hall a₁ hz_a1, hall b₁ hz_b1, hk0_eq]
             split_ifs <;> simp_all
           · intro k _ hkne
             have hv_ne : k.val + 1 ≠ v := fun h => hkne (Fin.ext (by omega))
             dsimp only [L]
-            rw [← ha0_idx, hall a₀ hz_a0, if_neg (by omega), zero_mul]
+            rw [← ha0_idx, hall a₀ hz_a0, ite_eq_right (by omega), zero_mul]
           · intro hm; exact absurd (Finset.mem_univ k₀) hm
         rw [hM, sum_inl, sum_inr, zero_add]
       · have hz_a0 : a₀ ≠ z := hz3_eq ▸ ha0_ne_b1
@@ -1413,16 +1414,16 @@ theorem cw4_cut_rank_2_2 (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)) (hA : A.c
           refine Finset.sum_eq_zero fun k _ => ?_
           have hrz0 : (c ⟨b₁, hb1Ac⟩).val = 0 := by rw [← hb1_idx, ← hz3_eq]; exact hz
           dsimp only [R]
-          rw [if_neg (by omega), mul_zero]
+          rw [ite_eq_right (by omega), mul_zero]
         have sum_inr : ∑ k : Fin (d - 1), L r (Sum.inr k) * R (Sum.inr k) c = 1 := by
           rw [Finset.sum_eq_single k₀]
-          · simp only [L, R, ← ha0_idx, ← ha1_idx, ← hb0_idx, ← hb1_idx, ← hz3_eq, hz,
+          · simp only [L, R, ← ha0_idx, ← ha1_idx, ← hb0_idx, ← hz3_eq,
               hall a₀ hz_a0, hall a₁ hz_a1, hall b₀ hz_b0, hk0_eq]
             split_ifs <;> simp_all
           · intro k _ hkne
             have hv_ne : k.val + 1 ≠ v := fun h => hkne (Fin.ext (by omega))
             dsimp only [L]
-            rw [← ha0_idx, hall a₀ hz_a0, if_neg (by omega), zero_mul]
+            rw [← ha0_idx, hall a₀ hz_a0, ite_eq_right (by omega), zero_mul]
           · intro hm; exact absurd (Finset.mem_univ k₀) hm
         rw [hM, sum_inl, sum_inr, zero_add]
     · have hM0 : M r c = 0 := by
@@ -1521,12 +1522,12 @@ theorem cw4_cut_rank_2_2 (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)) (hA : A.c
         have sum2 : ∑ k : Fin (d - 1), L (rOf (Sum.inl k₁)) (Sum.inr k) *
             R (Sum.inr k) (cOf (Sum.inl k₂)) = 0 := by
           refine Finset.sum_eq_zero fun k _ => ?_
-          simp [L, R, rOf, rowInl, ha0A]
+          simp [L, R, rOf, rowInl]
         have sum_1 : ∑ k : Fin (d - 1), L (rOf (Sum.inl k₁)) (Sum.inl k) *
             R (Sum.inl k) (cOf (Sum.inl k₂)) = if k₁ = k₂ then 1 else 0 := by
           by_cases hk : k₁ = k₂
           · subst hk
-            rw [if_pos rfl, Finset.sum_eq_single k₁]
+            rw [ite_eq_left rfl, Finset.sum_eq_single k₁]
             · simp [L, R, rOf, cOf, rowInl, colInl, ha_ne.symm]
             · intro k _ hk_ne
               have hkval : k₁.val + 1 ≠ k.val + 1 := fun h => hk_ne (Fin.ext (by omega)).symm
@@ -1534,7 +1535,7 @@ theorem cw4_cut_rank_2_2 (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)) (hA : A.c
                 simp [L, rOf, rowInl, ha_ne.symm]; omega
               rw [hL0, zero_mul]
             · intro hm; exact absurd (Finset.mem_univ k₁) hm
-          · rw [if_neg hk]
+          · rw [ite_eq_right hk]
             refine Finset.sum_eq_zero fun k _ => ?_
             by_cases h1 : k.val = k₁.val
             · have h2 : k.val ≠ k₂.val := fun h => hk (Fin.ext (h1.symm.trans h))
@@ -1575,14 +1576,14 @@ theorem cw4_cut_rank_2_2 (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)) (hA : A.c
             R (Sum.inr k) (cOf (Sum.inr k₂)) = if k₁ = k₂ then 1 else 0 := by
           by_cases hk : k₁ = k₂
           · subst hk
-            rw [if_pos rfl, Finset.sum_eq_single k₁]
+            rw [ite_eq_left rfl, Finset.sum_eq_single k₁]
             · simp [L, R, rOf, cOf, rowInr, colInr, hb_ne.symm]
             · intro k _ hk_ne
               have hkval : k₁.val + 1 ≠ k.val + 1 := fun h => hk_ne (Fin.ext (by omega)).symm
               dsimp only [L, rOf, rowInr]
-              rw [if_neg (by simp; omega), zero_mul]
+              rw [ite_eq_right (by simp; omega), zero_mul]
             · intro hm; exact absurd (Finset.mem_univ k₁) hm
-          · rw [if_neg hk]
+          · rw [ite_eq_right hk]
             refine Finset.sum_eq_zero fun k _ => ?_
             by_cases h1 : k.val = k₁.val
             · have h2 : k.val ≠ k₂.val := fun h => hk (Fin.ext (h1.symm.trans h))
@@ -1590,7 +1591,7 @@ theorem cw4_cut_rank_2_2 (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4)) (hA : A.c
                 simp [R, cOf, colInr, hb_ne.symm]; omega
               rw [hR0, mul_zero]
             · dsimp only [L, rOf, rowInr]
-              rw [if_neg (by simp; omega), zero_mul]
+              rw [ite_eq_right (by simp; omega), zero_mul]
         rw [sum1, sum2, zero_add, if_congr hs_eq rfl rfl]
     · intro r _ hr
       have hL0 : L' s₁ r = 0 := by cases s₁ <;> simp [L', rOf, hr]
@@ -1623,7 +1624,7 @@ theorem cw4_cut_rank_ge (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 4))
 
 /-- Every nontrivial bipartite cut of the 4-party GHZ state `D_{0,1,2,3}(d)` (`d ≥ 1`)
 has exact flattening matrix rank `d`. -/
-theorem sharedIndex4_cut_rank_eq (d : ℕ) (hd : 0 < d) (A : Finset (Fin 4))
+theorem sharedIndex4_cut_rank_eq (d : ℕ) (_hd : 0 < d) (A : Finset (Fin 4))
     (hne : A.Nonempty) (hnu : A ≠ Finset.univ) :
     Matrix.rank
         (PlacedTensor.flattenCut (PlacedTensor.sharedIndex (R := ℂ) Finset.univ d) A) = d := by
@@ -1668,7 +1669,7 @@ theorem sharedIndex4_cut_rank_eq (d : ℕ) (hd : 0 < d) (A : Finset (Fin 4))
           ((if h : x ∈ A then r ⟨x, h⟩ else c ⟨x, h⟩ : Fin (if x ∈ Finset.univ then d else 1)).val = k.val) :=
         heqv.mpr hp
       dsimp only [L, R]
-      rw [if_pos hp.1, if_pos hp.2, if_pos hp', mul_one]
+      rw [ite_eq_left hp.1, ite_eq_left hp.2, ite_eq_left hp', mul_one]
     · have hp' : ¬ ∀ x : Fin 4, x ∈ (Finset.univ : Finset (Fin 4)) →
           ((if h : x ∈ A then r ⟨x, h⟩ else c ⟨x, h⟩ : Fin (if x ∈ Finset.univ then d else 1)).val = k.val) :=
         fun h => hp (heqv.mp h)
@@ -1704,7 +1705,7 @@ theorem sharedIndex4_cut_rank_eq (d : ℕ) (hd : 0 < d) (A : Finset (Fin 4))
       rw [hMR, Matrix.mul_apply, Matrix.one_apply]
       by_cases hk : k₁ = k₂
       · subst hk
-        rw [if_pos rfl, Finset.sum_eq_single k₁]
+        rw [ite_eq_left rfl, Finset.sum_eq_single k₁]
         · have hR : ∀ x : {x : Fin 4 // x ∈ A}, (constR k₁ x).val = k₁.val := fun x => by
             simp [constR]
           have hC : ∀ x : {x : Fin 4 // x ∉ A}, (constC k₁ x).val = k₁.val := fun x => by
@@ -1717,9 +1718,9 @@ theorem sharedIndex4_cut_rank_eq (d : ℕ) (hd : 0 < d) (A : Finset (Fin 4))
             simp only [constR, Fin.val_cast] at h0
             exact hk_ne (Fin.ext h0.symm)
           dsimp only [L]
-          rw [if_neg hfalse, zero_mul]
+          rw [ite_eq_right hfalse, zero_mul]
         · intro hm; exact absurd (Finset.mem_univ k₁) hm
-      · rw [if_neg hk]
+      · rw [ite_eq_right hk]
         refine Finset.sum_eq_zero fun k _ => ?_
         by_cases hk1 : k = k₁
         · subst hk1
@@ -1729,14 +1730,14 @@ theorem sharedIndex4_cut_rank_eq (d : ℕ) (hd : 0 < d) (A : Finset (Fin 4))
             simp only [constC, Fin.val_cast] at h0
             exact hk (Fin.ext h0.symm)
           dsimp only [R]
-          rw [if_neg hfalse, mul_zero]
+          rw [ite_eq_right hfalse, mul_zero]
         · have hfalse : ¬ (∀ x : {x : Fin 4 // x ∈ A}, (constR k₁ x).val = k.val) := by
             intro h
             have h0 := h ⟨a, haA⟩
             simp only [constR, Fin.val_cast] at h0
             exact hk1 (Fin.ext h0.symm)
           dsimp only [L]
-          rw [if_neg hfalse, zero_mul]
+          rw [ite_eq_right hfalse, zero_mul]
     · intro r _ hr; simp [L', hr]
     · intro hm; exact absurd (Finset.mem_univ (constR k₁)) hm
   have hge : d ≤ M.rank := by

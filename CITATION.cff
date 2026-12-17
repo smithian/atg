@@ -6,6 +6,7 @@ authors:
     given-names: "Ian W."
 repository-code: "https://github.com/smithian/atg"
 url: "https://github.com/smithian/atg"
+doi: "10.5281/zenodo.25312794"
 license: Apache-2.0
 keywords:
   - Lean 4

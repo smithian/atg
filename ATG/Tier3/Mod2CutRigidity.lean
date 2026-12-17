@@ -4,6 +4,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Rank
 import ATG.Tier2.CroftonPlacedTensors
 import ATG.Tier3.BoxBoundaryContraction
+import ATG.Tier3.TwoErrorMatrix
 
 /-!
 # Mod-2 Congruence & Cut-Rank Rigidity (Non-Asymptotic Part C of Theorem 8.1)
@@ -84,24 +85,24 @@ private lemma sharedIndex_fin2_eval {R : Type*} [CommSemiring R] {d : ℕ} (i j 
   unfold PlacedTensor.sharedIndex
   by_cases hij : i = j
   · subst hij
-    rw [if_pos rfl, Finset.sum_eq_single i]
+    rw [ite_eq_left rfl, Finset.sum_eq_single i]
     · have hcond : ∀ x : Fin 2, x ∈ (Finset.univ : Finset (Fin 2)) → (pairIdx i i x).val = i.val := by
         intro x _
         fin_cases x <;> rfl
-      rw [if_pos hcond]
+      rw [ite_eq_left hcond]
     · intro k _ hk
       have hnot : ¬ (∀ x : Fin 2, x ∈ (Finset.univ : Finset (Fin 2)) → (pairIdx i i x).val = k.val) := by
         intro h
         exact hk (Fin.ext (h 0 (Finset.mem_univ _)).symm)
-      rw [if_neg hnot]
+      rw [ite_eq_right hnot]
     · intro hi; exact absurd (Finset.mem_univ i) hi
-  · rw [if_neg hij]
+  · rw [ite_eq_right hij]
     refine Finset.sum_eq_zero fun k _ => ?_
     have hnot : ¬ (∀ x : Fin 2, x ∈ (Finset.univ : Finset (Fin 2)) → (pairIdx i j x).val = k.val) := by
       intro h
       apply hij
       exact Fin.ext ((h 0 (Finset.mem_univ _)).trans (h 1 (Finset.mem_univ _)).symm)
-    rw [if_neg hnot]
+    rw [ite_eq_right hnot]
 
 private lemma fin2_idx_eq_pairIdx {d : ℕ}
     (idx : (x : Fin 2) → Fin (if x ∈ (Finset.univ : Finset (Fin 2)) then d else 1)) :
@@ -412,7 +413,7 @@ theorem sharedIndexDiagram_cut_identity {S : Type} [Fintype S] [DecidableEq S]
         intro x
         by_cases hxA : x ∈ A
         · dsimp only [head_idx, comb]
-          rw [dif_pos hxA]
+          rw [dite_eq_left hxA]
           dsimp only [cutRowOf, a_pair]
           rw [finProdFinEquiv.symm_apply_apply]
           by_cases hxs : x ∈ e.sites
@@ -420,7 +421,7 @@ theorem sharedIndexDiagram_cut_identity {S : Type} [Fintype S] [DecidableEq S]
             by_cases hcr : crossesCut e A = true <;> simp [hcr, hxA]
           · simp [hxs]
         · dsimp only [head_idx, comb]
-          rw [dif_neg hxA]
+          rw [dite_eq_right hxA]
           dsimp only [cutColOf, b_pair]
           rw [finProdFinEquiv.symm_apply_apply]
           by_cases hxs : x ∈ e.sites
@@ -433,7 +434,7 @@ theorem sharedIndexDiagram_cut_identity {S : Type} [Fintype S] [DecidableEq S]
         obtain ⟨x₀, hx₀e, hx₀A⟩ := hcr_prop.1
         obtain ⟨y₀, hy₀e, hy₀A⟩ := hcr_prop.2
         by_cases hab1 : a_pair.1 = b_pair.1
-        · rw [if_pos hab1]
+        · rw [ite_eq_left hab1]
           unfold PlacedTensor.sharedIndex
           let k₀ : Fin e.dim := ⟨(a_pair.1).val, by
             have hlt := a_pair.1.isLt
@@ -441,22 +442,22 @@ theorem sharedIndexDiagram_cut_identity {S : Type} [Fintype S] [DecidableEq S]
           rw [Finset.sum_eq_single k₀]
           · have hcond : ∀ x ∈ e.sites, (head_idx x).val = k₀.val := by
               intro x hx
-              rw [hhead_def x, if_pos hx, if_pos hcr]
+              rw [hhead_def x, ite_eq_left hx, ite_eq_left hcr]
               split_ifs
               · rfl
               · exact congrArg Fin.val hab1.symm
-            rw [if_pos hcond]
+            rw [ite_eq_left hcond]
           · intro k _ hk
             have hnot : ¬ ∀ x ∈ e.sites, (head_idx x).val = k.val := by
               intro h
               apply hk
               exact Fin.ext (by
                 have hx := h x₀ hx₀e
-                rw [hhead_def x₀, if_pos hx₀e, if_pos hcr, if_pos hx₀A] at hx
+                rw [hhead_def x₀, ite_eq_left hx₀e, ite_eq_left hcr, ite_eq_left hx₀A] at hx
                 exact hx.symm)
-            rw [if_neg hnot]
+            rw [ite_eq_right hnot]
           · intro hk; exact absurd (Finset.mem_univ k₀) hk
-        · rw [if_neg hab1]
+        · rw [ite_eq_right hab1]
           unfold PlacedTensor.sharedIndex
           refine Finset.sum_eq_zero fun k _ => ?_
           have hnot : ¬ ∀ x ∈ e.sites, (head_idx x).val = k.val := by
@@ -465,33 +466,33 @@ theorem sharedIndexDiagram_cut_identity {S : Type} [Fintype S] [DecidableEq S]
             exact Fin.ext (by
               have hx := h x₀ hx₀e
               have hy := h y₀ hy₀e
-              rw [hhead_def x₀, if_pos hx₀e, if_pos hcr, if_pos hx₀A] at hx
-              rw [hhead_def y₀, if_pos hy₀e, if_pos hcr, if_neg hy₀A] at hy
+              rw [hhead_def x₀, ite_eq_left hx₀e, ite_eq_left hcr, ite_eq_left hx₀A] at hx
+              rw [hhead_def y₀, ite_eq_left hy₀e, ite_eq_left hcr, ite_eq_right hy₀A] at hy
               exact hx.trans hy.symm)
-          rw [if_neg hnot]
+          rw [ite_eq_right hnot]
       · have hab1 : a_pair.1 = b_pair.1 := by
           have ha_lt := a_pair.1.isLt
           have hb_lt := b_pair.1.isLt
           simp only [hcr, Bool.false_eq_true, ↓reduceIte] at ha_lt hb_lt
           exact Fin.ext (by omega)
-        rw [if_pos hab1]
+        rw [ite_eq_left hab1]
         obtain ⟨x₀, hx₀e⟩ := e.hne
         unfold PlacedTensor.sharedIndex
         let k₀ : Fin e.dim := ⟨0, e.hdim⟩
         rw [Finset.sum_eq_single k₀]
         · have hcond : ∀ x ∈ e.sites, (head_idx x).val = k₀.val := by
             intro x hx
-            rw [hhead_def x, if_pos hx, if_neg hcr]
-          rw [if_pos hcond]
+            rw [hhead_def x, ite_eq_left hx, ite_eq_right hcr]
+          rw [ite_eq_left hcond]
         · intro k _ hk
           have hnot : ¬ ∀ x ∈ e.sites, (head_idx x).val = k.val := by
             intro h
             apply hk
             exact Fin.ext (by
               have hx := h x₀ hx₀e
-              rw [hhead_def x₀, if_pos hx₀e, if_neg hcr] at hx
+              rw [hhead_def x₀, ite_eq_left hx₀e, ite_eq_right hcr] at hx
               exact hx.symm)
-          rw [if_neg hnot]
+          rw [ite_eq_right hnot]
         · intro hk; exact absurd (Finset.mem_univ k₀) hk
     have htail_val :
         SharedIndexDiagram.evalInt es
@@ -760,19 +761,19 @@ private lemma norm_cayleyHyperdet_ghz2_sub_le (L : PlacedTensor ℂ (Fin 3) (fun
   have hprod4 : ∀ u₁ u₂ u₃ u₄ : ℂ,
       ‖u₁‖ ≤ ε → ‖u₂‖ ≤ ε → ‖u₃‖ ≤ ε → ‖u₄‖ ≤ ε → ‖u₁ * u₂ * u₃ * u₄‖ ≤ ε := by
     intro u₁ u₂ u₃ u₄ h1 h2 h3 h4
-    calc ‖u₁ * u₂ * u₃ * u₄‖ = ‖u₁‖ * ‖u₂‖ * ‖u₃‖ * ‖u₄‖ := by simp [norm_mul]
+    calc ‖u₁ * u₂ * u₃ * u₄‖ = ‖u₁‖ * ‖u₂‖ * ‖u₃‖ * ‖u₄‖ := by simp
       _ ≤ ε * ε * ε * ε := by gcongr
       _ = ε ^ 4 := by ring
       _ ≤ ε := hpow4
   have hsq2 : ∀ u v : ℂ, ‖u‖ ≤ ε → ‖v‖ ≤ ε → ‖u ^ 2 * v ^ 2‖ ≤ ε := by
     intro u v hu hv
-    calc ‖u ^ 2 * v ^ 2‖ = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by simp [norm_mul, norm_pow]
+    calc ‖u ^ 2 * v ^ 2‖ = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by simp [norm_pow]
       _ ≤ ε ^ 2 * ε ^ 2 := by gcongr
       _ = ε ^ 4 := by ring
       _ ≤ ε := hpow4
   have hxy2 : ∀ u v : ℂ, ‖u‖ ≤ ε → ‖v‖ ≤ ε → ‖(1 + x) * u * v * (1 + y)‖ ≤ 4 * ε := by
     intro u v hu hv
-    calc ‖(1 + x) * u * v * (1 + y)‖ = ‖1 + x‖ * ‖u‖ * ‖v‖ * ‖1 + y‖ := by simp [norm_mul]
+    calc ‖(1 + x) * u * v * (1 + y)‖ = ‖1 + x‖ * ‖u‖ * ‖v‖ * ‖1 + y‖ := by simp
       _ ≤ (1 + ε) * ε * ε * (1 + ε) := by gcongr
       _ ≤ 2 * ε * ε * 2 := by gcongr
       _ = 4 * ε ^ 2 := by ring
@@ -781,7 +782,7 @@ private lemma norm_cayleyHyperdet_ghz2_sub_le (L : PlacedTensor ℂ (Fin 3) (fun
       ‖(1 + x) * u * v * w‖ ≤ 2 * ε := by
     intro u v w hu hv hw
     have hx2 : ‖1 + x‖ ≤ 2 := h1x.trans h1ε_le
-    calc ‖(1 + x) * u * v * w‖ = ‖1 + x‖ * ‖u‖ * ‖v‖ * ‖w‖ := by simp [norm_mul]
+    calc ‖(1 + x) * u * v * w‖ = ‖1 + x‖ * ‖u‖ * ‖v‖ * ‖w‖ := by simp
       _ ≤ 2 * ε * ε * ε := by gcongr
       _ = 2 * ε ^ 3 := by ring
       _ ≤ 2 * ε := by linarith
@@ -789,7 +790,7 @@ private lemma norm_cayleyHyperdet_ghz2_sub_le (L : PlacedTensor ℂ (Fin 3) (fun
       ‖u * v * w * (1 + y)‖ ≤ 2 * ε := by
     intro u v w hu hv hw
     have hy2 : ‖1 + y‖ ≤ 2 := h1y.trans h1ε_le
-    calc ‖u * v * w * (1 + y)‖ = ‖u‖ * ‖v‖ * ‖w‖ * ‖1 + y‖ := by simp [norm_mul]
+    calc ‖u * v * w * (1 + y)‖ = ‖u‖ * ‖v‖ * ‖w‖ * ‖1 + y‖ := by simp
       _ ≤ ε * ε * ε * 2 := by gcongr
       _ = 2 * ε ^ 3 := by ring
       _ ≤ 2 * ε := by linarith
@@ -809,7 +810,7 @@ private lemma norm_cayleyHyperdet_ghz2_sub_le (L : PlacedTensor ℂ (Fin 3) (fun
         _ ≤ ε ^ 2 := by gcongr
         _ ≤ ε := hpow2
     have t4 : ‖4 * x * y‖ ≤ 4 * ε := by
-      calc ‖4 * x * y‖ = 4 * ‖x‖ * ‖y‖ := by simp [norm_mul]
+      calc ‖4 * x * y‖ = 4 * ‖x‖ * ‖y‖ := by simp
         _ ≤ 4 * ε * ε := by gcongr
         _ = 4 * ε ^ 2 := by ring
         _ ≤ 4 * ε := by linarith
@@ -818,12 +819,12 @@ private lemma norm_cayleyHyperdet_ghz2_sub_le (L : PlacedTensor ℂ (Fin 3) (fun
         _ ≤ ε ^ 2 := by gcongr
         _ ≤ ε := hpow2
     have t6 : ‖2 * x ^ 2 * y‖ ≤ 2 * ε := by
-      calc ‖2 * x ^ 2 * y‖ = 2 * ‖x‖ ^ 2 * ‖y‖ := by simp [norm_mul, norm_pow]
+      calc ‖2 * x ^ 2 * y‖ = 2 * ‖x‖ ^ 2 * ‖y‖ := by simp [norm_pow]
         _ ≤ 2 * ε ^ 2 * ε := by gcongr
         _ = 2 * ε ^ 3 := by ring
         _ ≤ 2 * ε := by linarith
     have t7 : ‖2 * x * y ^ 2‖ ≤ 2 * ε := by
-      calc ‖2 * x * y ^ 2‖ = 2 * ‖x‖ * ‖y‖ ^ 2 := by simp [norm_mul, norm_pow]
+      calc ‖2 * x * y ^ 2‖ = 2 * ‖x‖ * ‖y‖ ^ 2 := by simp [norm_pow]
         _ ≤ 2 * ε * ε ^ 2 := by gcongr
         _ = 2 * ε ^ 3 := by ring
         _ ≤ 2 * ε := by linarith
@@ -1000,6 +1001,126 @@ theorem mod2_two_error_cayleyHyperdet_ne_zero {b q : ℕ} (hbq : 3 * b < q)
       simpa [Int.coe_castRingHom] using (map_cayleyHyperdet (Int.castRingHom ℂ) dec.Z_int).symm
     rw [hcast]
     exact mul_ne_zero (pow_ne_zero 4 (zpow_ne_zero _ (by norm_num))) (Int.cast_ne_zero.mpr hdet_Z_ne)
+  refine ⟨hZ_det_ne, ?_, ?_, ?_, ?_⟩
+  · intro hw; apply hZ_det_ne; rw [hw, cayleyHyperdet_wState]
+  · rintro ⟨u, B, h⟩; apply hZ_det_ne; rw [h, cayleyHyperdet_slice_rank_one_mode0]
+  · rintro ⟨v, B, h⟩; apply hZ_det_ne; rw [h, cayleyHyperdet_slice_rank_one_mode1]
+  · rintro ⟨w, B, h⟩; apply hZ_det_ne; rw [h, cayleyHyperdet_slice_rank_one_mode2]
+
+/-- **Prime-`p` Simultaneous Two-Error (`L ≠ 0`, `p^q G ≠ 0`) 3-Qubit Cayley Rigidity:**
+For any prime `p` (`hp : p.Prime`), `3 * b < q`, and `‖L‖_F < (1/64) · p^{-4b}` in a
+`PrimeTwoErrorDecomp (ghz2Tensor ℂ) p b q`, the scaled integer tensor `M_int = Z_int + p^{b+q} G_int`
+has `cayleyHyperdet M_int = p^{4b}`, whereas `p^{b+q}` cannot divide `p^{4b}` (`b + q > 4b`).
+Thus `cayleyHyperdet dec.Z ≠ 0` over `ℂ`, preventing decay to `wStateTensor ℂ` or any
+mode slice-rank-1 tensor regardless of `‖G‖_F`. -/
+theorem prime_two_error_cayleyHyperdet_ne_zero {p b q : ℕ} (hbq : 3 * b < q)
+    (dec : PrimeTwoErrorDecomp (ghz2Tensor ℂ) p b q)
+    (hL : tensorNorm dec.L < (1 / 64 : ℝ) * (p : ℝ) ^ (-(4 * (b : ℤ)))) :
+    cayleyHyperdet dec.Z ≠ 0 ∧
+    dec.Z ≠ wStateTensor ℂ ∧
+    (¬ ∃ (u : Fin 2 → ℂ) (B : Fin 2 → Fin 2 → ℂ),
+      dec.Z = fun idx => u (idx 0) * B (idx 1) (idx 2)) ∧
+    (¬ ∃ (v : Fin 2 → ℂ) (B : Fin 2 → Fin 2 → ℂ),
+      dec.Z = fun idx => v (idx 1) * B (idx 0) (idx 2)) ∧
+    (¬ ∃ (w : Fin 2 → ℂ) (B : Fin 2 → Fin 2 → ℂ),
+      dec.Z = fun idx => w (idx 2) * B (idx 0) (idx 1)) := by
+  let ε := tensorNorm dec.L
+  have hε0 : 0 ≤ ε := Real.sqrt_nonneg _
+  have hp_ge1_R : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast dec.hp.pos
+  have hp_pos_R : (0 : ℝ) < (p : ℝ) := by exact_mod_cast dec.hp.pos
+  have hp_ne_C : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr dec.hp.ne_zero
+  have hppow_le1 : (p : ℝ) ^ (-(4 * (b : ℤ))) ≤ 1 := by
+    have hpow : (1 : ℝ) ≤ (p : ℝ) ^ (4 * b) := one_le_pow₀ hp_ge1_R
+    have heq : (p : ℝ) ^ (-(4 * (b : ℤ))) = ((p : ℝ) ^ (4 * b))⁻¹ := by
+      rw [← zpow_natCast (p : ℝ) (4 * b), zpow_neg]
+      simp [mul_comm]
+    rw [heq]
+    exact inv_le_one_of_one_le₀ hpow
+  have hε1 : ε ≤ 1 := by
+    have h64 : tensorNorm dec.L < (1 / 64 : ℝ) * 1 :=
+      lt_of_lt_of_le hL (mul_le_mul_of_nonneg_left hppow_le1 (by norm_num))
+    linarith
+  have hnorm_sub : ‖cayleyHyperdet (fun idx => ghz2Tensor ℂ idx - dec.L idx) - 1‖ ≤ 64 * ε :=
+    norm_cayleyHyperdet_ghz2_sub_le dec.L hε0 hε1 (norm_entry_le_tensorNorm dec.L)
+  let M_int : PlacedTensor ℤ (Fin 3) (fun _ => 2) := fun idx =>
+    dec.Z_int idx + (p : ℤ) ^ (b + q) * dec.G_int idx
+  have hM_cast : ∀ idx, (M_int idx : ℂ) = (p : ℂ) ^ b * (ghz2Tensor ℂ idx - dec.L idx) := by
+    intro idx
+    dsimp [M_int, PrimeTwoErrorDecomp.L, PrimeTwoErrorDecomp.Z, PrimeTwoErrorDecomp.G]
+    have hb_eq : (p : ℂ) ^ b * (p : ℂ) ^ (-(b : ℤ)) = 1 := by
+      rw [← zpow_natCast (p : ℂ) b, ← zpow_add₀ hp_ne_C, add_neg_cancel, zpow_zero]
+    have hbq_eq : (p : ℂ) ^ b * (p : ℂ) ^ q = (p : ℂ) ^ (b + q) := by
+      rw [pow_add]
+    push_cast
+    calc (dec.Z_int idx : ℂ) + (p : ℂ) ^ (b + q) * (dec.G_int idx : ℂ)
+        = (p : ℂ) ^ b * ((p : ℂ) ^ (-(b : ℤ)) * (dec.Z_int idx : ℂ) +
+            (p : ℂ) ^ q * (dec.G_int idx : ℂ)) := by
+          rw [mul_add, ← mul_assoc, hb_eq, one_mul, ← mul_assoc, hbq_eq]
+      _ = (p : ℂ) ^ b * (ghz2Tensor ℂ idx -
+            (ghz2Tensor ℂ idx - (p : ℂ) ^ (-(b : ℤ)) * (dec.Z_int idx : ℂ) -
+              (p : ℂ) ^ q * (dec.G_int idx : ℂ))) := by ring
+  have hM_det_C : (cayleyHyperdet (R := ℤ) M_int : ℂ) =
+      (p : ℂ) ^ (4 * b) * cayleyHyperdet (fun idx => ghz2Tensor ℂ idx - dec.L idx) := by
+    have h1 : (cayleyHyperdet (R := ℤ) M_int : ℂ) = cayleyHyperdet (fun idx => (M_int idx : ℂ)) :=
+      map_cayleyHyperdet (Int.castRingHom ℂ) M_int
+    rw [h1]
+    simp_rw [hM_cast]
+    rw [cayleyHyperdet_smul, ← pow_mul, mul_comm b 4]
+  have hdist_lt : ‖((cayleyHyperdet (R := ℤ) M_int - (p : ℤ) ^ (4 * b) : ℤ) : ℂ)‖ < 1 := by
+    have hsub : ((cayleyHyperdet (R := ℤ) M_int - (p : ℤ) ^ (4 * b) : ℤ) : ℂ) =
+        (p : ℂ) ^ (4 * b) * (cayleyHyperdet (fun idx => ghz2Tensor ℂ idx - dec.L idx) - 1) := by
+      push_cast [hM_det_C]
+      ring
+    rw [hsub, norm_mul, norm_pow, Complex.norm_natCast]
+    have hlt64 : 64 * ε < (p : ℝ) ^ (-(4 * (b : ℤ))) := by
+      have h' : 64 * ε < 64 * ((1 / 64 : ℝ) * (p : ℝ) ^ (-(4 * (b : ℤ)))) := by linarith
+      linarith
+    have hprod_eq : (p : ℝ) ^ (4 * b) * (p : ℝ) ^ (-(4 * (b : ℤ))) = 1 := by
+      rw [← zpow_natCast (p : ℝ) (4 * b), ← zpow_add₀ hp_pos_R.ne']
+      simp
+    calc (p : ℝ) ^ (4 * b) * ‖cayleyHyperdet (fun idx => ghz2Tensor ℂ idx - dec.L idx) - 1‖
+        ≤ (p : ℝ) ^ (4 * b) * (64 * ε) := mul_le_mul_of_nonneg_left hnorm_sub (by positivity)
+      _ < (p : ℝ) ^ (4 * b) * (p : ℝ) ^ (-(4 * (b : ℤ))) :=
+          mul_lt_mul_of_pos_left hlt64 (by positivity)
+      _ = 1 := hprod_eq
+  have hM_det_eq : cayleyHyperdet (R := ℤ) M_int = (p : ℤ) ^ (4 * b) := by
+    rw [Complex.norm_intCast] at hdist_lt
+    have hnorm_int : |cayleyHyperdet (R := ℤ) M_int - (p : ℤ) ^ (4 * b)| < 1 := by
+      exact_mod_cast hdist_lt
+    exact sub_eq_zero.mp (Int.abs_lt_one_iff.mp hnorm_int)
+  have hdet_Z_ne : cayleyHyperdet (R := ℤ) dec.Z_int ≠ 0 := by
+    intro h0
+    let N := p ^ (b + q)
+    have hM_mod : ∀ idx, (M_int idx : ZMod N) = (dec.Z_int idx : ZMod N) := fun idx => by
+      dsimp [M_int, N]
+      push_cast
+      have hN0 : ((p : ZMod (p ^ (b + q))) ^ (b + q)) = 0 := by
+        exact_mod_cast ZMod.natCast_self (p ^ (b + q))
+      rw [hN0, zero_mul, add_zero]
+    have hdet_mod : ((cayleyHyperdet (R := ℤ) M_int : ℤ) : ZMod N) =
+        ((cayleyHyperdet (R := ℤ) dec.Z_int : ℤ) : ZMod N) := by
+      have hm1 := map_cayleyHyperdet (Int.castRingHom (ZMod N)) M_int
+      have hm2 := map_cayleyHyperdet (Int.castRingHom (ZMod N)) dec.Z_int
+      simp only [Int.coe_castRingHom] at hm1 hm2
+      rw [hm1, hm2]
+      simp only [hM_mod]
+    rw [hM_det_eq, h0, Int.cast_zero] at hdet_mod
+    have hnat : ((p ^ (4 * b) : ℕ) : ZMod N) = 0 := by simpa using hdet_mod
+    have hmod0 : (p ^ (4 * b)) % N = 0 := by
+      have h := congrArg ZMod.val hnat
+      rw [ZMod.val_natCast, ZMod.val_zero] at h
+      exact h
+    have hdvd : N ∣ p ^ (4 * b) := Nat.dvd_of_mod_eq_zero hmod0
+    have hle : b + q ≤ 4 * b := (Nat.pow_dvd_pow_iff_le_right dec.hp.one_lt).mp hdvd
+    omega
+  have hZ_det_ne : cayleyHyperdet dec.Z ≠ 0 := by
+    have hZ_smul : dec.Z = fun idx => (p : ℂ) ^ (-(b : ℤ)) * (dec.Z_int idx : ℂ) := by
+      ext idx; rfl
+    rw [hZ_smul, cayleyHyperdet_smul]
+    have hcast : cayleyHyperdet (fun idx => (dec.Z_int idx : ℂ)) = ((cayleyHyperdet dec.Z_int : ℤ) : ℂ) := by
+      simpa [Int.coe_castRingHom] using (map_cayleyHyperdet (Int.castRingHom ℂ) dec.Z_int).symm
+    rw [hcast]
+    exact mul_ne_zero (pow_ne_zero 4 (zpow_ne_zero _ hp_ne_C)) (Int.cast_ne_zero.mpr hdet_Z_ne)
   refine ⟨hZ_det_ne, ?_, ?_, ?_, ?_⟩
   · intro hw; apply hZ_det_ne; rw [hw, cayleyHyperdet_wState]
   · rintro ⟨u, B, h⟩; apply hZ_det_ne; rw [h, cayleyHyperdet_slice_rank_one_mode0]

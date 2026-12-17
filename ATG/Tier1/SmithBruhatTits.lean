@@ -276,8 +276,8 @@ private lemma exists_submatrix_det_ne_zero_of_left_inv {r m : ℕ}
     exact Submodule.sum_mem _ fun i _ =>
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
   obtain ⟨κ, a, ha_inj, hsp, hli⟩ := exists_linearIndependent' (K := ℚ) (fun i : Fin m => Uq i)
-  haveI : Finite κ := Finite.of_injective a ha_inj
-  haveI : Fintype κ := Fintype.ofFinite κ
+  have : Finite κ := Finite.of_injective a ha_inj
+  have : Fintype κ := Fintype.ofFinite κ
   have htop_s : Submodule.span ℚ (Set.range (fun k : κ => Uq (a k))) = ⊤ := hsp.trans hspan
   have hcard : Fintype.card κ = r := by
     let b := Module.Basis.span hli
@@ -351,10 +351,10 @@ private lemma hadamard_ineq {r : ℕ} (A : Matrix (Fin r) (Fin r) ℝ) :
       intro t f
       induction t using Finset.induction_on with
       | empty => simp
-      | insert a t ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
+      | insert a t ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
     conv_lhs => rw [hexp, map_sum, hsum_apply]
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul, mul_comm]
+    rw [map_smul, smul_apply, smul_eq_mul, mul_comm]
   have hgs : b.toBasis.det v = ∏ i : Fin r, ⟪b i, v i⟫ :=
     gramSchmidtOrthonormalBasis_det hdim v
   have hnorm_b_e : ‖b.toBasis.det e.toBasis‖ = 1 :=
@@ -441,7 +441,7 @@ theorem adelic_matrix_product_inequality {m n r : ℕ}
           if hj' : (j' : ℕ) < r then Pinv i ⟨j'.val, lt_of_lt_of_le hj' cert.hm⟩ * (d ⟨j'.val, hj'⟩ : ℤ) else 0 := by
         intro j'
         by_cases hj' : (j' : ℕ) < r
-        · rw [dif_pos hj']
+        · rw [dite_eq_left hj']
           have hj'm : (j' : ℕ) < m := lt_of_lt_of_le hj' cert.hm
           rw [Finset.sum_eq_single ⟨j'.val, hj'm⟩]
           · simp [hj']
@@ -449,7 +449,7 @@ theorem adelic_matrix_product_inequality {m n r : ℕ}
             have hk_ne : (k : ℕ) ≠ (j' : ℕ) := fun h => hk (Fin.ext h)
             simp [hk_ne]
           · intro hmem; exact absurd (Finset.mem_univ _) hmem
-        · rw [dif_neg hj']
+        · rw [dite_eq_right hj']
           refine Finset.sum_eq_zero fun k _ => ?_
           split_ifs with hk
           · exfalso; exact hj' (hk.1 ▸ hk.2)

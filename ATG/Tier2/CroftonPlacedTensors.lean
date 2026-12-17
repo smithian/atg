@@ -161,7 +161,7 @@ end PlacedTensor
 Matches Theorem 1.1 of OpenAI's *Arithmetic tensor geometry*, generalized from `ℝ²` to any `X`. -/
 structure CroftonSpectralSystem (X : Type*) [CroftonSpace X] where
   /-- Underlying multiplicative/additive potential `φ_S(T) ≥ 0` for placed sites `emb : S ↪ X`. -/
-  phi : ∀ {S : Type} [Fintype S] [DecidableEq S] (emb : S ↪ X) (n : BondProfile S),
+  phi : ∀ {S : Type} [Fintype S] [DecidableEq S] (_emb : S ↪ X) (n : BondProfile S),
         PlacedTensor ℂ S n → ℝ
   phi_nonneg : ∀ {S : Type} [Fintype S] [DecidableEq S] (emb : S ↪ X) n T, 0 ≤ phi emb n T
   phi_zero   : ∀ {S : Type} [Fintype S] [DecidableEq S] (emb : S ↪ X) n, phi emb n 0 = 0
@@ -253,7 +253,7 @@ lemma restrict_dsum {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S]
     · intro _ _; ext x; rfl
     · intro i hi
       have h1 : ∀ x : S, (i x : ℕ) < n₁ x := (Finset.mem_filter.mp hi).2
-      simp only [PlacedTensor.dsum, dif_pos h1]
+      simp only [PlacedTensor.dsum, dite_eq_left h1]
   · refine Finset.sum_bij'
       (fun i hi => fun x => ⟨(i x).val - n₁ x,
         Nat.sub_lt_left_of_lt_add ((Finset.mem_filter.mp hi).2 x) (i x).isLt⟩)
@@ -270,7 +270,7 @@ lemma restrict_dsum {S : Type*} [Fintype S] [DecidableEq S] [Nonempty S]
       have hnot1 : ¬ ∀ x : S, (i x : ℕ) < n₁ x := by
         obtain ⟨x₀⟩ := ‹Nonempty S›
         exact fun h => absurd (h x₀) (not_lt.mpr (h2 x₀))
-      simp only [PlacedTensor.dsum, dif_neg hnot1, dif_pos h2]
+      simp only [PlacedTensor.dsum, dite_eq_right hnot1, dite_eq_left h2]
       congr 1
       refine Finset.prod_congr rfl fun x _ => ?_
       congr 1
@@ -305,20 +305,20 @@ private lemma restrict_pair_sharedIndex_0 (d : ℕ) (hd : 2 ≤ d)
     intro a b c
     unfold PlacedTensor.sharedIndex
     by_cases hbc : b.val = c.val
-    · rw [if_pos hbc, Finset.sum_eq_single ⟨b.val, hn1 ▸ b.isLt⟩]
-      · rw [if_pos]
+    · rw [ite_eq_left hbc, Finset.sum_eq_single ⟨b.val, hn1 ▸ b.isLt⟩]
+      · rw [ite_eq_left]
         intro x hx
         fin_cases x <;> simp_all [e]
       · intro k _ hk
-        rw [if_neg]
+        rw [ite_eq_right]
         intro hf
         apply hk
         have := hf 1 (by simp)
         exact Fin.ext (by simpa [e] using this.symm)
       · intro hm; exact absurd (Finset.mem_univ _) hm
-    · rw [if_neg hbc]
+    · rw [ite_eq_right hbc]
       refine Finset.sum_eq_zero fun k _ => ?_
-      rw [if_neg]
+      rw [ite_eq_right]
       intro hf
       have h1 := hf 1 (by simp)
       have h2 := hf 2 (by simp)
@@ -334,14 +334,14 @@ private lemma restrict_pair_sharedIndex_0 (d : ℕ) (hd : 2 ≤ d)
   have ha_uniq : ∀ a : Fin (n 0), a = ⟨0, by omega⟩ := fun a => Fin.ext (by have := a.isLt; omega)
   rw [Finset.sum_eq_single ⟨0, by omega⟩ _ (fun hm => absurd (Finset.mem_univ _) hm)]
   · by_cases hcond : (j 0).val = 0 ∧ (j 1).val = (j 2).val ∧ 0 < (j 1).val
-    · rw [if_pos hcond]
+    · rw [ite_eq_left hcond]
       have hb_lt : (j 1).val - 1 < n 1 := by omega
       have hc_lt : (j 2).val - 1 < n 2 := by omega
       rw [Finset.sum_eq_single ⟨(j 1).val - 1, hb_lt⟩]
       · rw [Finset.sum_eq_single ⟨(j 2).val - 1, hc_lt⟩]
         · have hj1 : (j 1).val - 1 + 1 = (j 1).val := by omega
           have hj2 : (j 2).val - 1 + 1 = (j 2).val := by omega
-          simp only [hcond.1, hj1, hj2, hcond.2.1, ↓reduceIte, mul_one]
+          simp only [hcond.1, hj2, hcond.2.1, ↓reduceIte, mul_one]
         · intro c _ hc
           have hne : (c : ℕ) ≠ (j 2).val - 1 := fun h => hc (Fin.ext h)
           split_ifs <;> simp <;> omega
@@ -351,7 +351,7 @@ private lemma restrict_pair_sharedIndex_0 (d : ℕ) (hd : 2 ≤ d)
         have hne : (b : ℕ) ≠ (j 1).val - 1 := fun h => hb (Fin.ext h)
         split_ifs <;> simp <;> omega
       · intro hm; exact absurd (Finset.mem_univ _) hm
-    · rw [if_neg hcond]
+    · rw [ite_eq_right hcond]
       refine Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun c _ => ?_
       split_ifs <;> simp <;> omega
   · intro a _ ha
@@ -385,20 +385,20 @@ private lemma restrict_pair_sharedIndex_1 (d : ℕ) (hd : 2 ≤ d)
     intro a b c
     unfold PlacedTensor.sharedIndex
     by_cases hac : a.val = c.val
-    · rw [if_pos hac, Finset.sum_eq_single ⟨a.val, hn0 ▸ a.isLt⟩]
-      · rw [if_pos]
+    · rw [ite_eq_left hac, Finset.sum_eq_single ⟨a.val, hn0 ▸ a.isLt⟩]
+      · rw [ite_eq_left]
         intro x hx
         fin_cases x <;> simp_all [e]
       · intro k _ hk
-        rw [if_neg]
+        rw [ite_eq_right]
         intro hf
         apply hk
         have := hf 0 (by simp)
         exact Fin.ext (by simpa [e] using this.symm)
       · intro hm; exact absurd (Finset.mem_univ _) hm
-    · rw [if_neg hac]
+    · rw [ite_eq_right hac]
       refine Finset.sum_eq_zero fun k _ => ?_
-      rw [if_neg]
+      rw [ite_eq_right]
       intro hf
       have h0 := hf 0 (by simp)
       have h2 := hf 2 (by simp)
@@ -413,7 +413,7 @@ private lemma restrict_pair_sharedIndex_1 (d : ℕ) (hd : 2 ≤ d)
   simp_rw [hsi, hg0, hg1, hg2]
   have hb_uniq : ∀ b : Fin (n 1), b = ⟨0, by omega⟩ := fun b => Fin.ext (by have := b.isLt; omega)
   by_cases hcond : (j 1).val = 0 ∧ (j 0).val = (j 2).val ∧ 0 < (j 0).val
-  · rw [if_pos hcond]
+  · rw [ite_eq_left hcond]
     have ha_lt : (j 0).val - 1 < n 0 := by omega
     have hc_lt : (j 2).val - 1 < n 2 := by omega
     rw [Finset.sum_eq_single ⟨(j 0).val - 1, ha_lt⟩]
@@ -421,7 +421,7 @@ private lemma restrict_pair_sharedIndex_1 (d : ℕ) (hd : 2 ≤ d)
       · rw [Finset.sum_eq_single ⟨(j 2).val - 1, hc_lt⟩]
         · have hj0 : (j 0).val - 1 + 1 = (j 0).val := by omega
           have hj2 : (j 2).val - 1 + 1 = (j 2).val := by omega
-          simp only [hcond.1, hj0, hj2, hcond.2.1, ↓reduceIte, mul_one]
+          simp only [hcond.1, hj2, hcond.2.1, ↓reduceIte, mul_one]
         · intro c _ hc
           have hne : (c : ℕ) ≠ (j 2).val - 1 := fun h => hc (Fin.ext h)
           split_ifs <;> simp <;> omega
@@ -432,7 +432,7 @@ private lemma restrict_pair_sharedIndex_1 (d : ℕ) (hd : 2 ≤ d)
       have hne : (a : ℕ) ≠ (j 0).val - 1 := fun h => ha (Fin.ext h)
       split_ifs <;> simp <;> omega
     · intro hm; exact absurd (Finset.mem_univ _) hm
-  · rw [if_neg hcond]
+  · rw [ite_eq_right hcond]
     refine Finset.sum_eq_zero fun a _ => Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun c _ => ?_
     split_ifs <;> simp <;> omega
 
@@ -464,20 +464,20 @@ private lemma restrict_pair_sharedIndex_2 (d : ℕ) (hd : 2 ≤ d)
     intro a b c
     unfold PlacedTensor.sharedIndex
     by_cases hab : a.val = b.val
-    · rw [if_pos hab, Finset.sum_eq_single ⟨a.val, hn0 ▸ a.isLt⟩]
-      · rw [if_pos]
+    · rw [ite_eq_left hab, Finset.sum_eq_single ⟨a.val, hn0 ▸ a.isLt⟩]
+      · rw [ite_eq_left]
         intro x hx
         fin_cases x <;> simp_all [e]
       · intro k _ hk
-        rw [if_neg]
+        rw [ite_eq_right]
         intro hf
         apply hk
         have := hf 0 (by simp)
         exact Fin.ext (by simpa [e] using this.symm)
       · intro hm; exact absurd (Finset.mem_univ _) hm
-    · rw [if_neg hab]
+    · rw [ite_eq_right hab]
       refine Finset.sum_eq_zero fun k _ => ?_
-      rw [if_neg]
+      rw [ite_eq_right]
       intro hf
       have h0 := hf 0 (by simp)
       have h1 := hf 1 (by simp)
@@ -492,7 +492,7 @@ private lemma restrict_pair_sharedIndex_2 (d : ℕ) (hd : 2 ≤ d)
   simp_rw [hsi, hg0, hg1, hg2]
   have hc_uniq : ∀ c : Fin (n 2), c = ⟨0, by omega⟩ := fun c => Fin.ext (by have := c.isLt; omega)
   by_cases hcond : (j 2).val = 0 ∧ (j 0).val = (j 1).val ∧ 0 < (j 0).val
-  · rw [if_pos hcond]
+  · rw [ite_eq_left hcond]
     have ha_lt : (j 0).val - 1 < n 0 := by omega
     have hb_lt : (j 1).val - 1 < n 1 := by omega
     rw [Finset.sum_eq_single ⟨(j 0).val - 1, ha_lt⟩]
@@ -500,7 +500,7 @@ private lemma restrict_pair_sharedIndex_2 (d : ℕ) (hd : 2 ≤ d)
       · rw [Finset.sum_eq_single ⟨0, by omega⟩ _ (fun hm => absurd (Finset.mem_univ _) hm)]
         · have hj0 : (j 0).val - 1 + 1 = (j 0).val := by omega
           have hj1 : (j 1).val - 1 + 1 = (j 1).val := by omega
-          simp only [hcond.1, hj0, hj1, hcond.2.1, ↓reduceIte, mul_one]
+          simp only [hcond.1, hj1, hcond.2.1, ↓reduceIte, mul_one]
         · intro c _ hc; exact absurd (hc_uniq c) hc
       · intro b _ hb
         refine Finset.sum_eq_zero fun c _ => ?_
@@ -512,7 +512,7 @@ private lemma restrict_pair_sharedIndex_2 (d : ℕ) (hd : 2 ≤ d)
       have hne : (a : ℕ) ≠ (j 0).val - 1 := fun h => ha (Fin.ext h)
       split_ifs <;> simp <;> omega
     · intro hm; exact absurd (Finset.mem_univ _) hm
-  · rw [if_neg hcond]
+  · rw [ite_eq_right hcond]
     refine Finset.sum_eq_zero fun a _ => Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun c _ => ?_
     split_ifs <;> simp <;> omega
 
@@ -555,13 +555,13 @@ private lemma cw_eq_restrict_dsum (d : ℕ) (hd : 2 ≤ d) :
       f_rest x r ⟨c.val, Nat.lt_add_right _ c.isLt⟩) = g1 := by
     ext x r c
     have hnot : ¬ n0 x + (c : ℕ) < n0 x := by omega
-    simp [f_rest, f, hnot, c.isLt]
+    simp [f_rest, f, c.isLt]
   have hf2' : (fun x r (c : Fin (n2 x)) =>
       f_rest x r ⟨n1 x + c.val, Nat.add_lt_add_left c.isLt _⟩) = g2 := by
     ext x r c
     have hnot0 : ¬ n0 x + (n1 x + (c : ℕ)) < n0 x := by omega
     have hnot1 : ¬ n0 x + (n1 x + (c : ℕ)) - n0 x < n1 x := by omega
-    simp only [f_rest, f, dif_neg hnot0, dif_neg hnot1]
+    simp only [f_rest, f, dite_eq_right hnot0, dite_eq_right hnot1]
     congr 1
     ext
     dsimp
@@ -574,20 +574,20 @@ private lemma cw_eq_restrict_dsum (d : ℕ) (hd : 2 ≤ d) :
   by_cases hp0 : (j 0).val = 0 ∧ (j 1).val = (j 2).val ∧ 0 < (j 1).val
   · have hn1 : ¬ ((j 1).val = 0 ∧ (j 0).val = (j 2).val ∧ 0 < (j 0).val) := by omega
     have hn2 : ¬ ((j 2).val = 0 ∧ (j 0).val = (j 1).val ∧ 0 < (j 0).val) := by omega
-    rw [if_pos hp0, if_neg hn1, if_neg hn2, if_pos (Or.inl hp0)]
+    rw [ite_eq_left hp0, ite_eq_right hn1, ite_eq_right hn2, ite_eq_left (Or.inl hp0)]
     norm_num
   · by_cases hp1 : (j 1).val = 0 ∧ (j 0).val = (j 2).val ∧ 0 < (j 0).val
     · have hn2 : ¬ ((j 2).val = 0 ∧ (j 0).val = (j 1).val ∧ 0 < (j 0).val) := by omega
-      rw [if_neg hp0, if_pos hp1, if_neg hn2, if_pos (Or.inr (Or.inl hp1))]
+      rw [ite_eq_right hp0, ite_eq_left hp1, ite_eq_right hn2, ite_eq_left (Or.inr (Or.inl hp1))]
       norm_num
     · by_cases hp2 : (j 2).val = 0 ∧ (j 0).val = (j 1).val ∧ 0 < (j 0).val
-      · rw [if_neg hp0, if_neg hp1, if_pos hp2, if_pos (Or.inr (Or.inr hp2))]
+      · rw [ite_eq_right hp0, ite_eq_right hp1, ite_eq_left hp2, ite_eq_left (Or.inr (Or.inr hp2))]
         norm_num
       · have hnone : ¬ (((j 0).val = 0 ∧ (j 1).val = (j 2).val ∧ 0 < (j 1).val) ∨
             ((j 1).val = 0 ∧ (j 0).val = (j 2).val ∧ 0 < (j 0).val) ∨
             ((j 2).val = 0 ∧ (j 0).val = (j 1).val ∧ 0 < (j 0).val)) := by
           tauto
-        rw [if_neg hp0, if_neg hp1, if_neg hp2, if_neg hnone]
+        rw [ite_eq_right hp0, ite_eq_right hp1, ite_eq_right hp2, ite_eq_right hnone]
         norm_num
 
 /-- **Cut-Rank Blindness + Crofton Holographic Separation:**
@@ -641,11 +641,11 @@ theorem cw_holographic_separation {X : Type*} [CroftonSpace X]
                 sys.calib_shared emb {0, 2} (d - 1) hd1 hΔ₃_pos,
                 sys.calib_shared emb {0, 1} (d - 1) hd1 hΔ₃_pos]
             have h12 : croftonWidth (({1, 2} : Finset (Fin 3)).map emb) = L := by
-              rw [← hequil.2.1]; unfold croftonDist; congr 1; ext z; simp [or_comm, eq_comm]
+              rw [← hequil.2.1]; unfold croftonDist; congr 1; ext z; simp [eq_comm]
             have h02 : croftonWidth (({0, 2} : Finset (Fin 3)).map emb) = L := by
-              rw [← hequil.2.2]; unfold croftonDist; congr 1; ext z; simp [or_comm, eq_comm]
+              rw [← hequil.2.2]; unfold croftonDist; congr 1; ext z; simp [eq_comm]
             have h01 : croftonWidth (({0, 1} : Finset (Fin 3)).map emb) = L := by
-              rw [← hequil.1]; unfold croftonDist; congr 1; ext z; simp [or_comm, eq_comm]
+              rw [← hequil.1]; unfold croftonDist; congr 1; ext z; simp [eq_comm]
             rw [h12, h02, h01]
             ring
   have hphi_nn : 0 ≤ sys.phi emb _ (littleCW d) := sys.phi_nonneg emb _ (littleCW d)
@@ -669,7 +669,7 @@ theorem cw_holographic_separation {X : Type*} [CroftonSpace X]
             field_simp [hΔ₃_ne]
             ring
 
-private lemma sharedIndex_cut_rank_card_one (d : ℕ) (hd : 0 < d) (a : Fin 3) :
+private lemma sharedIndex_cut_rank_card_one (d : ℕ) (_hd : 0 < d) (a : Fin 3) :
     Matrix.rank (PlacedTensor.flattenCut (PlacedTensor.sharedIndex (R := ℂ) Finset.univ d) ({a} : Finset (Fin 3))) = d := by
   let A : Finset (Fin 3) := {a}
   let n_si : BondProfile (Fin 3) := fun x => if x ∈ Finset.univ then d else 1
@@ -706,9 +706,9 @@ private lemma sharedIndex_cut_rank_card_one (d : ℕ) (hd : 0 < d) (a : Fin 3) :
       obtain ⟨b, hb⟩ := hcard_notin
       by_cases hr : r₁ = r₂
       · subst hr
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
         rw [Finset.sum_eq_single (rowFin r₁)]
-        · rw [if_pos]
+        · rw [ite_eq_left]
           intro x _
           by_cases hx : x ∈ A
           · have hxa : x = a := Finset.mem_singleton.mp hx
@@ -716,16 +716,16 @@ private lemma sharedIndex_cut_rank_card_one (d : ℕ) (hd : 0 < d) (a : Fin 3) :
             simp [hx, rowFin]
           · simp [hx, colOf]
         · intro k _ hk
-          rw [if_neg]
+          rw [ite_eq_right]
           intro hforall
           apply hk
           have := hforall b (Finset.mem_univ b)
           simp [hb, colOf] at this
           exact Fin.ext this.symm
         · intro hm; exact absurd (Finset.mem_univ _) hm
-      · rw [if_neg hr]
+      · rw [ite_eq_right hr]
         refine Finset.sum_eq_zero fun k _ => ?_
-        rw [if_neg]
+        rw [ite_eq_right]
         intro hforall
         apply hr
         apply rowFin.injective
@@ -789,7 +789,6 @@ private lemma cw_cut_rank_card_one (d : ℕ) (hd : 2 ≤ d) (a : Fin 3) :
         split_ifs <;> try omega
       all_goals
       · simp_all
-        try omega
     · intro col _ hcol
       simp [N, hcol]
     · intro hm; exact absurd (Finset.mem_univ _) hm
@@ -822,10 +821,10 @@ theorem flattenCut_rank_compl {R : Type*} [Field R] {S : Type*} [Fintype S] [Dec
     ext x
     by_cases hx : x ∈ A
     · have hxc : x ∉ Aᶜ := by simp [hx]
-      rw [dif_pos hx, dif_neg hxc]
+      rw [dite_eq_left hx, dite_eq_right hxc]
       rfl
     · have hxc : x ∈ Aᶜ := by simp [hx]
-      rw [dif_neg hx, dif_pos hxc]
+      rw [dite_eq_right hx, dite_eq_left hxc]
       rfl
   rw [← hsub, Matrix.rank_submatrix]
 
@@ -1138,7 +1137,7 @@ private def twoPointPairIdxEquiv {S : Type*} [DecidableEq S]
     · have hx1 : x = x₁ := (hcov x).resolve_left hx
       subst hx1; simp [hne.symm]
   right_inv p := by
-    ext <;> simp [hne, hne.symm]
+    ext <;> simp [hne.symm]
 
 private lemma twoPointPairIdxEquiv_symm_x0 {S : Type*} [DecidableEq S]
     (x₀ x₁ : S) (hne : x₀ ≠ x₁) (hcov : ∀ x : S, x = x₀ ∨ x = x₁)
@@ -1193,13 +1192,13 @@ private lemma twoPointToMat_restrict {S : Type*} [Fintype S] [DecidableEq S]
 
 private lemma rank_const_one_col {a : ℕ} (ha : 0 < a) (c : ℂ) (hc : c ≠ 0) :
     Matrix.rank (fun (_ : Fin a) (_ : Fin 1) => c) = 1 := by
-  haveI : NeZero a := ⟨ha.ne'⟩
+  have : NeZero a := ⟨ha.ne'⟩
   let M : Matrix (Fin a) (Fin 1) ℂ := fun _ _ => c
   have hle : M.rank ≤ 1 := by simpa using Matrix.rank_le_card_width M
   let L' : Matrix (Fin 1) (Fin a) ℂ := fun _ i => if i = 0 then c⁻¹ else 0
   have hid : L' * M = 1 := by
     ext i j
-    rw [Matrix.mul_apply, Matrix.one_apply, if_pos (Subsingleton.elim i j)]
+    rw [Matrix.mul_apply, Matrix.one_apply, ite_eq_left (Subsingleton.elim i j)]
     simp [L', M, hc, Fin.eq_zero]
   have hge : 1 ≤ M.rank := by
     calc
@@ -1249,25 +1248,25 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
     phi_nonneg := by
       intro S _ _ emb n T
       by_cases h : 0 < croftonWidth (Finset.univ.map emb)
-      · simp only [dif_pos h]; positivity
-      · simp only [dif_neg h]; split_ifs <;> norm_num
+      · simp only [dite_eq_left h]; positivity
+      · simp only [dite_eq_right h]; split_ifs <;> norm_num
     phi_zero := by
       intro S _ _ emb n
       by_cases h : 0 < croftonWidth (Finset.univ.map emb)
-      · simp only [dif_pos h]
+      · simp only [dite_eq_left h]
         have hz : ∀ x₀ x₁ hne hcov,
             twoPointToMat x₀ x₁ hne hcov (0 : PlacedTensor ℂ S n) = 0 :=
           fun _ _ _ _ => by ext i j; rfl
         rw [hz, Matrix.rank_zero, Nat.cast_zero]
-      · simp [dif_neg h]
+      · simp [dite_eq_right h]
     mono_restrict := by
       intro S _ _ emb n m f T
       by_cases h : 0 < croftonWidth (Finset.univ.map emb)
-      · simp only [dif_pos h]
+      · simp only [dite_eq_left h]
         norm_cast
         rw [twoPointToMat_restrict]
         exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_mul_le_right _ _)
-      · simp only [dif_neg h]
+      · simp only [dite_eq_right h]
         by_cases hT : T = 0
         · subst hT
           have h0 : PlacedTensor.restrict f (0 : PlacedTensor ℂ S n) = 0 := by
@@ -1277,7 +1276,7 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
     mul_tprod := by
       intro S _ _ emb n₁ n₂ T₁ T₂
       by_cases h : 0 < croftonWidth (Finset.univ.map emb)
-      · simp only [dif_pos h]
+      · simp only [dite_eq_left h]
         norm_cast
         set ex := (twoPoint_emb_pos_iff emb).mp h
         set x₀ := Classical.choose ex.1
@@ -1313,7 +1312,7 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
             rcases hcov x with rfl | rfl <;> simp [twoPointPairIdxEquiv, hne.symm]
           rw [← he₁, ← he₂]
         rw [hre, Matrix.rank_reindex, rank_kron_mul]
-      · simp only [dif_neg h]
+      · simp only [dite_eq_right h]
         have hzero : PlacedTensor.tprod T₁ T₂ = 0 ↔ T₁ = 0 ∨ T₂ = 0 := by
           constructor
           · intro hp
@@ -1347,7 +1346,7 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
           simp [h1, h2, hnz]
     add_dsum := by
       intro S _ _ emb n₁ n₂ T₁ T₂ h
-      simp only [dif_pos h]
+      simp only [dite_eq_left h]
       norm_cast
       set ex := (twoPoint_emb_pos_iff emb).mp h
       set x₀ := Classical.choose ex.1
@@ -1371,7 +1370,7 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
         · have hall : ∀ x, ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x + n₂ x)).symm
               (finSumFinEquiv (Sum.inl a), finSumFinEquiv (Sum.inl b)) x : ℕ) < n₁ x := fun x => by
             rcases hcov x with rfl | rfl <;> simp [twoPointPairIdxEquiv, hne.symm, a.isLt, b.isLt]
-          rw [dif_pos hall]
+          rw [dite_eq_left hall]
           simp only [Matrix.fromBlocks_apply₁₁]
           congr 1
           ext x
@@ -1385,7 +1384,7 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
             have := hc x₀
             simp [twoPointPairIdxEquiv] at this
             omega
-          rw [dif_neg hn1, dif_neg hn2]
+          rw [dite_eq_right hn1, dite_eq_right hn2]
           simp
         · have hn1 : ¬ ∀ x, ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x + n₂ x)).symm
               (finSumFinEquiv (Sum.inr a), finSumFinEquiv (Sum.inl b)) x : ℕ) < n₁ x := fun hc => by
@@ -1396,7 +1395,7 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
             have := hc x₁
             simp [twoPointPairIdxEquiv, hne.symm] at this
             omega
-          rw [dif_neg hn1, dif_neg hn2]
+          rw [dite_eq_right hn1, dite_eq_right hn2]
           simp
         · have hn1 : ¬ ∀ x, ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x + n₂ x)).symm
               (finSumFinEquiv (Sum.inr a), finSumFinEquiv (Sum.inr b)) x : ℕ) < n₁ x := fun hc => by
@@ -1405,7 +1404,7 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
           have hall : ∀ x, n₁ x ≤ ((twoPointPairIdxEquiv x₀ x₁ hne hcov (fun x => n₁ x + n₂ x)).symm
               (finSumFinEquiv (Sum.inr a), finSumFinEquiv (Sum.inr b)) x : ℕ) := fun x => by
             rcases hcov x with rfl | rfl <;> simp [twoPointPairIdxEquiv, hne.symm]
-          rw [dif_neg hn1, dif_pos hall]
+          rw [dite_eq_right hn1, dite_eq_left hall]
           simp only [Matrix.fromBlocks_apply₂₂]
           congr 1
           ext x
@@ -1413,7 +1412,7 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
       rw [hre, Matrix.rank_reindex, rank_fromBlocks_diag]
     calib_shared := by
       intro S _ _ emb I d hd h
-      simp only [dif_pos h]
+      simp only [dite_eq_left h]
       set ex := (twoPoint_emb_pos_iff emb).mp h
       set x₀ := Classical.choose ex.1
       set x₁ := Classical.choose ex.2
@@ -1424,7 +1423,7 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
         exact absurd this (by decide)
       have hcov : ∀ x, x = x₀ ∨ x = x₁ := twoPoint_cov emb x₀ x₁ hx₀ hx₁
       have hΔuniv : croftonWidth (Finset.univ.map emb) = 1 := by
-        rw [twoPoint_croftonWidth_eq, if_pos]
+        rw [twoPoint_croftonWidth_eq, ite_eq_left]
         simp only [Finset.mem_map, Finset.mem_univ, true_and]
         exact ⟨⟨x₀, hx₀⟩, ⟨x₁, hx₁⟩⟩
       have hΔI : croftonWidth (I.map emb) =
@@ -1444,8 +1443,8 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
       · have hpos : croftonWidth (I.map emb) = 1 := by simp [hΔI, hx0, hx1]
         have heq_w : (if x₀ ∈ I ∧ x₁ ∈ I then (1 : ℝ) else 0) / 1 = 1 := by simp [hx0, hx1]
         rw [heq_w, Real.rpow_one]
-        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin d := finCongr (if_pos hx0)
-        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin d := finCongr (if_pos hx1)
+        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin d := finCongr (ite_eq_left hx0)
+        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin d := finCongr (ite_eq_left hx1)
         have hmat : Matrix.reindex e₀ e₁
             (twoPointToMat x₀ x₁ hne hcov (PlacedTensor.sharedIndex (R := ℂ) I d)) =
             (1 : Matrix (Fin d) (Fin d) ℂ) := by
@@ -1480,8 +1479,8 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
         rw [hrank]
       · have heq_w : (if x₀ ∈ I ∧ x₁ ∈ I then (1 : ℝ) else 0) / 1 = 0 := by simp [hx0, hx1]
         rw [heq_w, Real.rpow_zero]
-        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin d := finCongr (if_pos hx0)
-        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin 1 := finCongr (if_neg hx1)
+        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin d := finCongr (ite_eq_left hx0)
+        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin 1 := finCongr (ite_eq_right hx1)
         have hmat : Matrix.reindex e₀ e₁
             (twoPointToMat x₀ x₁ hne hcov (PlacedTensor.sharedIndex (R := ℂ) I d)) =
             fun (_ : Fin d) (_ : Fin 1) => (1 : ℂ) := by
@@ -1512,8 +1511,8 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
         rw [hrank, Nat.cast_one]
       · have heq_w : (if x₀ ∈ I ∧ x₁ ∈ I then (1 : ℝ) else 0) / 1 = 0 := by simp [hx0, hx1]
         rw [heq_w, Real.rpow_zero]
-        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin 1 := finCongr (if_neg hx0)
-        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin d := finCongr (if_pos hx1)
+        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin 1 := finCongr (ite_eq_right hx0)
+        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin d := finCongr (ite_eq_left hx1)
         have hmat : Matrix.reindex e₀ e₁
             (twoPointToMat x₀ x₁ hne hcov (PlacedTensor.sharedIndex (R := ℂ) I d)) =
             fun (_ : Fin 1) (_ : Fin d) => (1 : ℂ) := by
@@ -1544,8 +1543,8 @@ theorem nonempty_twoPoint_croftonSpectralSystem :
         rw [hrank, Nat.cast_one]
       · have heq_w : (if x₀ ∈ I ∧ x₁ ∈ I then (1 : ℝ) else 0) / 1 = 0 := by simp [hx0, hx1]
         rw [heq_w, Real.rpow_zero]
-        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin 1 := finCongr (if_neg hx0)
-        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin 1 := finCongr (if_neg hx1)
+        let e₀ : Fin (if x₀ ∈ I then d else 1) ≃ Fin 1 := finCongr (ite_eq_right hx0)
+        let e₁ : Fin (if x₁ ∈ I then d else 1) ≃ Fin 1 := finCongr (ite_eq_right hx1)
         have hmat : Matrix.reindex e₀ e₁
             (twoPointToMat x₀ x₁ hne hcov (PlacedTensor.sharedIndex (R := ℂ) I d)) =
             fun (_ : Fin 1) (_ : Fin 1) => (d : ℂ) := by
@@ -1637,7 +1636,7 @@ private lemma sharedIndex_fin3_ne_zero (d : ℕ) (hd : 2 ≤ d) :
   rw [Finset.sum_eq_single ⟨0, lt_of_lt_of_le (by norm_num) hd⟩]
   · simp
   · intro k _ hk
-    rw [if_neg]
+    rw [ite_eq_right]
     intro h
     have h0 := h 0 (Finset.mem_univ _)
     apply hk
@@ -1662,8 +1661,8 @@ theorem cw_cut_rank_all (d : ℕ) (hd : 2 ≤ d) (A : Finset (Fin 3)) :
       rw [flattenCut_rank_empty (littleCW d) (littleCW_ne_zero d hd),
         flattenCut_rank_empty (PlacedTensor.sharedIndex (R := ℂ) Finset.univ d)
           (sharedIndex_fin3_ne_zero d hd)]
-    · rw [cw_cut_rank_eq d hd A (Finset.nonempty_iff_ne_empty.mpr hne) hnu,
-        sharedIndex_cut_rank_eq d (by omega) A (Finset.nonempty_iff_ne_empty.mpr hne) hnu]
+    · rw [cw_cut_rank_eq d hd A (Finset.ne_empty_iff_nonempty.mp hne) hnu,
+        sharedIndex_cut_rank_eq d (by omega) A (Finset.ne_empty_iff_nonempty.mp hne) hnu]
 
 /-- **Bipartite Cut-Rank Impossibility on `Fin 3`:**
 On any equilateral triangle of positive side `L` and width `(3/2) * L`, `softRank sys emb`
@@ -1708,7 +1707,7 @@ theorem no_cutRank_only_croftonSpectralSystem_fin3 {X : Type*} [CroftonSpace X]
     fun idx => if idx 0 = idx 1 ∧ idx 1 = idx 2 then 1 else 0
   let n_si : BondProfile (Fin 3) :=
     fun x => if x ∈ (Finset.univ : Finset (Fin 3)) then 25 else 1
-  have hn_si : ∀ x : Fin 3, n_si x = 25 := fun _ => if_pos (Finset.mem_univ _)
+  have hn_si : ∀ x : Fin 3, n_si x = 25 := fun _ => ite_eq_left (Finset.mem_univ _)
   let fFwd : ∀ x : Fin 3, Matrix (Fin 25) (Fin (n_si x)) ℂ :=
     fun _ r c => if r.val = c.val then 1 else 0
   let fBwd : ∀ x : Fin 3, Matrix (Fin (n_si x)) (Fin 25) ℂ :=
@@ -1722,7 +1721,7 @@ theorem no_cutRank_only_croftonSpectralSystem_fin3 {X : Type*} [CroftonSpace X]
     · by_cases h12 : (i 1).val = (i 2).val
       · have h0lt : (i 0).val < 25 := by simpa [hn_si 0] using (i 0).isLt
         let k₀ : Fin 25 := ⟨(i 0).val, h0lt⟩
-        rw [if_pos ⟨h01, h12⟩, Finset.sum_eq_single k₀]
+        rw [ite_eq_left ⟨h01, h12⟩, Finset.sum_eq_single k₀]
         · have hall : ∀ x : Fin 3, x ∈ (Finset.univ : Finset (Fin 3)) → (i x).val = k₀.val := by
             intro x _; fin_cases x <;> [rfl; exact h01.symm; exact h12.symm.trans h01.symm]
           simp [hall]
@@ -1730,24 +1729,24 @@ theorem no_cutRank_only_croftonSpectralSystem_fin3 {X : Type*} [CroftonSpace X]
           have hfalse : ¬ (∀ x : Fin 3, x ∈ (Finset.univ : Finset (Fin 3)) → (i x).val = k.val) := by
             intro h
             exact hk (Fin.ext (by simpa [k₀] using (h 0 (Finset.mem_univ _)).symm))
-          rw [if_neg hfalse]
+          rw [ite_eq_right hfalse]
         · intro hm; exact absurd (Finset.mem_univ k₀) hm
-      · rw [if_neg (by tauto)]
+      · rw [ite_eq_right (by tauto)]
         refine Finset.sum_eq_zero fun k _ => ?_
         have hfalse : ¬ (∀ x : Fin 3, x ∈ (Finset.univ : Finset (Fin 3)) → (i x).val = k.val) := by
           intro h
           have h1 := h 1 (Finset.mem_univ _)
           have h2 := h 2 (Finset.mem_univ _)
           exact h12 (h1.trans h2.symm)
-        rw [if_neg hfalse]
-    · rw [if_neg (by tauto)]
+        rw [ite_eq_right hfalse]
+    · rw [ite_eq_right (by tauto)]
       refine Finset.sum_eq_zero fun k _ => ?_
       have hfalse : ¬ (∀ x : Fin 3, x ∈ (Finset.univ : Finset (Fin 3)) → (i x).val = k.val) := by
         intro h
         have h0 := h 0 (Finset.mem_univ _)
         have h1 := h 1 (Finset.mem_univ _)
         exact h01 (h0.trans h1.symm)
-      rw [if_neg hfalse]
+      rw [ite_eq_right hfalse]
   have hfwd : PlacedTensor.restrict fFwd (PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25) = ghz25 := by
     ext idx
     simp only [PlacedTensor.restrict, fFwd]
@@ -1771,7 +1770,7 @@ theorem no_cutRank_only_croftonSpectralSystem_fin3 {X : Type*} [CroftonSpace X]
       have hx_val : (idx x₀).val ≠ (i x₀).val := by
         intro heq; apply hx₀; apply Fin.ext; simpa [i₀] using heq.symm
       have hp0 : (∏ x : Fin 3, (if (idx x).val = (i x).val then (1 : ℂ) else 0)) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ x₀) (if_neg hx_val)
+        Finset.prod_eq_zero (Finset.mem_univ x₀) (ite_eq_right hx_val)
       rw [hp0, zero_mul]
     · intro hm; exact absurd (Finset.mem_univ i₀) hm
   have hbwd : PlacedTensor.restrict fBwd ghz25 = PlacedTensor.sharedIndex (R := ℂ) Finset.univ 25 := by
@@ -1797,7 +1796,7 @@ theorem no_cutRank_only_croftonSpectralSystem_fin3 {X : Type*} [CroftonSpace X]
       have hx_val : (idx x₀).val ≠ (i x₀).val := by
         intro heq; apply hx₀; apply Fin.ext; simpa [i₀] using heq.symm
       have hp0 : (∏ x : Fin 3, (if (idx x).val = (i x).val then (1 : ℂ) else 0)) = 0 :=
-        Finset.prod_eq_zero (Finset.mem_univ x₀) (if_neg hx_val)
+        Finset.prod_eq_zero (Finset.mem_univ x₀) (ite_eq_right hx_val)
       rw [hp0, zero_mul]
     · intro hm; exact absurd (Finset.mem_univ i₀) hm
   have hphi_eq : sys.phi emb (fun _ => 25) ghz25 =

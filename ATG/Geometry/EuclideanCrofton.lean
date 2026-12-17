@@ -81,28 +81,28 @@ theorem croftonWidth_triple {X : Type*} [CroftonSpace X] (x₀ x₁ x₂ : X)
       cases h2' : CroftonSpace.side w x₂ <;> simp_all [U₁, U₂]
   have hU012 : separatingWalls ({x₀, x₁, x₂} : Finset X) = U₀ ∪ U₁ ∪ U₂ := by
     ext w
-    simp only [separatingWalls, Set.mem_setOf_eq, Set.mem_union, Finset.mem_insert,
+    simp only [separatingWalls, Set.mem_ofPred_eq, Set.mem_union, Finset.mem_insert,
       Finset.mem_singleton, U₀, U₁, U₂]
     cases h0' : CroftonSpace.side w x₀ <;> cases h1' : CroftonSpace.side w x₁ <;>
       cases h2' : CroftonSpace.side w x₂ <;> simp [h0', h1', h2']
   have hU01 : separatingWalls ({x₀, x₁} : Finset X) = U₀ ∪ U₁ := by
     ext w
-    simp only [separatingWalls, Set.mem_setOf_eq, Set.mem_union, Finset.mem_insert,
+    simp only [separatingWalls, Set.mem_ofPred_eq, Set.mem_union, Finset.mem_insert,
       Finset.mem_singleton, U₀, U₁]
     cases h0' : CroftonSpace.side w x₀ <;> cases h1' : CroftonSpace.side w x₁ <;>
-      cases h2' : CroftonSpace.side w x₂ <;> simp [h0', h1', h2']
+      cases h2' : CroftonSpace.side w x₂ <;> simp [h0', h1']
   have hU12 : separatingWalls ({x₁, x₂} : Finset X) = U₁ ∪ U₂ := by
     ext w
-    simp only [separatingWalls, Set.mem_setOf_eq, Set.mem_union, Finset.mem_insert,
+    simp only [separatingWalls, Set.mem_ofPred_eq, Set.mem_union, Finset.mem_insert,
       Finset.mem_singleton, U₁, U₂]
     cases h0' : CroftonSpace.side w x₀ <;> cases h1' : CroftonSpace.side w x₁ <;>
-      cases h2' : CroftonSpace.side w x₂ <;> simp [h0', h1', h2']
+      cases h2' : CroftonSpace.side w x₂ <;> simp [h1', h2']
   have hU02 : separatingWalls ({x₀, x₂} : Finset X) = U₀ ∪ U₂ := by
     ext w
-    simp only [separatingWalls, Set.mem_setOf_eq, Set.mem_union, Finset.mem_insert,
+    simp only [separatingWalls, Set.mem_ofPred_eq, Set.mem_union, Finset.mem_insert,
       Finset.mem_singleton, U₀, U₂]
     cases h0' : CroftonSpace.side w x₀ <;> cases h1' : CroftonSpace.side w x₁ <;>
-      cases h2' : CroftonSpace.side w x₂ <;> simp [h0', h1', h2']
+      cases h2' : CroftonSpace.side w x₂ <;> simp [h0', h2']
   have hμ012 : CroftonSpace.mu (separatingWalls ({x₀, x₁, x₂} : Finset X)) =
       CroftonSpace.mu U₀ + CroftonSpace.mu U₁ + CroftonSpace.mu U₂ := by
     rw [hU012, measure_union (Disjoint.union_left hdisj02 hdisj12) hmU₂,
@@ -259,7 +259,7 @@ lemma euc2_cut_finite (I : Finset (Euc 2)) :
         ≤ euc2WallMu (Set.univ ×ˢ Set.Icc (-R) R) := measure_mono hsub
     _ = (1 / 2 : ℝ≥0∞) *
           ((volume.restrict (Set.Ico (0 : ℝ) (2 * Real.pi))) Set.univ * volume (Set.Icc (-R) R)) := by
-      simp only [euc2WallMu, Measure.coe_smul, Pi.smul_apply, smul_eq_mul, Measure.prod_prod]
+      simp only [euc2WallMu, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Measure.prod_prod]
     _ < ⊤ := by
       rw [Measure.restrict_apply_univ, Real.volume_Ico, Real.volume_Icc]
       exact ENNReal.mul_lt_top (by norm_num) (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top)
@@ -392,7 +392,7 @@ private lemma euc2_measure_eq_integral (I : Finset (Euc 2)) (hne : I.Nonempty) :
     have hset : Prod.mk θ ⁻¹' S_sep =
         Set.Ico (I.inf' hne (fun x => proj2 θ x)) (I.sup' hne (fun x => proj2 θ x)) := by
       ext t
-      simp only [Set.mem_preimage, Set.mem_setOf_eq, Set.mem_Ico, S_sep, euc2Side,
+      simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_Ico, S_sep, euc2Side,
         decide_eq_false_iff_not, decide_eq_true_eq, not_le]
       constructor
       · rintro ⟨⟨x, hx, hlt⟩, ⟨y, hy, hle⟩⟩
@@ -763,5 +763,190 @@ theorem euc2_rect_croftonWidth (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     simpa using integral_abs_cos_sub 0
   rw [hcos0]
   ring
+
+/-!
+## 4. Calibrated 1D Euclidean Crofton Space (`D = 1`)
+Walls on `ℝ` are thresholds `t : ℝ`, with half-space `x 0 ≤ t` and scaled Lebesgue measure
+`euc1WallMu = 2 • volume` so `croftonWidth I = max I - min I` and `croftonDist x y = dist x y`.
+-/
+
+/-- 1D kinematic wall measure `2 dt` on `ℝ`. -/
+def euc1WallMu : Measure ℝ :=
+  (2 : ℝ≥0∞) • volume
+
+/-- Side classification for threshold `t : ℝ` and point `x : Euc 1`: `true` iff `x 0 ≤ t`. -/
+def euc1Side (t : ℝ) (x : Euc 1) : Bool :=
+  decide (x 0 ≤ t)
+
+lemma measurableSet_euc1Side_false (x : Euc 1) :
+    MeasurableSet {t : ℝ | euc1Side t x = false} := by
+  have hset : {t : ℝ | euc1Side t x = false} = Set.Iio (x 0) := by
+    ext t
+    simp [euc1Side, Set.mem_Iio]
+  rw [hset]
+  exact measurableSet_Iio
+
+lemma measurableSet_euc1Side_true (x : Euc 1) :
+    MeasurableSet {t : ℝ | euc1Side t x = true} := by
+  have hset : {t : ℝ | euc1Side t x = true} = Set.Ici (x 0) := by
+    ext t
+    simp [euc1Side, Set.mem_Ici]
+  rw [hset]
+  exact measurableSet_Ici
+
+lemma euc1_separatingWalls_eq_Ico (I : Finset (Euc 1)) (hne : I.Nonempty) :
+    {t : ℝ | (∃ x ∈ I, euc1Side t x = false) ∧ (∃ y ∈ I, euc1Side t y = true)} =
+      Set.Ico (I.inf' hne (fun x => x 0)) (I.sup' hne (fun x => x 0)) := by
+  ext t
+  simp only [Set.mem_ofPred_eq, Set.mem_Ico, euc1Side, decide_eq_false_iff_not,
+    decide_eq_true_eq, not_le]
+  constructor
+  · rintro ⟨⟨x, hx, hlt⟩, ⟨y, hy, hle⟩⟩
+    exact ⟨(Finset.inf'_le (fun z => z 0) hy).trans hle,
+      hlt.trans_le (Finset.le_sup' (fun z => z 0) hx)⟩
+  · rintro ⟨hinf, hsup⟩
+    obtain ⟨x, hx, hxmax⟩ := Finset.exists_mem_eq_sup' hne (fun z => z 0)
+    obtain ⟨y, hy, hymin⟩ := Finset.exists_mem_eq_inf' hne (fun z => z 0)
+    exact ⟨⟨x, hx, hxmax ▸ hsup⟩, ⟨y, hy, hymin ▸ hinf⟩⟩
+
+lemma euc1_cut_finite (I : Finset (Euc 1)) :
+    euc1WallMu {t : ℝ | (∃ x ∈ I, euc1Side t x = false) ∧ (∃ y ∈ I, euc1Side t y = true)} < ⊤ := by
+  by_cases hne : I.Nonempty
+  · rw [euc1_separatingWalls_eq_Ico I hne]
+    simp only [euc1WallMu, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Real.volume_Ico]
+    exact ENNReal.mul_lt_top (by norm_num) ENNReal.ofReal_lt_top
+  · have he : I = ∅ := Finset.not_nonempty_iff_eq_empty.mp hne
+    subst he
+    simp [euc1WallMu]
+
+instance instCroftonSpaceEuc1 : CroftonSpace (Euc 1) where
+  Wall := ℝ
+  instMeas := inferInstance
+  mu := euc1WallMu
+  side := euc1Side
+  cut_finite := euc1_cut_finite
+
+@[simp] private lemma euc1_side_eq (t : ℝ) (x : Euc 1) :
+    CroftonSpace.side t x = euc1Side t x := rfl
+
+@[simp] private lemma euc1_mu_eq (s : Set ℝ) :
+    CroftonSpace.mu (X := Euc 1) s = euc1WallMu s := rfl
+
+/-- Exact 1D Crofton span: `croftonWidth I = max I - min I` for any nonempty `I : Finset (Euc 1)`. -/
+theorem euc1_croftonWidth_eq_span (I : Finset (Euc 1)) (hne : I.Nonempty) :
+    croftonWidth I = I.sup' hne (fun x => x 0) - I.inf' hne (fun x => x 0) := by
+  unfold croftonWidth
+  have hS_eq :
+      separatingWalls I =
+        {t : ℝ | (∃ x ∈ I, euc1Side t x = false) ∧ (∃ y ∈ I, euc1Side t y = true)} := rfl
+  rw [hS_eq, euc1_mu_eq, euc1_separatingWalls_eq_Ico I hne]
+  simp only [euc1WallMu, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Real.volume_Ico]
+  have hle : I.inf' hne (fun x => x 0) ≤ I.sup' hne (fun x => x 0) := by
+    obtain ⟨x, hx⟩ := hne
+    exact (Finset.inf'_le (fun z => z 0) hx).trans (Finset.le_sup' (fun z => z 0) hx)
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by linarith)]
+  norm_num
+  ring
+
+/-- **1D Euclidean Crofton Distance Calibration:** `croftonDist x y = dist x y` for all `x, y ∈ ℝ¹`. -/
+theorem euc1_dist_calib (x y : Euc 1) :
+    croftonDist x y = dist x y := by
+  classical
+  let I : Finset (Euc 1) := {x, y}
+  have hne : I.Nonempty := ⟨x, by simp [I]⟩
+  have hspan_I := euc1_croftonWidth_eq_span I hne
+  have hI_eq : (letI := Classical.propDecidable; ({x, y} : Finset (Euc 1))) = I := by
+    ext z; simp [I]
+  unfold croftonDist
+  rw [hI_eq, hspan_I]
+  have hsup : I.sup' hne (fun z => z 0) = max (x 0) (y 0) := by
+    apply le_antisymm
+    · refine Finset.sup'_le _ _ fun z hz => ?_
+      simp only [I, Finset.mem_insert, Finset.mem_singleton] at hz
+      rcases hz with rfl | rfl
+      · exact le_max_left _ _
+      · exact le_max_right _ _
+    · have hxI : x ∈ I := Finset.mem_insert_self x {y}
+      have hyI : y ∈ I := Finset.mem_insert_of_mem (Finset.mem_singleton_self y)
+      exact max_le (Finset.le_sup' (fun z : Euc 1 => z 0) hxI)
+        (Finset.le_sup' (fun z : Euc 1 => z 0) hyI)
+  have hinf : I.inf' hne (fun z => z 0) = min (x 0) (y 0) := by
+    apply le_antisymm
+    · have hxI : x ∈ I := Finset.mem_insert_self x {y}
+      have hyI : y ∈ I := Finset.mem_insert_of_mem (Finset.mem_singleton_self y)
+      exact le_min (Finset.inf'_le (fun z : Euc 1 => z 0) hxI)
+        (Finset.inf'_le (fun z : Euc 1 => z 0) hyI)
+    · refine Finset.le_inf' _ _ fun z hz => ?_
+      simp only [I, Finset.mem_insert, Finset.mem_singleton] at hz
+      rcases hz with rfl | rfl
+      · exact min_le_left _ _
+      · exact min_le_right _ _
+  have hdist : dist x y = |x 0 - y 0| := by
+    rw [EuclideanSpace.dist_eq]
+    simp [Real.dist_eq, sq_abs, Real.sqrt_sq_eq_abs]
+  rw [hsup, hinf, hdist, max_sub_min_eq_abs]
+  exact abs_sub_comm _ _
+
+/-- Canonical `CalibratedEuclideanCrofton 1` instance on `ℝ¹`. -/
+instance instCalibratedEuclideanCrofton1 : CalibratedEuclideanCrofton 1 where
+  toCroftonSpace := instCroftonSpaceEuc1
+  dist_calib := euc1_dist_calib
+  translate_inv := by
+    intro v I
+    unfold croftonWidth
+    congr 1
+    let S_I : Set ℝ := separatingWalls I
+    let S_Iv : Set ℝ := separatingWalls (I.image (· + v))
+    have hpre : S_Iv = (fun t => t + (-v 0)) ⁻¹' S_I := by
+      ext t
+      simp only [Set.mem_preimage, S_Iv, S_I, separatingWalls, euc1_side_eq,
+        Finset.mem_image, euc1Side, decide_eq_false_iff_not, decide_eq_true_eq, not_le]
+      constructor
+      · rintro ⟨⟨x', ⟨x, hx, rfl⟩, hlt⟩, ⟨y', ⟨y, hy, rfl⟩, hle⟩⟩
+        simp only [PiLp.add_apply] at hlt hle
+        exact ⟨⟨x, hx, by linarith⟩, ⟨y, hy, by linarith⟩⟩
+      · rintro ⟨⟨x, hx, hlt⟩, ⟨y, hy, hle⟩⟩
+        refine ⟨⟨x + v, ⟨x, hx, rfl⟩, ?_⟩, ⟨y + v, ⟨y, hy, rfl⟩, ?_⟩⟩ <;>
+          simp only [PiLp.add_apply] <;> linarith
+    change (euc1WallMu S_Iv).toReal = (euc1WallMu S_I).toReal
+    rw [hpre]
+    simp only [euc1WallMu, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, measure_preimage_add_right]
+  dilate_homog := by
+    intro c hc I
+    rcases eq_or_lt_of_le hc with rfl | hc_pos
+    · have hsub : I.image ((0 : ℝ) • ·) ⊆ ({0} : Finset (Euc 1)) := by
+        intro y hy
+        obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
+        simp
+      have hle := croftonWidth_mono hsub
+      rw [croftonWidth_singleton] at hle
+      have hge := croftonWidth_nonneg (I.image ((0 : ℝ) • ·))
+      linarith
+    · unfold croftonWidth
+      let S_I : Set ℝ := separatingWalls I
+      let S_Ic : Set ℝ := separatingWalls (I.image (c • ·))
+      have hpre : S_Ic = (fun t => c⁻¹ * t) ⁻¹' S_I := by
+        ext t
+        simp only [Set.mem_preimage, S_Ic, S_I, separatingWalls, euc1_side_eq,
+          Finset.mem_image, euc1Side, decide_eq_false_iff_not, decide_eq_true_eq, not_le]
+        constructor
+        · rintro ⟨⟨x', ⟨x, hx, rfl⟩, hlt⟩, ⟨y', ⟨y, hy, rfl⟩, hle⟩⟩
+          simp only [PiLp.smul_apply, smul_eq_mul] at hlt hle
+          refine ⟨⟨x, hx, ?_⟩, ⟨y, hy, ?_⟩⟩
+          · rw [inv_mul_eq_div, div_lt_iff₀ hc_pos]; linarith
+          · rw [inv_mul_eq_div, le_div_iff₀ hc_pos]; linarith
+        · rintro ⟨⟨x, hx, hlt⟩, ⟨y, hy, hle⟩⟩
+          refine ⟨⟨c • x, ⟨x, hx, rfl⟩, ?_⟩, ⟨c • y, ⟨y, hy, rfl⟩, ?_⟩⟩ <;>
+            simp only [PiLp.smul_apply, smul_eq_mul]
+          · rw [inv_mul_eq_div, div_lt_iff₀ hc_pos] at hlt; linarith
+          · rw [inv_mul_eq_div, le_div_iff₀ hc_pos] at hle; linarith
+      have hmeas_eq : euc1WallMu S_Ic = ENNReal.ofReal c * euc1WallMu S_I := by
+        rw [hpre]
+        simp only [euc1WallMu, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+        rw [Real.volume_preimage_mul_left (inv_ne_zero hc_pos.ne'), inv_inv, abs_of_pos hc_pos]
+        ring
+      change (1 / 2 : ℝ) * (euc1WallMu S_Ic).toReal = c * ((1 / 2 : ℝ) * (euc1WallMu S_I).toReal)
+      rw [hmeas_eq, ENNReal.toReal_mul, ENNReal.toReal_ofReal hc_pos.le]
+      ring
 
 end ATG.Geometry

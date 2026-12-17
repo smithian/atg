@@ -9,7 +9,7 @@ if grep -rnE "(^|[^[:alnum:]_])(skipKernelTC|implemented_by|extern|native_decide
 fi
 echo "PASS: Zero cheat tokens in ATG/ and ATG.lean."
 
-echo "=== 2. Scanning 12 verified modules for proof sorrys ==="
+echo "=== 2. Scanning 13 verified modules for proof sorrys ==="
 if grep -rnE "^[[:space:]]*sorry([^[:alnum:]_]|$)|([^[:alnum:]_]|^)by[[:space:]]+sorry([^[:alnum:]_]|$)" \
   ATG/Tier1 ATG/Tier2 ATG/Geometry \
   ATG/Tier3/Mod2CutRigidity.lean \
@@ -17,11 +17,12 @@ if grep -rnE "^[[:space:]]*sorry([^[:alnum:]_]|$)|([^[:alnum:]_]|^)by[[:space:]]
   ATG/Tier3/CroftonCutEnergy.lean \
   ATG/Tier3/ChevalleySliceRank.lean \
   ATG/Tier3/TwoErrorMatrix.lean \
-  ATG/Tier3/TwoErrorDiagram.lean; then
+  ATG/Tier3/TwoErrorDiagram.lean \
+  ATG/Tier3/HolographicEntropyCone.lean; then
   echo "FAIL: Found sorry in verified modules!"
   exit 1
 fi
-echo "PASS: Zero proof sorrys in all 12 verified modules."
+echo "PASS: Zero proof sorrys in all 13 verified modules."
 
 if [[ "${1:-}" == "--full-clean" ]]; then
   echo "=== 3. Running full clean Lean 4 build (lake clean && lake build) ==="
@@ -32,7 +33,11 @@ else
 fi
 lake build
 
-echo "=== 4. Running Lean kernel #print axioms audit ==="
+echo "=== 4. Running built-in Lean kernel checker (lake env leanchecker ATG) ==="
+lake env leanchecker ATG
+echo "PASS: leanchecker verified all exported declarations."
+
+echo "=== 5. Running Lean kernel #print axioms audit ==="
 axioms_out="$(lake env lean --stdin <<'EOF'
 import ATG
 
@@ -142,6 +147,31 @@ import ATG
 #print axioms ATG.Geometry.hypRegularPolygon_erase_croftonWidth
 #print axioms ATG.Geometry.hypRegularPentagon_strict_separation_at_5000
 #print axioms ATG.Geometry.cw5_flat_no_separation_at_5000
+#print axioms ATG.Tier3.crossesCut_compl
+#print axioms ATG.Tier3.cutDim_compl
+#print axioms ATG.Tier3.diagramCutEntropy_compl
+#print axioms ATG.Tier3.sharedIndexDiagram_cutEntropy_sa
+#print axioms ATG.Tier3.wireDiagram_C5_orbit1_sa
+#print axioms ATG.Tier3.wireDiagram_C5_orbit2_mmi
+#print axioms ATG.Tier3.wireDiagram_C5_orbit3_uplifted_mmi
+#print axioms ATG.Tier3.wireDiagram_C5_orbit4_cyclic
+#print axioms ATG.Tier3.wireDiagram_C5_orbit5
+#print axioms ATG.Tier3.wireDiagram_C5_orbit6
+#print axioms ATG.Tier3.wireDiagram_C5_orbit7
+#print axioms ATG.Tier3.wireDiagram_C5_orbit8
+#print axioms ATG.Tier3.wireDiagram_satisfies_complete_C5_cone
+#print axioms ATG.Tier3.ghz4_violates_C5_orbits_2_to_8
+#print axioms ATG.Geometry.arcosh_one_add_mul_lt
+#print axioms ATG.Geometry.hypRegularPolygon_chord_lt_side_add_two_log_two
+#print axioms ATG.Geometry.exists_finite_hypRegularPolygon_gamma_ge
+#print axioms ATG.Geometry.all_k_finite_hyperbolic_separation_at_pow
+#print axioms ATG.Geometry.all_k_flat_no_separation_at_pow
+#print axioms ATG.Geometry.euc1_croftonWidth_eq_span
+#print axioms ATG.Geometry.euc1_dist_calib
+#print axioms ATG.Tier3.euc1_two_error_croftonCutEnergy_bound
+#print axioms ATG.Tier3.prime_two_error_cayleyHyperdet_ne_zero
+#print axioms ATG.Tier3.unquantized_continuous_rank_collapse
+#print axioms ATG.Tier3.unquantized_placedTensor_rank_collapse
 EOF
 )"
 echo "${axioms_out}"
@@ -154,8 +184,8 @@ out = sys.argv[1]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 entries = re.findall(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", out, flags=re.S)
 dep_lines = [ln.strip() for ln in out.splitlines() if "depends on axioms:" in ln]
-if len(entries) != 106 or len(dep_lines) != 106:
-    print(f"FAIL: Expected 106 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
+if len(entries) != 131 or len(dep_lines) != 131:
+    print(f"FAIL: Expected 131 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
     sys.exit(1)
 for thm, body in entries:
     axs = {a.strip() for a in body.split(",") if a.strip()}

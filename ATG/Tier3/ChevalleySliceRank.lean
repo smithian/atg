@@ -105,7 +105,7 @@ lemma evalMultilinear_single {R : Type*} [CommRing R] {k : ℕ} {n : Fin k → �
   classical
   dsimp [evalMultilinear]
   rw [Finset.sum_eq_single idx₀]
-  · simp [Pi.single_apply]
+  · simp
   · intro idx _ hne
     have hex : ∃ s : Fin k, idx s ≠ idx₀ s := by
       by_contra h
@@ -113,7 +113,7 @@ lemma evalMultilinear_single {R : Type*} [CommRing R] {k : ℕ} {n : Fin k → �
       exact hne (funext h)
     obtain ⟨s₀, hs₀⟩ := hex
     have hprod0 : (∏ m : Fin k, (Pi.single (idx₀ m) (1 : R) : Fin (n m) → R) (idx m)) = 0 :=
-      Finset.prod_eq_zero (Finset.mem_univ s₀) (by simp [Pi.single_apply, hs₀])
+      Finset.prod_eq_zero (Finset.mem_univ s₀) (by simp [hs₀])
     rw [hprod0, mul_zero]
   · intro hm; exact absurd (Finset.mem_univ idx₀) hm
 
@@ -415,7 +415,7 @@ theorem vanishesOnSubspaces_implies_kSliceDecomp {F : Type*} [Field F] {k : ℕ}
       have hidx_eq : (⟨(emb β).val, hlt⟩ : Fin (Module.finrank F (U m))) = β := Fin.ext rfl
       have hu : uFn m (emb β) (idx m) = (b m).repr (projU m (f m)) β := by
         dsimp [uFn, f]
-        rw [dif_pos hlt, hidx_eq]
+        rw [dite_eq_left hlt, hidx_eq]
       have hA : AFn m (emb β) (fun s => idx s.1) =
           evalMultilinear T (Function.update base m ((b m β : U m) : Fin (n m) → F)) := by
         simp only [AFn, hlt, dite_true, hidx_eq]
@@ -423,9 +423,9 @@ theorem vanishesOnSubspaces_implies_kSliceDecomp {F : Type*} [Field F] {k : ℕ}
         funext s
         by_cases hsm : s = m
         · subst hsm
-          rw [dif_neg (Nat.lt_irrefl _), dif_pos rfl, Function.update_self]
+          rw [dite_eq_right (Nat.lt_irrefl _), dite_eq_left rfl, Function.update_self]
         · have hslt : s.val < m.val ↔ s.val < t := Iff.rfl
-          simp [Function.update_of_ne hsm, base, hslt, hsm, f]
+          simp [base, hslt, hsm, f]
       rw [hu, hA]
     rw [hemb]
     refine Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb)) fun α _ hα => ?_
@@ -486,7 +486,7 @@ lemma charP_valuation_quotient {K : Type*} [Field K] (O : ValuationSubring K)
     (p : ℕ) (hp : p.Prime) (hpm : (p : O) ∈ IsLocalRing.maximalIdeal O) :
     CharP (O ⧸ IsLocalRing.maximalIdeal O) p := by
   let m := IsLocalRing.maximalIdeal O
-  letI : Field (O ⧸ m) := Ideal.Quotient.field m
+  let : Field (O ⧸ m) := Ideal.Quotient.field m
   let π : O →+* (O ⧸ m) := Ideal.Quotient.mk m
   have hπp : ((p : ℕ) : O ⧸ m) = 0 := by
     have h0 : π (p : O) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hpm
@@ -628,7 +628,7 @@ theorem finrank_reduceSubspace_ge {K : Type*} [Field K] (O : ValuationSubring K)
         Ideal.Quotient.field (IsLocalRing.maximalIdeal O)
       Module.finrank (O ⧸ IsLocalRing.maximalIdeal O) (reduceSubspace O V) := by
   let m := IsLocalRing.maximalIdeal O
-  letI : Field (O ⧸ m) := Ideal.Quotient.field m
+  let : Field (O ⧸ m) := Ideal.Quotient.field m
   let π : O →+* (O ⧸ m) := Ideal.Quotient.mk m
   by_contra hlt
   have hlt' : Module.finrank (O ⧸ m) (reduceSubspace O V) < Module.finrank K V :=
@@ -706,7 +706,7 @@ theorem chevalley_sliceRank_reduction (K : Type*) [Field K] [CharZero K]
       @Nonempty (KSliceDecomp (fun idx => (T idx : O ⧸ IsLocalRing.maximalIdeal O)) r) := by
   obtain ⟨O, hpm⟩ := exists_valuationSubring_prime_mem_maximalIdeal K p hp
   let m := IsLocalRing.maximalIdeal O
-  letI : Field (O ⧸ m) := Ideal.Quotient.field m
+  let : Field (O ⧸ m) := Ideal.Quotient.field m
   let π : O →+* (O ⧸ m) := Ideal.Quotient.mk m
   refine ⟨O, hpm, ?_⟩
   obtain ⟨V, hcodim, hvan⟩ := kSliceDecomp_implies_vanishesOnSubspaces sd
@@ -751,9 +751,9 @@ theorem chevalley_rational_sliceRank_reduction (p : ℕ) (hp : p.Prime)
     Nonempty (KSliceDecomp (fun idx => (T idx : ZMod p)) r) := by
   obtain ⟨O, hpm, ⟨sd_res⟩⟩ := chevalley_sliceRank_reduction ℚ p hp T r sd
   let m := IsLocalRing.maximalIdeal O
-  letI : Field (O ⧸ m) := Ideal.Quotient.field m
-  letI : CharP (O ⧸ m) p := charP_valuation_quotient O p hp hpm
-  letI : Fact p.Prime := ⟨hp⟩
+  let : Field (O ⧸ m) := Ideal.Quotient.field m
+  let : CharP (O ⧸ m) p := charP_valuation_quotient O p hp hpm
+  let : Fact p.Prime := ⟨hp⟩
   let π : O →+* (O ⧸ m) := Ideal.Quotient.mk m
   let ψ : ZMod p →+* (O ⧸ m) := ZMod.castHom dvd_rfl (O ⧸ m)
   have hsurj : Function.Surjective ψ := by
@@ -861,16 +861,16 @@ lemma ghzKTensor_eval {R : Type*} [CommRing R] {k d : ℕ} (hk : 0 < k)
     ghzKTensor R k d idx = if ∀ m : Fin k, idx m = idx ⟨0, hk⟩ then 1 else 0 := by
   dsimp [ghzKTensor, diagKTensor]
   by_cases hall : ∀ m : Fin k, idx m = idx ⟨0, hk⟩
-  · rw [if_pos hall, Finset.sum_eq_single (idx ⟨0, hk⟩)]
+  · rw [ite_eq_left hall, Finset.sum_eq_single (idx ⟨0, hk⟩)]
     · simp [hall]
     · intro j _ hj
-      rw [if_neg]
+      rw [ite_eq_right]
       intro h
       exact hj (h ⟨0, hk⟩).symm
     · intro hm; exact absurd (Finset.mem_univ _) hm
-  · rw [if_neg hall]
+  · rw [ite_eq_right hall]
     refine Finset.sum_eq_zero fun j _ => ?_
-    rw [if_neg]
+    rw [ite_eq_right]
     intro h
     apply hall
     intro m
@@ -886,7 +886,7 @@ lemma evalMultilinear_diagKTensor {R : Type*} [CommRing R] {k d : ℕ}
   rw [Finset.sum_eq_single (fun _ => j)]
   · simp
   · intro idx _ hne
-    rw [if_neg (fun h => hne (funext h)), zero_mul]
+    rw [ite_eq_right (fun h => hne (funext h)), zero_mul]
   · intro hm; exact absurd (Finset.mem_univ _) hm
 
 private lemma rank_diagonal_subset {F : Type*} [Field F] {d : ℕ}
@@ -902,7 +902,7 @@ private lemma rank_diagonal_subset {F : Type*} [Field F] {d : ℕ}
       dsimp only [M, Matrix.diagonal_apply, L, R]
       by_cases hik : i = k
       · subst hik
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
         by_cases hiS : i ∈ S
         · rw [Finset.sum_eq_single ⟨i, hiS⟩]
           · simp
@@ -917,7 +917,7 @@ private lemma rank_diagonal_subset {F : Type*} [Field F] {d : ℕ}
           refine Finset.sum_eq_zero fun j _ => ?_
           have hne : i ≠ j.1 := fun h => hiS (h ▸ j.2)
           simp [hne]
-      · rw [if_neg hik]
+      · rw [ite_eq_right hik]
         symm
         refine Finset.sum_eq_zero fun j _ => ?_
         by_cases hij : i = j.1
@@ -1063,7 +1063,7 @@ theorem tao_vanishesOnSubspaces_diagK_ge {F : Type*} [Field F] {k d : ℕ} (hk :
   let p : Fin d → F := fun j => w j * ∏ m : Fin (k - 2), v m j
   have hp_supp : ∀ j : Fin d, p j ≠ 0 ↔ j ∈ S := fun j => by
     dsimp [p]
-    simp only [ne_eq, mul_eq_zero, not_or, ← ne_eq, hw j, false_or, true_and]
+    simp only [mul_eq_zero, ← ne_eq, hw j, false_or]
     exact hS_supp j
   let M : Matrix (Fin d) (Fin d) F := Matrix.diagonal p
   have hM_rank : M.rank = S.card := rank_diagonal_subset p S hp_supp
@@ -1078,10 +1078,10 @@ theorem tao_vanishesOnSubspaces_diagK_ge {F : Type*} [Field F] {k d : ℕ} (hk :
       by_cases hlt : m.val < k - 2
       · simp only [f, hlt, dite_true]; exact hv_mem ⟨m.val, hlt⟩
       · by_cases hm1 : m = m₁
-        · subst hm1; simp only [f, hlt, dite_false, ↓reduceIte]; exact hx
+        · subst hm1; simp only [f, hlt, dite_false]; exact hx
         · have hm1_val : m.val ≠ k - 2 := fun h => hm1 (Fin.ext h)
           have hm2 : m = m₂ := by apply Fin.ext; change m.val = k - 1; omega
-          subst hm2; simp only [f, hlt, dite_false, hm1, ↓reduceIte]; exact hy
+          subst hm2; simp only [f, hlt, dite_false, hm1]; exact hy
     have h0 := hvan f hf_mem
     rw [evalMultilinear_diagKTensor] at h0
     have hprod_eq : ∀ j : Fin d,
@@ -1245,9 +1245,9 @@ theorem modp_charZero_sliceRank_ghzK_ge (K : Type*) [Field K] [CharZero K]
     d ≤ ∑ m : Fin k, r m := by
   obtain ⟨O, hpm, ⟨sd_res⟩⟩ := chevalley_sliceRank_reduction K p hp T_int r sd
   let m := IsLocalRing.maximalIdeal O
-  letI : Field (O ⧸ m) := Ideal.Quotient.field m
-  letI : CharP (O ⧸ m) p := charP_valuation_quotient O p hp hpm
-  letI : Fact p.Prime := ⟨hp⟩
+  let : Field (O ⧸ m) := Ideal.Quotient.field m
+  let : CharP (O ⧸ m) p := charP_valuation_quotient O p hp hpm
+  let : Fact p.Prime := ⟨hp⟩
   let ψ : ZMod p →+* (O ⧸ m) := ZMod.castHom dvd_rfl (O ⧸ m)
   have hcast : ∀ idx : Fin k → Fin d,
       (T_int idx : O ⧸ m) = ghzKTensor (O ⧸ m) k d idx := by
@@ -1313,7 +1313,7 @@ theorem modp_complex_sliceRank_ghzK_ge (p : ℕ) (hp : p.Prime) {k d q : ℕ}
     fun idx => ghzKTensor ℤ k d idx + (p : ℤ) ^ q * G_int idx
   have hmod : ∀ idx, (T_int idx : ZMod p) = ghzKTensor (ZMod p) k d idx := by
     intro idx
-    simp [T_int, ghzKTensor, diagKTensor, ZMod.natCast_self, zero_pow (by omega : q ≠ 0)]
+    simp [T_int, ghzKTensor, diagKTensor, zero_pow (by omega : q ≠ 0)]
   have hsd' : KSliceDecomp (fun idx => (T_int idx : ℂ)) r := by
     convert sd using 1
     ext idx
@@ -1433,21 +1433,21 @@ def littleCW4_has_kSliceDecomp_four (d : ℕ) :
     rw [ht0, ht1, ht2, ht3]
     by_cases hc0 : (idx 0).val = 0 ∧ 0 < (idx 1).val ∧
         (idx 1).val = (idx 2).val ∧ (idx 2).val = (idx 3).val
-    · rw [if_pos (Or.inl hc0), if_pos hc0, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+    · rw [ite_eq_left (Or.inl hc0), ite_eq_left hc0, ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_right (by omega)]
       ring
     · by_cases hc1 : (idx 1).val = 0 ∧ 0 < (idx 0).val ∧
           (idx 0).val = (idx 2).val ∧ (idx 2).val = (idx 3).val
-      · rw [if_pos (Or.inr (Or.inl hc1)), if_neg hc0, if_pos hc1, if_neg (by omega), if_neg (by omega)]
+      · rw [ite_eq_left (Or.inr (Or.inl hc1)), ite_eq_right hc0, ite_eq_left hc1, ite_eq_right (by omega), ite_eq_right (by omega)]
         ring
       · by_cases hc2 : (idx 2).val = 0 ∧ 0 < (idx 0).val ∧
             (idx 0).val = (idx 1).val ∧ (idx 1).val = (idx 3).val
-        · rw [if_pos (Or.inr (Or.inr (Or.inl hc2))), if_neg hc0, if_neg hc1, if_pos hc2, if_neg (by omega)]
+        · rw [ite_eq_left (Or.inr (Or.inr (Or.inl hc2))), ite_eq_right hc0, ite_eq_right hc1, ite_eq_left hc2, ite_eq_right (by omega)]
           ring
         · by_cases hc3 : (idx 3).val = 0 ∧ 0 < (idx 0).val ∧
               (idx 0).val = (idx 1).val ∧ (idx 1).val = (idx 2).val
-          · rw [if_pos (Or.inr (Or.inr (Or.inr hc3))), if_neg hc0, if_neg hc1, if_neg hc2, if_pos hc3]
+          · rw [ite_eq_left (Or.inr (Or.inr (Or.inr hc3))), ite_eq_right hc0, ite_eq_right hc1, ite_eq_right hc2, ite_eq_left hc3]
             ring
-          · rw [if_neg (by tauto), if_neg hc0, if_neg hc1, if_neg hc2, if_neg hc3]
+          · rw [ite_eq_right (by tauto), ite_eq_right hc0, ite_eq_right hc1, ite_eq_right hc2, ite_eq_right hc3]
             ring
 
 /-- **Unconditional `mod p^q` Complex Non-Degeneracy of `littleCW4` (`d ≥ 5`):**
@@ -1455,7 +1455,7 @@ For every prime `p`, `q ≥ 1`, `d ≥ 5`, and integral noise `G_int`, NO sitewi
 restriction `PlacedTensor.restrict f (littleCW4 d)` can equal `Y₄ + p^q • G_int` over `ℂ`. -/
 theorem modp_littleCW4_ne_restrict_ghz4 (p : ℕ) (hp : p.Prime) {d q : ℕ}
     (hd : 5 ≤ d) (hq : 1 ≤ q) (G_int : PlacedTensor ℤ (Fin 4) (fun _ => d))
-    (f : ∀ x : Fin 4, Matrix (Fin d) (Fin d) ℂ) :
+    (f : ∀ _x : Fin 4, Matrix (Fin d) (Fin d) ℂ) :
     PlacedTensor.restrict f (littleCW4 d) ≠
       fun idx => (ghzKTensor ℤ 4 d idx : ℂ) + (p : ℂ) ^ q * (G_int idx : ℂ) := by
   intro heq
@@ -1472,10 +1472,10 @@ theorem modp_littleCW4_ne_restrict_ghz4 (p : ℕ) (hp : p.Prime) {d q : ℕ}
 /-- Alias using `PlacedTensor.sharedIndex Finset.univ d` directly matching Sprint B naming. -/
 theorem mod_prime_cw4_not_restrict_ghz4 (p : ℕ) (hp : p.Prime) {d q : ℕ}
     (hd : 5 ≤ d) (hq : 1 ≤ q) (G_int : PlacedTensor ℤ (Fin 4) (fun _ => d)) :
-    ¬ ∃ f : ∀ x : Fin 4, Matrix (Fin d) (Fin d) ℂ,
+    ¬ ∃ f : ∀ _x : Fin 4, Matrix (Fin d) (Fin d) ℂ,
       (fun idx =>
         (PlacedTensor.sharedIndex (R := ℂ) (Finset.univ : Finset (Fin 4)) d
-          (fun x => Fin.cast (if_pos (Finset.mem_univ x)).symm (idx x))) +
+          (fun x => Fin.cast (ite_eq_left (Finset.mem_univ x)).symm (idx x))) +
         (p : ℂ) ^ q * (G_int idx : ℂ)) =
       PlacedTensor.restrict f (littleCW4 d) := by
   rintro ⟨f, hf⟩
@@ -1486,23 +1486,23 @@ theorem mod_prime_cw4_not_restrict_ghz4 (p : ℕ) (hp : p.Prime) {d q : ℕ}
     ext idx
     congr 1
     have hsi : PlacedTensor.sharedIndex (R := ℂ) (Finset.univ : Finset (Fin 4)) d
-        (fun x => Fin.cast (if_pos (Finset.mem_univ x)).symm (idx x)) =
+        (fun x => Fin.cast (ite_eq_left (Finset.mem_univ x)).symm (idx x)) =
         (ghzKTensor ℤ 4 d idx : ℂ) := by
       dsimp [PlacedTensor.sharedIndex]
       rw [ghzKTensor_eval (by norm_num)]
       push_cast
       by_cases hall : ∀ m : Fin 4, idx m = idx 0
-      · rw [if_pos hall, Finset.sum_eq_single (idx 0)]
+      · rw [ite_eq_left hall, Finset.sum_eq_single (idx 0)]
         · simp [hall]
         · intro k _ hk
-          rw [if_neg]
+          rw [ite_eq_right]
           intro h
           have h0 := h 0 (Finset.mem_univ _)
           exact hk (Fin.ext (by simpa using h0.symm))
         · intro hm; exact absurd (Finset.mem_univ _) hm
-      · rw [if_neg hall]
+      · rw [ite_eq_right hall]
         refine Finset.sum_eq_zero fun k _ => ?_
-        rw [if_neg]
+        rw [ite_eq_right]
         intro h
         apply hall
         intro m
