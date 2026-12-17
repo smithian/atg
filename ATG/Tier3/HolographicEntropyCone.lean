@@ -61,6 +61,22 @@ theorem diagramCutEntropy_compl {S : Type} [Fintype S] [DecidableEq S]
 ## 2. Orbit 1 (Subadditivity for Arbitrary Hypergraphs)
 -/
 
+private lemma diagramCutEntropy_eq_sum {S : Type} [DecidableEq S]
+    (d : SharedIndexDiagram S) (X : Finset S) :
+    diagramCutEntropy d X =
+      (d.map fun e => if crossesCut e X = true then Real.logb 2 (e.dim : ℝ) else 0).sum := by
+  unfold diagramCutEntropy
+  induction d with
+  | nil => simp [cutDim]
+  | cons e es ih =>
+    simp only [List.map_cons, List.sum_cons, ← ih]
+    change Real.logb 2 (((if crossesCut e X = true then e.dim else 1) * cutDim es X : ℕ) : ℝ) = _
+    have hdim_pos : (0 : ℝ) < (e.dim : ℝ) := Nat.cast_pos.mpr e.hdim
+    have hcut_pos : (0 : ℝ) < (cutDim es X : ℝ) := Nat.cast_pos.mpr (cutDim_pos es X)
+    by_cases hcr : crossesCut e X = true
+    · rw [hcr, ite_eq_left rfl, ite_eq_left rfl, Nat.cast_mul, Real.logb_mul hdim_pos.ne' hcut_pos.ne']
+    · simp [hcr]
+
 /-- **Holographic Entropy Cone — Orbit 1 (Subadditivity) for Arbitrary Diagrams:**
 For any `diag : SharedIndexDiagram S` (without any arity restriction) and any `A, B : Finset S`,
 `S_cut(A ∪ B) ≤ S_cut(A) + S_cut(B)`. -/
@@ -68,22 +84,8 @@ theorem sharedIndexDiagram_cutEntropy_sa {S : Type} [DecidableEq S]
     (diag : SharedIndexDiagram S) (A B : Finset S) :
     diagramCutEntropy diag (A ∪ B) ≤
       diagramCutEntropy diag A + diagramCutEntropy diag B := by
-  have hlog : ∀ d : SharedIndexDiagram S, ∀ X : Finset S,
-      diagramCutEntropy d X =
-        (d.map fun e => if crossesCut e X = true then Real.logb 2 (e.dim : ℝ) else 0).sum := by
-    intro d X
-    unfold diagramCutEntropy
-    induction d with
-    | nil => simp [cutDim]
-    | cons e es ih =>
-      simp only [List.map_cons, List.sum_cons, ← ih]
-      change Real.logb 2 (((if crossesCut e X = true then e.dim else 1) * cutDim es X : ℕ) : ℝ) = _
-      have hdim_pos : (0 : ℝ) < (e.dim : ℝ) := Nat.cast_pos.mpr e.hdim
-      have hcut_pos : (0 : ℝ) < (cutDim es X : ℝ) := Nat.cast_pos.mpr (cutDim_pos es X)
-      by_cases hcr : crossesCut e X = true
-      · rw [hcr, ite_eq_left rfl, ite_eq_left rfl, Nat.cast_mul, Real.logb_mul hdim_pos.ne' hcut_pos.ne']
-      · simp [hcr]
-  rw [hlog diag (A ∪ B), hlog diag A, hlog diag B]
+  rw [diagramCutEntropy_eq_sum diag (A ∪ B), diagramCutEntropy_eq_sum diag A,
+    diagramCutEntropy_eq_sum diag B]
   induction diag with
   | nil => simp
   | cons e es ih =>
@@ -906,5 +908,481 @@ theorem ghz4_violates_C5_orbits_2_to_8 (d : ℕ) (hd : 2 ≤ d) :
     linarith
   · repeat' rw [singleEdge_diagramCutEntropy hd _ _ _ (by decide)]
     linarith
+
+/-!
+## 6. Infinite All-Odd-`(2m + 1)` Cyclic Holographic Entropy Cone Family (Bao et al. Theorem 6)
+-/
+
+/-- Pairwise 2-vertex cut indicator `1[(u ∈ X) ≠ (v ∈ X)]`. -/
+def pairCut {S : Type} [DecidableEq S] (u v : S) (X : Finset S) : ℝ :=
+  if (u ∈ X) ≠ (v ∈ X) then 1 else 0
+
+lemma pairCut_comm {S : Type} [DecidableEq S] (u v : S) (X : Finset S) :
+    pairCut u v X = pairCut v u X := by
+  unfold pairCut
+  by_cases hu : u ∈ X <;> by_cases hv : v ∈ X <;> simp [hu, hv]
+
+/-- **3-Star / Half-Triangle Cut Realization:**
+Every hyperedge `e` of arity `≤ 3` has cut indicator equal to `0` (`|e| ≤ 1`), a single `pairCut`
+(`|e| = 2`), or `½` the sum of the 3 `pairCut`s on its triangle (`|e| = 3`). -/
+theorem hyperedge_le_three_cut_eq_star {S : Type} [DecidableEq S]
+    (e : Hyperedge S) (hle : e.sites.card ≤ 3) :
+    (e.sites.card = 1 ∧ ∀ X : Finset S,
+      (if crossesCut e X = true then (1 : ℝ) else 0) = 0) ∨
+    (∃ u v : S, u ≠ v ∧ e.sites = {u, v} ∧ ∀ X : Finset S,
+      (if crossesCut e X = true then (1 : ℝ) else 0) = pairCut u v X) ∨
+    (∃ u v w : S, u ≠ v ∧ u ≠ w ∧ v ≠ w ∧ e.sites = {u, v, w} ∧ ∀ X : Finset S,
+      (if crossesCut e X = true then (1 : ℝ) else 0) =
+        (1 / 2 : ℝ) * (pairCut u v X + pairCut v w X + pairCut u w X)) := by
+  have hpos : 0 < e.sites.card := Finset.card_pos.mpr e.hne
+  have hcases : e.sites.card = 1 ∨ e.sites.card = 2 ∨ e.sites.card = 3 := by omega
+  rcases hcases with h1 | h2 | h3
+  · left
+    refine ⟨h1, fun X => ?_⟩
+    obtain ⟨u, hu⟩ := Finset.card_eq_one.mp h1
+    have hfalse : crossesCut e X = false := by
+      simp only [crossesCut, hu, decide_eq_false_iff_not, not_and, not_exists]
+      rintro ⟨x, hx, hxX⟩ y hy
+      rw [Finset.mem_singleton] at hx hy
+      subst hx hy
+      exact fun h => h hxX
+    simp [hfalse]
+  · right; left
+    obtain ⟨u, v, huv, hset⟩ := Finset.card_eq_two.mp h2
+    refine ⟨u, v, huv, hset, fun X => ?_⟩
+    simp only [crossesCut, hset, decide_eq_true_eq, pairCut]
+    by_cases hu : u ∈ X <;> by_cases hv : v ∈ X <;> simp [hu, hv]
+  · right; right
+    obtain ⟨u, v, w, huv, huw, hvw, hset⟩ := Finset.card_eq_three.mp h3
+    refine ⟨u, v, w, huv, huw, hvw, hset, fun X => ?_⟩
+    simp only [crossesCut, hset, decide_eq_true_eq, pairCut]
+    by_cases hu : u ∈ X <;> by_cases hv : v ∈ X <;> by_cases hw : w ∈ X <;>
+      simp [hu, hv, hw] <;> norm_num
+
+/-- Cyclic index block `{i, i + 1, ..., i + L - 1}` modulo `2 * m + 1`. -/
+def cyclicBlockIdx (m L : ℕ) (i : Fin (2 * m + 1)) : Finset (Fin (2 * m + 1)) :=
+  Finset.univ.image fun j : Fin L => ⟨(i.val + j.val) % (2 * m + 1), Nat.mod_lt _ (by omega)⟩
+
+/-- Cyclic block union `⋃_{j < L} A_{(i + j) mod (2m + 1)}`. -/
+def cyclicBlock {S : Type} [DecidableEq S] {m : ℕ}
+    (A : Fin (2 * m + 1) → Finset S) (L : ℕ) (i : Fin (2 * m + 1)) : Finset S :=
+  (cyclicBlockIdx m L i).biUnion A
+
+/-- Full union `⋃_{i} A_i` across all `2 * m + 1` regions. -/
+def cyclicTotal {S : Type} [DecidableEq S] {m : ℕ}
+    (A : Fin (2 * m + 1) → Finset S) : Finset S :=
+  Finset.univ.biUnion A
+
+private lemma add_mod_inj (N i a b : ℕ) (ha : a < N) (hb : b < N)
+    (h : (i + a) % N = (i + b) % N) : a = b := by
+  have hN : 0 < N := lt_of_le_of_lt (Nat.zero_le a) ha
+  have hr : i % N < N := Nat.mod_lt i hN
+  rw [Nat.add_mod, Nat.add_mod i b, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] at h
+  rcases lt_or_ge (i % N + a) N with ha1 | ha1 <;>
+    rcases lt_or_ge (i % N + b) N with hb1 | hb1
+  · rw [Nat.mod_eq_of_lt ha1, Nat.mod_eq_of_lt hb1] at h; omega
+  · have hb2 : i % N + b - N < N := by omega
+    rw [Nat.mod_eq_of_lt ha1, Nat.mod_eq_sub_mod hb1, Nat.mod_eq_of_lt hb2] at h; omega
+  · have ha2 : i % N + a - N < N := by omega
+    rw [Nat.mod_eq_sub_mod ha1, Nat.mod_eq_of_lt ha2, Nat.mod_eq_of_lt hb1] at h; omega
+  · have ha2 : i % N + a - N < N := by omega
+    have hb2 : i % N + b - N < N := by omega
+    rw [Nat.mod_eq_sub_mod ha1, Nat.mod_eq_of_lt ha2,
+      Nat.mod_eq_sub_mod hb1, Nat.mod_eq_of_lt hb2] at h; omega
+
+lemma cyclicBlockIdx_compl (m : ℕ) (i : Fin (2 * m + 1)) :
+    cyclicBlockIdx m (m + 1) (i + ⟨m, by omega⟩) = (cyclicBlockIdx m m i)ᶜ := by
+  ext x
+  simp only [cyclicBlockIdx, Finset.mem_compl, Finset.mem_image, Finset.mem_univ, true_and,
+    Fin.val_add]
+  let N := 2 * m + 1
+  let t := (x.val + N - i.val) % N
+  have ht_lt : t < N := Nat.mod_lt _ (by omega)
+  have ht_mod : (i.val + t) % N = x.val := by
+    dsimp [t]
+    rw [Nat.add_mod_mod]
+    have hx := x.isLt
+    have hi := i.isLt
+    have hadd : i.val + (x.val + N - i.val) = x.val + N := by omega
+    rw [hadd, Nat.add_mod_right, Nat.mod_eq_of_lt hx]
+  have huniq : ∀ d : ℕ, d < N → ((i.val + d) % N = x.val ↔ d = t) := by
+    intro d hd
+    constructor
+    · intro hmod
+      exact add_mod_inj N i.val d t hd ht_lt (hmod.trans ht_mod.symm)
+    · intro heq
+      subst heq
+      exact ht_mod
+  constructor
+  · rintro ⟨j, hj⟩ hmem
+    obtain ⟨k, hk⟩ := hmem
+    have hd1 : m + j.val < N := by dsimp [N]; omega
+    have hmod1 : (i.val + (m + j.val)) % N = x.val := by
+      have hjv : ((i.val + m) % N + j.val) % N = x.val := congrArg Fin.val hj
+      rw [Nat.mod_add_mod, Nat.add_assoc] at hjv
+      exact hjv
+    have hmod2 : (i.val + k.val) % N = x.val := congrArg Fin.val hk
+    have h1 := (huniq (m + j.val) hd1).mp hmod1
+    have h2 := (huniq k.val (by dsimp [N]; omega)).mp hmod2
+    omega
+  · intro hnot
+    have hge : m ≤ t := by
+      by_contra hlt
+      have ht_lt_m : t < m := by omega
+      apply hnot
+      refine ⟨⟨t, ht_lt_m⟩, Fin.ext ht_mod⟩
+    refine ⟨⟨t - m, by dsimp [N] at ht_lt; omega⟩, Fin.ext ?_⟩
+    show ((i.val + m) % N + (t - m)) % N = x.val
+    rw [Nat.mod_add_mod]
+    have hadd : i.val + m + (t - m) = i.val + t := by omega
+    rw [hadd]
+    exact ht_mod
+
+lemma cyclicBlockIdx_filter_card (m L : ℕ) (hL : L ≤ 2 * m + 1) (r : Fin (2 * m + 1)) :
+    (Finset.univ.filter (fun i : Fin (2 * m + 1) => r ∈ cyclicBlockIdx m L i)).card = L := by
+  let N := 2 * m + 1
+  let g : Fin L → Fin N := fun j =>
+    ⟨(r.val + N - j.val) % N, Nat.mod_lt _ (by omega)⟩
+  have hg_inj : Function.Injective g := by
+    intro a b hab
+    have hv := congrArg Fin.val hab
+    dsimp [g] at hv
+    have ha : a.val < N := by dsimp [N]; omega
+    have hb : b.val < N := by dsimp [N]; omega
+    have heq : a.val = b.val := by
+      have hr := r.isLt
+      have h1 : (r.val + N - a.val) % N = (r.val + N - b.val) % N := hv
+      have ha1 : ((r.val + N - a.val) % N + a.val) % N = r.val := by
+        rw [Nat.mod_add_mod]
+        have hs : r.val + N - a.val + a.val = r.val + N := by omega
+        rw [hs, Nat.add_mod_right, Nat.mod_eq_of_lt hr]
+      have hb1 : ((r.val + N - a.val) % N + b.val) % N = r.val := by
+        rw [h1, Nat.mod_add_mod]
+        have hs : r.val + N - b.val + b.val = r.val + N := by omega
+        rw [hs, Nat.add_mod_right, Nat.mod_eq_of_lt hr]
+      exact add_mod_inj N ((r.val + N - a.val) % N) a.val b.val ha hb (ha1.trans hb1.symm)
+    exact Fin.ext heq
+  have hfilt : Finset.univ.filter (fun i : Fin N => r ∈ cyclicBlockIdx m L i) =
+      Finset.univ.image g := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
+      cyclicBlockIdx]
+    constructor
+    · rintro ⟨j, hj⟩
+      refine ⟨j, Fin.ext ?_⟩
+      dsimp [g]
+      have hjv : (i.val + j.val) % N = r.val := congrArg Fin.val hj
+      have hjN : j.val < N := by dsimp [N]; omega
+      have hiN := i.isLt
+      have h1 : (j.val + ((r.val + N - j.val) % N)) % N = r.val := by
+        rw [Nat.add_mod_mod]
+        have hs : j.val + (r.val + N - j.val) = r.val + N := by omega
+        rw [hs, Nat.add_mod_right, Nat.mod_eq_of_lt r.isLt]
+      have h2 : (j.val + i.val) % N = r.val := by rw [Nat.add_comm]; exact hjv
+      exact add_mod_inj N j.val _ i.val (Nat.mod_lt _ (by dsimp [N]; omega)) hiN (h1.trans h2.symm)
+    · rintro ⟨j, hj⟩
+      refine ⟨j, Fin.ext ?_⟩
+      subst hj
+      dsimp [g]
+      rw [Nat.mod_add_mod]
+      have hjN : j.val < N := by omega
+      have hr := r.isLt
+      have hsub : r.val + N - j.val + j.val = r.val + N := by omega
+      rw [hsub, Nat.add_mod_right, Nat.mod_eq_of_lt hr]
+  rw [hfilt, Finset.card_image_of_injective _ hg_inj, Finset.card_fin]
+
+/-- Exact 2-edge equality for the `(2m + 1)`-party cyclic holographic expression for all `m`. -/
+theorem pair_cut_odd_cyclic_eq {S : Type} [DecidableEq S] {m : ℕ}
+    (A : Fin (2 * m + 1) → Finset S)
+    (hdisj : ∀ a b : Fin (2 * m + 1), a ≠ b → Disjoint (A a) (A b))
+    (u v : S) :
+    (∑ i : Fin (2 * m + 1), pairCut u v (cyclicBlock A (m + 1) i)) =
+      (∑ i : Fin (2 * m + 1), pairCut u v (cyclicBlock A m i)) +
+        pairCut u v (cyclicTotal A) := by
+  have hmem_block : ∀ (r : Fin (2 * m + 1)) (z : S), z ∈ A r → ∀ L i,
+      (z ∈ cyclicBlock A L i ↔ r ∈ cyclicBlockIdx m L i) := by
+    intro r z hzr L i
+    simp only [cyclicBlock, Finset.mem_biUnion]
+    constructor
+    · rintro ⟨s, hs, hzs⟩
+      by_cases hrs : r = s
+      · subst hrs; exact hs
+      · exact absurd hzs (Finset.disjoint_left.mp (hdisj r s hrs) hzr)
+    · intro hr
+      exact ⟨r, hr, hzr⟩
+  by_cases hu : ∃ r, u ∈ A r <;> by_cases hv : ∃ s, v ∈ A s
+  · obtain ⟨r, hur⟩ := hu
+    obtain ⟨s, hvs⟩ := hv
+    have huT : u ∈ cyclicTotal A := Finset.mem_biUnion.mpr ⟨r, Finset.mem_univ _, hur⟩
+    have hvT : v ∈ cyclicTotal A := Finset.mem_biUnion.mpr ⟨s, Finset.mem_univ _, hvs⟩
+    have hpT : pairCut u v (cyclicTotal A) = 0 := by simp [pairCut, huT, hvT]
+    rw [hpT, add_zero]
+    by_cases hrs : r = s
+    · subst hrs
+      have hl : ∀ i, pairCut u v (cyclicBlock A (m + 1) i) = 0 := fun i => by
+        simp [pairCut, hmem_block r u hur, hmem_block r v hvs]
+      have hr' : ∀ i, pairCut u v (cyclicBlock A m i) = 0 := fun i => by
+        simp [pairCut, hmem_block r u hur, hmem_block r v hvs]
+      simp [hl, hr']
+    · let e : Fin (2 * m + 1) ≃ Fin (2 * m + 1) := Equiv.addRight ⟨m, by omega⟩
+      rw [← Equiv.sum_comp e (fun i => pairCut u v (cyclicBlock A (m + 1) i))]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      dsimp [e, pairCut]
+      simp only [hmem_block r u hur, hmem_block s v hvs, cyclicBlockIdx_compl,
+        Finset.mem_compl]
+      by_cases hr : r ∈ cyclicBlockIdx m m i <;> by_cases hs : s ∈ cyclicBlockIdx m m i <;>
+        simp [hr, hs]
+  · obtain ⟨r, hur⟩ := hu
+    have huT : u ∈ cyclicTotal A := Finset.mem_biUnion.mpr ⟨r, Finset.mem_univ _, hur⟩
+    have hvT : v ∉ cyclicTotal A := by
+      intro hm
+      obtain ⟨s, _, hvs⟩ := Finset.mem_biUnion.mp hm
+      exact hv ⟨s, hvs⟩
+    have hvB : ∀ L i, v ∉ cyclicBlock A L i := fun L i hm => by
+      obtain ⟨s, _, hvs⟩ := Finset.mem_biUnion.mp hm
+      exact hv ⟨s, hvs⟩
+    have hpT : pairCut u v (cyclicTotal A) = 1 := by simp [pairCut, huT, hvT]
+    have hsum_eq : ∀ L ≤ 2 * m + 1,
+        (∑ i : Fin (2 * m + 1), pairCut u v (cyclicBlock A L i)) = (L : ℝ) := by
+      intro L hL
+      have hterm : ∀ i : Fin (2 * m + 1),
+          pairCut u v (cyclicBlock A L i) =
+            if r ∈ cyclicBlockIdx m L i then (1 : ℝ) else 0 := fun i => by
+        simp only [pairCut, hmem_block r u hur, hvB L i]
+        by_cases hr : r ∈ cyclicBlockIdx m L i <;> simp [hr]
+      simp_rw [hterm, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
+      exact_mod_cast cyclicBlockIdx_filter_card m L hL r
+    rw [hsum_eq (m + 1) (by omega), hsum_eq m (by omega), hpT]
+    push_cast
+    ring
+  · obtain ⟨s, hvs⟩ := hv
+    have hvT : v ∈ cyclicTotal A := Finset.mem_biUnion.mpr ⟨s, Finset.mem_univ _, hvs⟩
+    have huT : u ∉ cyclicTotal A := by
+      intro hm
+      obtain ⟨r, _, hur⟩ := Finset.mem_biUnion.mp hm
+      exact hu ⟨r, hur⟩
+    have huB : ∀ L i, u ∉ cyclicBlock A L i := fun L i hm => by
+      obtain ⟨r, _, hur⟩ := Finset.mem_biUnion.mp hm
+      exact hu ⟨r, hur⟩
+    have hpT : pairCut u v (cyclicTotal A) = 1 := by simp [pairCut, huT, hvT]
+    have hsum_eq : ∀ L ≤ 2 * m + 1,
+        (∑ i : Fin (2 * m + 1), pairCut u v (cyclicBlock A L i)) = (L : ℝ) := by
+      intro L hL
+      have hterm : ∀ i : Fin (2 * m + 1),
+          pairCut u v (cyclicBlock A L i) =
+            if s ∈ cyclicBlockIdx m L i then (1 : ℝ) else 0 := fun i => by
+        simp only [pairCut, huB L i, hmem_block s v hvs]
+        by_cases hs : s ∈ cyclicBlockIdx m L i <;> simp [hs]
+      simp_rw [hterm, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
+      exact_mod_cast cyclicBlockIdx_filter_card m L hL s
+    rw [hsum_eq (m + 1) (by omega), hsum_eq m (by omega), hpT]
+    push_cast
+    ring
+  · have huT : u ∉ cyclicTotal A := fun hm =>
+      let ⟨r, _, hur⟩ := Finset.mem_biUnion.mp hm; hu ⟨r, hur⟩
+    have hvT : v ∉ cyclicTotal A := fun hm =>
+      let ⟨s, _, hvs⟩ := Finset.mem_biUnion.mp hm; hv ⟨s, hvs⟩
+    have huB : ∀ L i, u ∉ cyclicBlock A L i := fun L i hm =>
+      let ⟨r, _, hur⟩ := Finset.mem_biUnion.mp hm; hu ⟨r, hur⟩
+    have hvB : ∀ L i, v ∉ cyclicBlock A L i := fun L i hm =>
+      let ⟨s, _, hvs⟩ := Finset.mem_biUnion.mp hm; hv ⟨s, hvs⟩
+    simp [pairCut, huT, hvT, huB, hvB]
+
+/-- **Infinite `(2m + 1)`-Party Cyclic Equality on `|e| ≤ 3` Diagrams:**
+Every diagram with hyperedges of arity `≤ 3` satisfies Bao et al.'s `(2m + 1)`-party cyclic
+holographic entropy relation with exact equality for all `m ≥ 1`. -/
+theorem wireDiagram_odd_cyclic_eq {S : Type} [DecidableEq S] {m : ℕ}
+    (diag : SharedIndexDiagram S) (hle3 : ∀ e ∈ diag, e.sites.card ≤ 3)
+    (A : Fin (2 * m + 1) → Finset S)
+    (hdisj : ∀ a b : Fin (2 * m + 1), a ≠ b → Disjoint (A a) (A b)) :
+    (∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A (m + 1) i)) =
+      (∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A m i)) +
+        diagramCutEntropy diag (cyclicTotal A) := by
+  simp_rw [diagramCutEntropy_eq_sum]
+  induction diag with
+  | nil => simp
+  | cons e es ih =>
+    have he3 : e.sites.card ≤ 3 := hle3 e (by simp)
+    have hes3 : ∀ e' ∈ es, e'.sites.card ≤ 3 := fun e' he' => hle3 e' (by simp [he'])
+    have ih' := ih hes3
+    simp only [List.map_cons, List.sum_cons, Finset.sum_add_distrib]
+    have hedge :
+        (∑ i : Fin (2 * m + 1),
+          if crossesCut e (cyclicBlock A (m + 1) i) = true then Real.logb 2 (e.dim : ℝ) else 0) =
+        (∑ i : Fin (2 * m + 1),
+          if crossesCut e (cyclicBlock A m i) = true then Real.logb 2 (e.dim : ℝ) else 0) +
+        (if crossesCut e (cyclicTotal A) = true then Real.logb 2 (e.dim : ℝ) else 0) := by
+      have hfactor : ∀ X : Finset S,
+          (if crossesCut e X = true then Real.logb 2 (e.dim : ℝ) else 0) =
+            (if crossesCut e X = true then (1 : ℝ) else 0) * Real.logb 2 (e.dim : ℝ) := by
+        intro X; split_ifs <;> ring
+      simp_rw [hfactor, ← Finset.sum_mul, ← add_mul]
+      congr 1
+      rcases hyperedge_le_three_cut_eq_star e he3 with
+        ⟨_, h0⟩ | ⟨u, v, _, _, h2⟩ | ⟨u, v, w, _, _, _, _, h3⟩
+      · simp [h0]
+      · simp_rw [h2]
+        exact pair_cut_odd_cyclic_eq A hdisj u v
+      · simp_rw [h3, ← Finset.mul_sum, Finset.sum_add_distrib, ← mul_add]
+        congr 1
+        have h12 := pair_cut_odd_cyclic_eq A hdisj u v
+        have h23 := pair_cut_odd_cyclic_eq A hdisj v w
+        have h13 := pair_cut_odd_cyclic_eq A hdisj u w
+        linarith
+    linarith
+
+/-- **Bao et al. Theorem 6 (Infinite `(2m + 1)`-Party Cyclic Holographic Inequalities):**
+For every `m ≥ 1` and every `≤ 3`-arity hypergraph diagram, the `(2m + 1)`-party cyclic inequality
+holds for all pairwise disjoint regions `A : Fin (2 * m + 1) → Finset S`. -/
+theorem wireDiagram_all_odd_cyclic_facets {S : Type} [DecidableEq S] {m : ℕ}
+    (diag : SharedIndexDiagram S) (hle3 : ∀ e ∈ diag, e.sites.card ≤ 3)
+    (A : Fin (2 * m + 1) → Finset S)
+    (hdisj : ∀ a b : Fin (2 * m + 1), a ≠ b → Disjoint (A a) (A b)) :
+    (∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A m i)) +
+        diagramCutEntropy diag (cyclicTotal A) ≤
+      ∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A (m + 1) i) :=
+  (wireDiagram_odd_cyclic_eq diag hle3 A hdisj).ge
+
+private lemma cyclicBlockIdx_hits_01m1 {m : ℕ} (hm : 1 ≤ m) (L : ℕ) (hL : m ≤ L)
+    (i : Fin (2 * m + 1)) :
+    (⟨0, by omega⟩ : Fin (2 * m + 1)) ∈ cyclicBlockIdx m L i ∨
+    (⟨1, by omega⟩ : Fin (2 * m + 1)) ∈ cyclicBlockIdx m L i ∨
+    (⟨m + 1, by omega⟩ : Fin (2 * m + 1)) ∈ cyclicBlockIdx m L i := by
+  simp only [cyclicBlockIdx, Finset.mem_image, Finset.mem_univ, true_and]
+  by_cases hi0 : i.val = 0
+  · left; refine ⟨⟨0, by omega⟩, Fin.ext ?_⟩; simp [hi0]
+  · by_cases hi1 : i.val = 1
+    · right; left; refine ⟨⟨0, by omega⟩, Fin.ext ?_⟩
+      simp [hi1, Nat.mod_eq_of_lt (by omega : 1 < 2 * m + 1)]
+    · by_cases him : i.val ≤ m + 1
+      · right; right
+        refine ⟨⟨m + 1 - i.val, by omega⟩, Fin.ext ?_⟩
+        have hadd : i.val + (m + 1 - i.val) = m + 1 := by omega
+        simp [hadd, Nat.mod_eq_of_lt (by omega : m + 1 < 2 * m + 1)]
+      · left
+        refine ⟨⟨2 * m + 1 - i.val, by omega⟩, Fin.ext ?_⟩
+        have hadd : i.val + (2 * m + 1 - i.val) = 2 * m + 1 := by omega
+        simp [hadd]
+
+/-- **Universal `|e| = 4` Violation Across the Entire Infinite Odd-Cyclic Family:**
+For every `m ≥ 1` and `d ≥ 2`, a single 4-site GHZ hyperedge `{0, 1, m + 1, 2m + 1}` on
+`Fin (2m + 2)` strictly violates the `(2m + 1)`-party cyclic holographic inequality, proving
+`|e| ≤ 3` is the exact arity boundary for ALL `m ≥ 1`. -/
+theorem ghz4_violates_all_odd_cyclic_facets (m d : ℕ) (hm : 1 ≤ m) (hd : 2 ≤ d) :
+    let A : Fin (2 * m + 1) → Finset (Fin (2 * m + 2)) :=
+      fun i => {⟨i.val, by omega⟩}
+    let s4 : Finset (Fin (2 * m + 2)) :=
+      {⟨0, by omega⟩, ⟨1, by omega⟩, ⟨m + 1, by omega⟩, ⟨2 * m + 1, by omega⟩}
+    let diag : SharedIndexDiagram (Fin (2 * m + 2)) := [⟨s4, by simp [s4], d, by omega⟩]
+    (∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A (m + 1) i)) <
+      (∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A m i)) +
+        diagramCutEntropy diag (cyclicTotal A) := by
+  intro A s4 diag
+  have hlog_pos : 0 < Real.logb 2 (d : ℝ) :=
+    Real.logb_pos (by norm_num) (by exact_mod_cast (by omega : 1 < d))
+  have hpur_not_block : ∀ L i, (⟨2 * m + 1, by omega⟩ : Fin (2 * m + 2)) ∉ cyclicBlock A L i := by
+    intro L i hmem
+    simp only [cyclicBlock, A, Finset.mem_biUnion, Finset.mem_singleton] at hmem
+    rcases hmem with ⟨j, _, hj⟩
+    have hv := congrArg Fin.val hj
+    dsimp at hv
+    omega
+  have hpur_not_total : (⟨2 * m + 1, by omega⟩ : Fin (2 * m + 2)) ∉ cyclicTotal A := by
+    intro hmem
+    simp only [cyclicTotal, A, Finset.mem_biUnion, Finset.mem_singleton] at hmem
+    rcases hmem with ⟨j, _, hj⟩
+    have hv := congrArg Fin.val hj
+    dsimp at hv
+    omega
+  have hblock_hit : ∀ L, m ≤ L → ∀ i : Fin (2 * m + 1),
+      crossesCut ⟨s4, by simp [s4], d, by omega⟩ (cyclicBlock A L i) = true := by
+    intro L hL i
+    simp only [crossesCut, decide_eq_true_eq]
+    refine ⟨?_, ⟨⟨2 * m + 1, by omega⟩, by simp [s4], hpur_not_block L i⟩⟩
+    rcases cyclicBlockIdx_hits_01m1 hm L hL i with h0 | h1 | hm1
+    · exact ⟨⟨0, by omega⟩, by simp [s4], Finset.mem_biUnion.mpr ⟨⟨0, by omega⟩, h0, by simp [A]⟩⟩
+    · exact ⟨⟨1, by omega⟩, by simp [s4], Finset.mem_biUnion.mpr ⟨⟨1, by omega⟩, h1, by simp [A]⟩⟩
+    · exact ⟨⟨m + 1, by omega⟩, by simp [s4], Finset.mem_biUnion.mpr ⟨⟨m + 1, by omega⟩, hm1, by simp [A]⟩⟩
+  have htot_hit : crossesCut ⟨s4, by simp [s4], d, by omega⟩ (cyclicTotal A) = true := by
+    simp only [crossesCut, decide_eq_true_eq]
+    exact ⟨⟨⟨0, by omega⟩, by simp [s4],
+      Finset.mem_biUnion.mpr ⟨⟨0, by omega⟩, Finset.mem_univ _, by simp [A]⟩⟩,
+      ⟨⟨2 * m + 1, by omega⟩, by simp [s4], hpur_not_total⟩⟩
+  have hEnt : ∀ X : Finset (Fin (2 * m + 2)),
+      crossesCut ⟨s4, by simp [s4], d, by omega⟩ X = true →
+      diagramCutEntropy diag X = Real.logb 2 (d : ℝ) := fun X hcr => by
+    unfold diagramCutEntropy
+    simp [diag, cutDim, hcr]
+  have hL : (∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A (m + 1) i)) =
+      ((2 * m + 1 : ℕ) : ℝ) * Real.logb 2 (d : ℝ) := by
+    simp_rw [fun i => hEnt _ (hblock_hit (m + 1) (by omega) i)]
+    simp [Finset.sum_const, nsmul_eq_mul]
+  have hRm : (∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A m i)) =
+      ((2 * m + 1 : ℕ) : ℝ) * Real.logb 2 (d : ℝ) := by
+    simp_rw [fun i => hEnt _ (hblock_hit m le_rfl i)]
+    simp [Finset.sum_const, nsmul_eq_mul]
+  have hRt : diagramCutEntropy diag (cyclicTotal A) = Real.logb 2 (d : ℝ) :=
+    hEnt _ htot_hit
+  rw [hL, hRm, hRt]
+  linarith
+
+/-- For every `m ≥ 1` and `d ≥ 2`, the full `(2m + 2)`-party GHZ state strictly violates the
+`(2m + 1)`-party cyclic holographic inequality. -/
+theorem ghz_even_violates_odd_cyclic_facet (m d : ℕ) (hm : 1 ≤ m) (hd : 2 ≤ d) :
+    let A : Fin (2 * m + 1) → Finset (Fin (2 * m + 2)) :=
+      fun i => {⟨i.val, by omega⟩}
+    let diag : SharedIndexDiagram (Fin (2 * m + 2)) :=
+      [⟨Finset.univ, Finset.univ_nonempty, d, by omega⟩]
+    (∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A (m + 1) i)) <
+      (∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A m i)) +
+        diagramCutEntropy diag (cyclicTotal A) := by
+  intro A diag
+  have hlog_pos : 0 < Real.logb 2 (d : ℝ) :=
+    Real.logb_pos (by norm_num) (by exact_mod_cast (by omega : 1 < d))
+  have hpur_not_block : ∀ L i, (⟨2 * m + 1, by omega⟩ : Fin (2 * m + 2)) ∉ cyclicBlock A L i := by
+    intro L i hmem
+    simp only [cyclicBlock, A, Finset.mem_biUnion, Finset.mem_singleton] at hmem
+    rcases hmem with ⟨j, _, hj⟩
+    have hv := congrArg Fin.val hj
+    dsimp at hv
+    omega
+  have hpur_not_total : (⟨2 * m + 1, by omega⟩ : Fin (2 * m + 2)) ∉ cyclicTotal A := by
+    intro hmem
+    simp only [cyclicTotal, A, Finset.mem_biUnion, Finset.mem_singleton] at hmem
+    rcases hmem with ⟨j, _, hj⟩
+    have hv := congrArg Fin.val hj
+    dsimp at hv
+    omega
+  have hblock_hit : ∀ L, 1 ≤ L → ∀ i : Fin (2 * m + 1),
+      crossesCut ⟨Finset.univ, Finset.univ_nonempty, d, by omega⟩ (cyclicBlock A L i) = true := by
+    intro L hL i
+    simp only [crossesCut, decide_eq_true_eq]
+    refine ⟨⟨⟨i.val, by omega⟩, Finset.mem_univ _, ?_⟩,
+      ⟨⟨2 * m + 1, by omega⟩, Finset.mem_univ _, hpur_not_block L i⟩⟩
+    refine Finset.mem_biUnion.mpr ⟨i, ?_, by simp [A]⟩
+    simp only [cyclicBlockIdx, Finset.mem_image, Finset.mem_univ, true_and]
+    exact ⟨⟨0, by omega⟩, Fin.ext (by simp [Nat.mod_eq_of_lt i.isLt])⟩
+  have htot_hit : crossesCut ⟨Finset.univ, Finset.univ_nonempty, d, by omega⟩ (cyclicTotal A) = true := by
+    simp only [crossesCut, decide_eq_true_eq]
+    exact ⟨⟨⟨0, by omega⟩, Finset.mem_univ _,
+      Finset.mem_biUnion.mpr ⟨⟨0, by omega⟩, Finset.mem_univ _, by simp [A]⟩⟩,
+      ⟨⟨2 * m + 1, by omega⟩, Finset.mem_univ _, hpur_not_total⟩⟩
+  have hEnt : ∀ X : Finset (Fin (2 * m + 2)),
+      crossesCut ⟨Finset.univ, Finset.univ_nonempty, d, by omega⟩ X = true →
+      diagramCutEntropy diag X = Real.logb 2 (d : ℝ) := fun X hcr => by
+    unfold diagramCutEntropy
+    simp [diag, cutDim, hcr]
+  have hL : (∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A (m + 1) i)) =
+      ((2 * m + 1 : ℕ) : ℝ) * Real.logb 2 (d : ℝ) := by
+    simp_rw [fun i => hEnt _ (hblock_hit (m + 1) (by omega) i)]
+    simp [Finset.sum_const, nsmul_eq_mul]
+  have hRm : (∑ i : Fin (2 * m + 1), diagramCutEntropy diag (cyclicBlock A m i)) =
+      ((2 * m + 1 : ℕ) : ℝ) * Real.logb 2 (d : ℝ) := by
+    simp_rw [fun i => hEnt _ (hblock_hit m hm i)]
+    simp [Finset.sum_const, nsmul_eq_mul]
+  have hRt : diagramCutEntropy diag (cyclicTotal A) = Real.logb 2 (d : ℝ) :=
+    hEnt _ htot_hit
+  rw [hL, hRm, hRt]
+  linarith
 
 end ATG.Tier3

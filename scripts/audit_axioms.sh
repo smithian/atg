@@ -9,7 +9,7 @@ if grep -rnE "(^|[^[:alnum:]_])(skipKernelTC|implemented_by|extern|native_decide
 fi
 echo "PASS: Zero cheat tokens in ATG/ and ATG.lean."
 
-echo "=== 2. Scanning 13 verified modules for proof sorrys ==="
+echo "=== 2. Scanning 16 verified modules for proof sorrys ==="
 if grep -rnE "^[[:space:]]*sorry([^[:alnum:]_]|$)|([^[:alnum:]_]|^)by[[:space:]]+sorry([^[:alnum:]_]|$)" \
   ATG/Tier1 ATG/Tier2 ATG/Geometry \
   ATG/Tier3/Mod2CutRigidity.lean \
@@ -18,11 +18,13 @@ if grep -rnE "^[[:space:]]*sorry([^[:alnum:]_]|$)|([^[:alnum:]_]|^)by[[:space:]]
   ATG/Tier3/ChevalleySliceRank.lean \
   ATG/Tier3/TwoErrorMatrix.lean \
   ATG/Tier3/TwoErrorDiagram.lean \
-  ATG/Tier3/HolographicEntropyCone.lean; then
+  ATG/Tier3/HolographicEntropyCone.lean \
+  ATG/Tier3/LatticeBox2D.lean \
+  ATG/Tier3/AsymptoticSliceRank.lean; then
   echo "FAIL: Found sorry in verified modules!"
   exit 1
 fi
-echo "PASS: Zero proof sorrys in all 13 verified modules."
+echo "PASS: Zero proof sorrys in all 16 verified modules."
 
 if [[ "${1:-}" == "--full-clean" ]]; then
   echo "=== 3. Running full clean Lean 4 build (lake clean && lake build) ==="
@@ -172,6 +174,40 @@ import ATG
 #print axioms ATG.Tier3.prime_two_error_cayleyHyperdet_ne_zero
 #print axioms ATG.Tier3.unquantized_continuous_rank_collapse
 #print axioms ATG.Tier3.unquantized_placedTensor_rank_collapse
+#print axioms ATG.Tier3.hyperedge_le_three_cut_eq_star
+#print axioms ATG.Tier3.pair_cut_odd_cyclic_eq
+#print axioms ATG.Tier3.wireDiagram_odd_cyclic_eq
+#print axioms ATG.Tier3.wireDiagram_all_odd_cyclic_facets
+#print axioms ATG.Tier3.ghz4_violates_all_odd_cyclic_facets
+#print axioms ATG.Tier3.ghz_even_violates_odd_cyclic_facet
+#print axioms ATG.Geometry.eucD_dist_calib
+#print axioms ATG.Geometry.eucD_translate_inv
+#print axioms ATG.Geometry.eucD_dilate_homog
+#print axioms ATG.Geometry.instCalibratedEuclideanCrofton3
+#print axioms ATG.Geometry.eucD_box_croftonWidth
+#print axioms ATG.Geometry.euc3_box_croftonWidth
+#print axioms ATG.Tier3.eucD_two_error_croftonCutEnergy_bound
+#print axioms ATG.Tier3.euc3_two_error_croftonCutEnergy_bound
+#print axioms ATG.Tier2.phi_ge_one_of_ne_zero
+#print axioms ATG.Tier2.softRank_nonneg
+#print axioms ATG.Tier2.spectralSup_nonneg
+#print axioms ATG.Tier3.euc2_croftonWidth_le_bounding_rect
+#print axioms ATG.Tier3.planarGridBoundary_croftonWidth_le
+#print axioms ATG.Tier3.nonempty_planarBoxBoundaryContraction
+#print axioms ATG.Tier3.planarGrid_bulk_wire_weight
+#print axioms ATG.Tier3.planarGrid_boundary_shell_width
+#print axioms ATG.Tier3.planarGrid_contracted_boundary_weight
+#print axioms ATG.Tier3.planarGrid_horizontal_bisection_flux_eq
+#print axioms ATG.Tier3.ghzK_tprodPow_eq
+#print axioms ATG.Tier3.modp_complex_sliceRank_ghzK_tprodPow_ge
+#print axioms ATG.Tier3.littleCWK_tprodPow_mul_sliceRank_le
+#print axioms ATG.Tier3.littleCW_cube_sliceRank_le
+#print axioms ATG.Tier3.unconditional_modp_cwK_pow_not_restrict_ghzK_pow
+#print axioms ATG.Tier3.unconditional_modp_cw3_pow_25
+#print axioms ATG.Tier3.unconditional_modp_cw3_cube_ge_7
+#print axioms ATG.Tier3.unconditional_modp_cw4_pow_253
+#print axioms ATG.Tier3.unconditional_modp_cw5_pow_3121
+#print axioms ATG.Tier3.mpsRing_tprodPow_not_restrict_ghzK_modp
 EOF
 )"
 echo "${axioms_out}"
@@ -184,8 +220,8 @@ out = sys.argv[1]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 entries = re.findall(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", out, flags=re.S)
 dep_lines = [ln.strip() for ln in out.splitlines() if "depends on axioms:" in ln]
-if len(entries) != 131 or len(dep_lines) != 131:
-    print(f"FAIL: Expected 131 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
+if len(entries) != 165 or len(dep_lines) != 165:
+    print(f"FAIL: Expected 165 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
     sys.exit(1)
 for thm, body in entries:
     axs = {a.strip() for a in body.split(",") if a.strip()}

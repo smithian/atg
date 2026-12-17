@@ -196,6 +196,90 @@ def spectralSup {X : Type*} [CroftonSpace X]
     (T : PlacedTensor ℂ S n) : ℝ :=
   sSup {v : ℝ | ∃ sys : CroftonSpectralSystem X, v = softRank sys emb T}
 
+/-- Every nonzero tensor placed on sites of positive Crofton width satisfies `1 ≤ sys.phi emb n T`,
+obtained by locally restricting a nonzero coordinate to the empty shared index `D_∅(1)`. -/
+theorem phi_ge_one_of_ne_zero {X : Type*} [CroftonSpace X] (sys : CroftonSpectralSystem X)
+    {S : Type} [Fintype S] [DecidableEq S] (emb : S ↪ X) {n : BondProfile S}
+    (T : PlacedTensor ℂ S n) (hΔ : 0 < croftonWidth (Finset.univ.map emb)) (hT : T ≠ 0) :
+    (1 : ℝ) ≤ sys.phi emb n T := by
+  classical
+  have hS_ne : (Finset.univ : Finset S).Nonempty := by
+    by_contra hne
+    have hem : (Finset.univ : Finset S) = ∅ := Finset.not_nonempty_iff_eq_empty.mp hne
+    have hsep : separatingWalls (Finset.univ.map emb) = ∅ := by
+      ext w
+      simp [separatingWalls, hem]
+    simp [croftonWidth, hsep] at hΔ
+  obtain ⟨x₀, _⟩ := hS_ne
+  have hex : ∃ idx₀ : (x : S) → Fin (n x), T idx₀ ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hT (funext h)
+  obtain ⟨idx₀, hidx₀⟩ := hex
+  let m₁ : BondProfile S := fun x => if x ∈ (∅ : Finset S) then 1 else 1
+  let f : ∀ x : S, Matrix (Fin (m₁ x)) (Fin (n x)) ℂ := fun x _ c =>
+    if c = idx₀ x then (if x = x₀ then (T idx₀)⁻¹ else 1) else 0
+  have hres : PlacedTensor.restrict f T = PlacedTensor.sharedIndex (R := ℂ) ∅ 1 := by
+    ext j
+    simp only [PlacedTensor.restrict, PlacedTensor.sharedIndex, Finset.notMem_empty,
+      false_implies, implies_true, ↓reduceIte, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, one_smul]
+    rw [Finset.sum_eq_single idx₀]
+    · have hprod : (∏ x : S, f x (j x) (idx₀ x)) = (T idx₀)⁻¹ := by
+        rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ x₀)]
+        have h1 : f x₀ (j x₀) (idx₀ x₀) = (T idx₀)⁻¹ := by simp [f]
+        have h2 : (∏ x ∈ Finset.univ.erase x₀, f x (j x) (idx₀ x)) = 1 :=
+          Finset.prod_eq_one fun x hx => by
+            have hx0 : x ≠ x₀ := (Finset.mem_erase.mp hx).1
+            simp [f, hx0]
+        rw [h1, h2, mul_one]
+      rw [hprod, inv_mul_cancel₀ hidx₀]
+    · intro i _ hi
+      have hdiff : ∃ x : S, i x ≠ idx₀ x := by
+        by_contra h; push Not at h; exact hi (funext h)
+      obtain ⟨x, hx⟩ := hdiff
+      have hfx : f x (j x) (i x) = 0 := by simp [f, hx]
+      have hprod0 : (∏ s : S, f s (j s) (i s)) = 0 :=
+        Finset.prod_eq_zero (Finset.mem_univ x) hfx
+      rw [hprod0, zero_mul]
+    · intro hm; exact absurd (Finset.mem_univ idx₀) hm
+  have hcalib := sys.calib_shared emb ∅ 1 one_pos hΔ
+  have hΔ0 : croftonWidth ((∅ : Finset S).map emb) = 0 := by
+    have hsep : separatingWalls ((∅ : Finset S).map emb) = ∅ := by
+      ext w; simp [separatingWalls]
+    unfold croftonWidth
+    rw [hsep]
+    simp
+  rw [hΔ0, zero_div, Real.rpow_zero] at hcalib
+  have hmono := sys.mono_restrict emb f T
+  rw [hres, hcalib] at hmono
+  exact hmono
+
+/-- Soft rank `softRank sys emb T` is unconditionally nonnegative for every `sys`, `emb`, and `T`. -/
+theorem softRank_nonneg {X : Type*} [CroftonSpace X] (sys : CroftonSpectralSystem X)
+    {S : Type} [Fintype S] [DecidableEq S] (emb : S ↪ X) {n : BondProfile S}
+    (T : PlacedTensor ℂ S n) :
+    0 ≤ softRank sys emb T := by
+  unfold softRank
+  rcases eq_or_lt_of_le (croftonWidth_nonneg (Finset.univ.map emb)) with hΔ0 | hΔ_pos
+  · rw [← hΔ0, zero_mul]
+  · by_cases hT : T = 0
+    · subst hT
+      have h0 : sys.phi emb n 0 = 0 := sys.phi_zero emb n
+      rw [h0, Real.logb_zero, mul_zero]
+    · have hphi1 := phi_ge_one_of_ne_zero sys emb T hΔ_pos hT
+      exact mul_nonneg hΔ_pos.le (Real.logb_nonneg (by norm_num) hphi1)
+
+/-- Spectral supremum `spectralSup emb T` is unconditionally nonnegative for every `emb` and `T`. -/
+theorem spectralSup_nonneg {X : Type*} [CroftonSpace X]
+    {S : Type} [Fintype S] [DecidableEq S] (emb : S ↪ X) {n : BondProfile S}
+    (T : PlacedTensor ℂ S n) :
+    0 ≤ spectralSup emb T := by
+  unfold spectralSup
+  refine Real.sSup_nonneg fun v hv => ?_
+  rcases hv with ⟨sys, rfl⟩
+  exact softRank_nonneg sys emb T
+
 /-!
 ## 4. The `k = 3` Holographic / Coppersmith–Winograd Separation Theorem
 -/

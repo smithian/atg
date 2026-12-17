@@ -2,6 +2,7 @@ import ATG.Tier1.SmithBruhatTits
 import ATG.Tier2.CroftonPlacedTensors
 import ATG.Tier3.BoxBoundaryContraction
 import ATG.Geometry.EuclideanCrofton
+import ATG.Geometry.EuclideanCroftonD
 import ATG.Geometry.HyperbolicCrofton
 import ATG.Geometry.HyperbolicQuad
 import ATG.Geometry.HyperbolicPolygon
@@ -12,3 +13,5 @@ import ATG.Tier3.ChevalleySliceRank
 import ATG.Tier3.TwoErrorMatrix
 import ATG.Tier3.TwoErrorDiagram
 import ATG.Tier3.HolographicEntropyCone
+import ATG.Tier3.LatticeBox2D
+import ATG.Tier3.AsymptoticSliceRank

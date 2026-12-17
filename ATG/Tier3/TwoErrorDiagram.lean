@@ -2,6 +2,7 @@ import ATG.Tier3.TwoErrorMatrix
 import ATG.Tier3.CroftonCutEnergy
 import ATG.Tier3.Mod2CutRigidity
 import ATG.Geometry.EuclideanCrofton
+import ATG.Geometry.EuclideanCroftonD
 
 /-!
 # Unconditional Simultaneous Two-Error Rigidity for Arbitrary `SharedIndexDiagram S`
@@ -311,5 +312,36 @@ theorem euc1_two_error_croftonCutEnergy_bound
       croftonCutEnergy emb dec.Z :=
   unconditional_two_error_croftonCutEnergy_bound emb
     (fun x => measurableSet_euc1Side_false (emb x)) diag dec hL η hη0 hη1 hmargin
+
+/-- Arbitrary-dimension `D` Gaussian Euclidean specialization of `unconditional_two_error_croftonCutEnergy_bound`. -/
+theorem eucD_two_error_croftonCutEnergy_bound (D : ℕ)
+    {S : Type} [Fintype S] [DecidableEq S]
+    (emb : S ↪ Euc D)
+    (diag : SharedIndexDiagram S) {p b q : ℕ}
+    (dec : PrimeTwoErrorDecomp (SharedIndexDiagram.eval diag) p b q)
+    (hL : tensorNorm dec.L < 1)
+    (η : ℝ) (hη0 : 0 < η) (hη1 : η ≤ 1)
+    (hmargin : dec.modularLeakage +
+      Real.logb 2 (1 + tensorNorm dec.L) / (((b : ℝ) + (q : ℝ)) * Real.logb 2 (p : ℝ)) ≤ 1 - η) :
+    letI := gaussianCalibratedEuclideanCrofton D
+    diagramCroftonCost emb diag - croftonWidth (Finset.univ.map emb) * Real.logb 2 (1 / η) ≤
+      croftonCutEnergy emb dec.Z :=
+  letI := gaussianCalibratedEuclideanCrofton D
+  unconditional_two_error_croftonCutEnergy_bound emb
+    (fun x => measurableSet_eucDSide_false D (emb x)) diag dec hL η hη0 hη1 hmargin
+
+/-- Concrete `3D` Euclidean specialization of `unconditional_two_error_croftonCutEnergy_bound` on `ℝ³`. -/
+theorem euc3_two_error_croftonCutEnergy_bound
+    {S : Type} [Fintype S] [DecidableEq S]
+    (emb : S ↪ Euc 3)
+    (diag : SharedIndexDiagram S) {p b q : ℕ}
+    (dec : PrimeTwoErrorDecomp (SharedIndexDiagram.eval diag) p b q)
+    (hL : tensorNorm dec.L < 1)
+    (η : ℝ) (hη0 : 0 < η) (hη1 : η ≤ 1)
+    (hmargin : dec.modularLeakage +
+      Real.logb 2 (1 + tensorNorm dec.L) / (((b : ℝ) + (q : ℝ)) * Real.logb 2 (p : ℝ)) ≤ 1 - η) :
+    diagramCroftonCost emb diag - croftonWidth (Finset.univ.map emb) * Real.logb 2 (1 / η) ≤
+      croftonCutEnergy emb dec.Z :=
+  eucD_two_error_croftonCutEnergy_bound 3 emb diag dec hL η hη0 hη1 hmargin
 
 end ATG.Tier3
