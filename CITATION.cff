@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-version: "1.0.0"
+version: "1.0.1"
 message: "If you use this software, please cite it as below."
-title: "atg: Mechanized Crofton Tensor Geometry, Hyperbolic Multipartite Phase Transitions, and Unconditional Modulo-p Rigidity in Lean 4"
+title: "Crofton Tensor Geometry: Hyperbolic Phase Shifts, Cut-Capacity Cones, and Modulo-p^q Slice-Rank Rigidity in Lean 4"
 authors:
   - family-names: "Smith"
     given-names: "Ian W."

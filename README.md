@@ -1,4 +1,4 @@
-# `atg`: Mechanized Crofton Tensor Geometry & Modulo-$p$ Rigidity in Lean 4
+# Crofton Tensor Geometry: Hyperbolic Phase Shifts, Cut-Capacity Cones, and Modulo-$p^q$ Slice-Rank Rigidity in Lean 4
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25312794.svg)](https://doi.org/10.5281/zenodo.25312794)
 
@@ -82,11 +82,12 @@ python3 scripts/atg_verify_predictions.py
 ## Citation & Archival Metadata
 - **Zenodo DOI:** [10.5281/zenodo.25312794](https://doi.org/10.5281/zenodo.25312794)
 - **Citation & Zenodo Metadata:** See [`CITATION.cff`](CITATION.cff) and [`.zenodo.json`](.zenodo.json) (Apache-2.0).
-- **Software Heritage:** Archival save request queued for `https://github.com/smithian/atg/` (`id: 2771091`).
+- **Software Heritage:** Archival save request queued for `https://github.com/smithian/atg/` (`id: 2773489`).
+- **Future Directions & Open Problems:** See Section 3 of [`docs/paper.md`](docs/paper.md) covering the 5 open problems (crossed-diagonal `CroftonSpectralSystem` obstruction & `Fin 3` inhabitants, spatial gluing / independence for `Theorem81SeparatedTwoErrorConjecture`, global-trace adelic conservation over number fields $K/\mathbb{Q}$, $\mathbb{H}^D$ / $\mathrm{CAT}(-\kappa)$ generalizations, and hyperbolic entanglement-wedge cross-sections).
 
-## Classical Foundations & Methodology
-- **Classical Sources:** Santaló (1976) and Robertson (1998) for integral/hyperbolic Crofton formulas; Strassen (1988, 1991) and Christandl–Vrana–Zuiddam for asymptotic tensor spectra; Bao et al. (2015) for the holographic entropy cone / MMI; Tao (2016) for diagonal slice rank; Cayley (1845) and Dür–Vidal–Cirac (2000) for `2×2×2` hyperdeterminant GHZ/W SLOCC invariants; and Chevalley's valuation extension theorem (`Mathlib.RingTheory.Valuation.ValuationSubring`).
-- **Methodology:** Human-steered AI-assisted Lean 4 / Mathlib4 formalization combined with numerical quadrature and alternating-least-squares stress-testing (`scripts/atg_verify_predictions.py`) and zero-trust kernel auditing (`scripts/audit_axioms.sh`).
+## Classical Foundations, AI Provenance, & Acknowledgements
+- **Classical Sources:** Santaló (1976) and Robertson (1998) for integral/hyperbolic Crofton formulas; Strassen (1988, 1991) and Christandl–Vrana–Zuiddam for asymptotic tensor spectra; Bao et al. (2015) and Hernández Cuenca (2019) for the holographic entropy cone / MMI; Tao (2016) for diagonal slice rank; Cayley (1845) and Dür–Vidal–Cirac (2000) for `2×2×2` hyperdeterminant GHZ/W SLOCC invariants; and Chevalley's valuation extension theorem (`Mathlib.RingTheory.Valuation.ValuationSubring`).
+- **AI Provenance & Acknowledgements:** Human-steered research, mathematical architecture, and verification review conducted with **Google Gemini (Carbon)**, and Lean 4 / Mathlib4 formalization, kernel auditing, and numerical stress-testing implemented with the **`agy` agentic harness with Neon**, backed by `scripts/atg_verify_predictions.py` and zero-trust kernel auditing (`scripts/audit_axioms.sh`).
 
 ## RFC 3161 Cryptographic Timestamp
 RFC 3161 Time-Stamp Protocol tokens (`.tsq` / `.tsr` signed by DigiCert & FreeTSA) covering `timestamps/MANIFEST.sha256` are archived in `timestamps/` and verifiable offline via:
