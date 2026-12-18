@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-version: "1.0.1"
+version: "1.0.2"
 message: "If you use this software, please cite it as below."
 title: "Crofton Tensor Geometry: Hyperbolic Phase Shifts, Cut-Capacity Cones, and Modulo-p^q Slice-Rank Rigidity in Lean 4"
 authors:

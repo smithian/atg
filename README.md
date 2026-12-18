@@ -1,100 +1,135 @@
 # Crofton Tensor Geometry: Hyperbolic Phase Shifts, Cut-Capacity Cones, and Modulo-$p^q$ Slice-Rank Rigidity in Lean 4
 
+[![Verify Lean 4 Proofs & Audits](https://github.com/smithian/atg/actions/workflows/verify.yml/badge.svg)](https://github.com/smithian/atg/actions/workflows/verify.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25312794.svg)](https://doi.org/10.5281/zenodo.25312794)
+[![Lean 4](https://img.shields.io/badge/Lean%204-v4.37.0-blue)](https://github.com/leanprover/lean4)
+[![Sorry-Free](https://img.shields.io/badge/proof%20sorrys-0%20across%2018%20modules-brightgreen)](#verification--zero-trust-audit)
 
-> **Scope & Neutrality:** This repository formalizes and stress-tests the general geometric and algebraic tensor foundations omitted from OpenAI’s *Arithmetic tensor geometry* Lean releases (Dec 9–14, 2026). It neither endorses nor verifies the downstream analytic number theory claims (`ERH`, `abc`, `Beal`) in `openai/math`; all claims reported here are standalone, machine-checked theorems on Euclidean/hyperbolic Crofton wall spaces, Strassen-type spectral functionals, and characteristic-$0$ tensor rigidity.
+A standalone, zero-`sorry`, `leanchecker`-verified **Lean 4 / Mathlib** library formalizing multi-terminal tensor routing capacity, hyperbolic vs. Euclidean Crofton wire-length thresholds, polyhedral graph cut-capacity cones, and unconditional prime-power ($\bmod\, p^q$) slice-rank and two-error stability bounds.
 
-A completely `sorry`-free, `leanchecker`- and `#print axioms`-audited Lean 4 / Mathlib formalization across **all 18 modules** (`186` audited theorems using only `[propext, Classical.choice, Quot.sound]`, zero `sorry`s anywhere in the repository) covering calibrated Euclidean ($\mathbb{R}^1, \mathbb{R}^2, \mathbb{R}^D$) and $\mathrm{SL}(2,\mathbb{R})$-invariant hyperbolic ($\mathbb{H}^2$) Crofton tensor geometry, universal closed-form all-$k \ge 3$ separation thresholds $d^*(k) = k^k - k + 1$ plus finite-$\mathbb{H}$ $k$-gon phase transitions ($O(k^{-3})$ vs. $O(k^{-1})$ at $d = k^{k+1}$), internal $\mathrm{GL}(d)$ bond contraction gauge invariance and laminar tree quartet bulk reconstruction, the complete 5-party holographic entropy cone $\mathcal{C}_5$ (all 8 symmetry orbits / 372 facets) plus the infinite odd-$(2m+1)$ cyclic family, Smith-Normal-Form / Bruhat–Tits matrix inequalities, universal $\bmod\ p^q$ Chevalley and asymptotic tensor-power slice-rank rigidity over $\mathbb{C}$, concrete $D = 2$ lattice box-boundary contraction, and simultaneous two-error ($L \neq 0$, $p^q G \neq 0$) bounds across 2-site `spectralSup`, arbitrary hypergraph diagrams, and prime-$p$ 3-qubit SLOCC invariants.
+---
 
-## Plain-English Overview
-In quantum information and holographic duality, a central question is how to tell genuinely $k$-way entangled states (like $k$-party GHZ states) apart from states built only out of smaller pairwise or $(k-1)$-party components (like Coppersmith–Winograd tensors or planar wire networks). Crofton tensor geometry assigns every group of spatial sites a geometric *width* $\Delta(I)$ proportional to how many random lines or hyperbolic geodesics cut the group in two, unifying integral geometry with Ryu–Takayanagi minimal-surface cut bounds.
+## AI Provenance & Authorship Statement
 
-This repository formalizes the mathematical foundations of that bridge in Lean 4 with **zero `sorry`s anywhere in the codebase** across all 18 modules (`BoxBoundaryContraction.lean` converts the open separated two-error box-contraction target and $\bmod\ 2$ triangle spectral statement cleanly into explicit `Prop` target definitions `Theorem81SeparatedTwoErrorConjecture` and `Mod2TriangleSpectralConjecture`). In flat Euclidean space $\mathbb{R}^D$, boundary perimeters scale slowly relative to interior diagonals, forcing 4-party or $k$-party separation thresholds to grow explosively ($d^*_{\mathbb{E}}(4) = 12,911$). In negatively curved hyperbolic space $\mathbb{H}^2$ (a time-slice of $\mathrm{AdS}_3$), bulk geodesics shortcut cleanly across the interior—dropping the exact $k$-party ideal threshold to closed-form **$d^*(k) = k^k - k + 1$** ($25, 253, 3121, \dots$) proved sharp on both sides in pure $\mathbb{N}$, proving universal $O(k^{-3})$ vs. $O(k^{-1})$ separation across all $k \ge 4$, proving internal $\mathrm{GL}(d)$ gauge invariance of tensor network contractions alongside Buneman 4-point tree hyperbolicity and inverse quartet bulk weight reconstruction (`TreeGaugeRigidity`), and forcing every $\le 3$-site wire diagram to obey all 8 symmetry orbits of the 5-party holographic entropy cone $\mathcal{C}_5$ as well as the infinite $(2m+1)$-party cyclic inequality family.
+In the interest of full methodological transparency:
 
-Beyond geometric spectral axioms (`CroftonSpectralSystem`), the library removes conditional hypotheses wherever possible: proving concrete $D = 2$ grid-to-boundary entropy contraction (`LatticeBox2D`), proving the resolved 2-site `spectralSup` two-error bounds (`twoPoint_two_error_spectralSup_bound`, `twoPoint_mod2_spectralSup_bound`) and equilateral triangle $\bmod\ 2$ cut-energy bound (`mod2_triangle_croftonCutEnergy_rigidity`), lifting modulo-$p^q$ slice-rank lower bounds over $\mathbb{C}$ via Chevalley's valuation extension theorem and Tao's polynomial method to multi-copy tensor powers for every $k \ge 3$ and $d \ge k^k - k + 1$ (`AsymptoticSliceRank`), and bounding simultaneous archimedean norm and modular errors across arbitrary `SharedIndexDiagram`s in $\mathbb{R}^1, \mathbb{R}^D,$ and $\mathbb{H}^2$.
+* **Human Direction & Workflow (`Ian W. Smith`):** Originated the structural hypothesis linking placed-tensor Crofton bounds to negatively curved ($\mathbb{H}^2$) routing, graph cut cones, and $p$-adic / modular valuation stability; designed the **"Lean-first CI/CD for mathematics"** verification architecture (strict anti-vacuity inhabitant checks, cheat-token scanning, independent `.olean` kernel replay, and dual RFC 3161 timestamping); and directed the mathematical scope and framing via iterative collaborative prompting.
+* **AI Collaborative Execution:** The overwhelming majority of the Lean 4 proof engineering, algebraic manipulations, Python numerical cross-checks, and technical prose drafting were executed collaboratively by **Google Gemini (Carbon)** and a local **`agy` agentic harness running Neon**.
+* **Why You Do Not Need to Trust the AI (The de Bruijn Criterion):** No theorem in this repository relies on trusting an LLM. Every proof is checked from scratch by the **Lean 4 kernel** and independently replayed by **`leanchecker`** against standard Mathlib foundations, with **0 `sorry`s**, **0 custom axioms**, and **0 metaprogramming bypasses** across all 18 modules (`6,351` cold build jobs; `186` `#print axioms`-audited headline theorems). An external reviewer only needs to audit the human-readable theorem *statements* and run `./scripts/audit_axioms.sh`.
 
-## Quick Verification
+> **Scope & Epistemic Neutrality:** While originally motivated by auditing the unformalized placed-tensor geometric setup in OpenAI's December 2026 *Arithmetic tensor geometry* preprints, this repository has **zero code or deductive dependency** on `openai/math` and neither endorses nor verifies any downstream number-theoretic claims (`abc`, ERH, Beal, Schanuel). All 186 theorems stand independently on classical mathematics (Santaló, Strassen, Chevalley, Smith, Tao, Cayley, Buneman, Bao et al.) and Lean 4's foundational axioms.
+
+---
+
+## Plain-English Overview: Multi-Terminal Routing Capacity & Arithmetic Noise
+
+Every result in this library can be understood through a single engineering model: **routing synchronized signals across a $k$-terminal network under geometric wiring costs and finite-precision arithmetic noise**.
+
+### 1. Shared Broadcast Bus vs. Overlapping Sub-Link Decoys
+Suppose $k$ terminals need to share a synchronized $d$-state signal—an ideal **$k$-way shared bus** ($D_{\mathrm{Fin}\,k}(d)$) where all $k$ terminals read the same state $j \in \{0, \dots, d-1\}$ simultaneously. Now compare that shared bus against a **decoy network** built purely out of overlapping $(k-1)$-way sub-links: the order-$k$ **Coppersmith–Winograd (CW) tensor** ($U_{k,d}$).
+
+If you test the network using standard matrix rank—splitting the $k$ terminals into *any* two groups $A \mid A^c$ and measuring the 2-way bandwidth crossing the partition—the decoy completely fools the test. Across every single $1 \mid (k-1)$ and $2 \mid 2$ cut, the decoy matches or *exceeds* the 2-way cut rank of the true $k$-way bus.
+
+### 2. Geometric Routing Overhead: Flat Plane ($\mathbb{R}^2$) vs. Hyperbolic / Tree Topologies ($\mathbb{H}^2$)
+Placing the terminals in a metric space equipped with a **Crofton cut measure** (a measure over separating walls calibrated so the measure of walls separating two terminals equals their distance) exposes the difference between a $k$-way bus and $(k-1)$-way sub-links via convex-hull half-perimeter $\Delta(I)\log_2 d$. However, **the curvature of the routing space dramatically changes the signal alphabet size $d^*$ required to detect that difference**:
+
+* **Flat Euclidean Plane ($\mathbb{R}^2$):** On a regular convex $k$-gon in flat 2D space, $(k-1)$-terminal sub-hulls hug almost the entire perimeter of the full $k$-gon ($\Delta_k / \Delta_{k-1} - 1 = \Theta(k^{-3})$). Because flat planar crossings crowd the interior, distinguishing the true $k$-way bus from the decoy requires a super-exponential alphabet size: **$d^*_{\mathbb{E}}(4) = 12{,}911$** for 4 terminals, **$d^*_{\mathbb{E}}(5) = 1{,}411{,}354{,}586$** for 5 terminals, and $\exp(\Omega(k^3 \ln k))$ asymptotically.
+* **Negatively Curved Hyperbolic Space ($\mathbb{H}^2$):** Routing through hyperbolic space (the continuous analogue of a hierarchical tree interconnect) lets interior geodesic shortcuts dive inward away from boundary crowding ($\Delta_k / \Delta_{k-1} \to \frac{k}{k-1}$). On explicit finite hyperbolic polygons, the separation threshold collapses to **$d = 356$** for $k = 4$ (certified at $d = 360$), **$d = 4{,}827$** for $k = 5$ (a $>282{,}000\times$ reduction, certified at $d = 5{,}000$), and **$d = k^{k+1}$ for every $k \ge 4$**—converging in the ideal boundary limit to the exact closed-form integer sequence:
+  $$d^*(k) = k^k - k + 1 \qquad (25,\; 253,\; 3{,}121,\; 46{,}651,\; 823{,}537,\; \dots \text{ for all } k \ge 3).$$
+
+### 3. Unconditional Algebraic Rigidity Under Modular Wraparound ($\bmod\, p^q$) & Rounding Drift ($L$)
+Single-copy Crofton `softRank` bounds quantify conditionally over compatible Strassen spectral potentials (`CroftonSpectralSystem`). To ensure our core thresholds do not depend on unformalized spectral witnesses, we prove their **unconditional algebraic counterparts** directly from valuation theory and integer linear algebra:
+
+* **Universal Characteristic-$0 \to \mathbb{F}_p$ Slice-Rank Reduction & Multi-Copy $d^*(k) = k^k - k + 1$ Law:** Using Chevalley's valuation extension theorem on valuation subrings of $\mathbb{C}$, we prove $\operatorname{sliceRank}_K(T) \ge \operatorname{sliceRank}_{\mathbb{F}_p}(T \bmod p)$ for arbitrary order-$k$ integer arrays, all primes $p$, and any $\operatorname{char}(K) = 0$ field (`ChevalleySliceRank.lean`). On $k t$-fold tensor powers, this proves **unconditionally** over $\mathbb{C}$ that $U_{k,d}^{\otimes k t}$ cannot linearly simulate $D_{\mathrm{Fin}\,k}(d)^{\otimes k t} + p^q G_{\mathrm{int}}$ for any $d \ge k^k - k + 1$, regardless of how large the Euclidean norm $\Vert{}G_{\mathrm{int}}\Vert{}_F$ of the prime-power modular wraparound is (`AsymptoticSliceRank.lean`).
+* **Simultaneous Modular Overflow + Continuous Rounding Noise ("Two-Error" Stability):** Combining PID Smith Normal Form unimodular row elimination with Hermitian $B^\dagger B$ eigenvalue AM-GM bounds yields unconditional lower bounds when *both* unbounded prime-power wraparound ($p^q G_{\mathrm{int}} \neq 0$) and small continuous floating-point drift ($L \neq 0$) act simultaneously on fixed-point $p^{-b}\mathbb{Z}$ tensors (`TwoErrorMatrix.lean`, `TwoErrorDiagram.lean`, `Mod2CutRigidity.lean`). An explicit rank-collapse counterexample proves that bounding the fractional precision $b$ ($\beta = b / (b + q)$) is strictly necessary.
+
+### 4. Graph Cut-Capacity Cones, Internal $\mathrm{GL}(d)$ Gauge Freedom, & Inverse Tree Tomography
+* **Polyhedral Cut-Capacity Cones (`HolographicEntropyCone.lean`):** Every hypergraph wire network with edge arity $\le 3$ satisfies all **8 facet symmetry orbits (all 372 facets)** of the 5-terminal pairwise graph cut cone $\mathcal{C}_5$, plus the **infinite family of all odd $(2m+1)$-terminal cyclic cut inequalities** ($m \ge 1$). A 4-way shared bus ($k = 4$) strictly violates Orbits 2–8 and every odd cyclic facet—pinpointing $k = 4$ as the exact structural boundary where both pairwise graph cut cones fail and hyperbolic curvature phase shifts turn on.
+* **Internal Bond Gauge & Inverse Tree Reconstruction (`TreeGaugeRigidity.lean`):** Inserting invertible $\mathrm{GL}(d)$ transformations on contracted internal virtual links leaves the boundary tensor and all cut/slice/spectral capacities invariant. Conversely, on laminar edge-weighted trees (where `croftonWidth` equals exact Steiner subtree length and satisfies Buneman's 4-point condition), boundary terminal-to-terminal `croftonDist` measurements uniquely reconstruct all internal link weights in closed form. *(In quantum information and AdS/CFT models, $\mathcal{C}_5$ corresponds to the 5-region Holographic Entropy Cone and internal/tree results correspond to virtual-bond gauge invariance and discrete bulk metric reconstruction.)*
+
+---
+
+## Verification & Zero-Trust Audit
+
+| Metric | Verified `v1.0.2` Status |
+| :--- | :--- |
+| **Lean Toolchain** | `leanprover/lean4:v4.37.0` + pinned Mathlib4 |
+| **Verified Lean Modules** | **18 / 18** (`ATG.lean` imports every module in `ATG/`; zero unimported or quarantined files) |
+| **Cold Build Jobs** | **`6,351` jobs**, **0 errors**, **0 warnings** |
+| **Proof `sorry` Count** | **`0`** proof `sorry`s across all 18 modules (verified by `scripts/audit_axioms.sh` Step 2; zero `declaration uses sorry` warnings) |
+| **Cheat / Bypass Tokens** | **`0`** (`axiom`, `opaque`, `admit`, `native_decide`, `skipKernelTC`, `implemented_by`, `extern`) |
+| **External Kernel Replay** | **`lake env leanchecker ATG` PASS** across all exported `.olean` declarations |
+| **Axiom Footprint (`186` theorems)** | Strictly subsets of Lean's standard `[propext, Classical.choice, Quot.sound]` |
+
+> **Transparent Handling of Open Multi-Crossing Conjectures:** OpenAI's multi-crossing `spectralSup` box-tiling statement in $\mathbb{R}^D$ ($D \ge 2$) requires cross-embedding spatial gluing hypotheses deliberately omitted from `CroftonSpectralSystem`. Rather than hiding a `sorry` or adding an unverified axiom, `ATG/Tier3/BoxBoundaryContraction.lean` records that open statement transparently as a `Prop` definition (`Theorem81SeparatedTwoErrorConjecture : Prop`, Mathlib `RiemannHypothesis` style), while we prove its 2-site `spectralSup` matrix bound (`TwoErrorMatrix.lean`), its concrete $N \times N$ planar grid boundary-contraction witness (`LatticeBox2D.lean`), and its arbitrary-$\mathbb{R}^D$ `croftonCutEnergy` analogue (`TwoErrorDiagram.lean`) unconditionally with `0 sorry`s. See **Section 3 of [`docs/paper.md`](docs/paper.md)** for 5 concrete open problems extending this work.
+
+### Run the Full Cold Audit Locally (One Command)
+
 ```bash
-lake exe cache get   # optional on fresh clone to fetch prebuilt Mathlib .oleans
-chmod +x scripts/audit_axioms.sh
+git clone https://github.com/smithian/atg.git
+cd atg
 ./scripts/audit_axioms.sh
 python3 scripts/atg_verify_predictions.py
 ```
-`scripts/audit_axioms.sh` verifies zero cheat tokens (`skipKernelTC`, `implemented_by`, `extern`, `native_decide`, `admit`, `axiom`, `opaque`), zero proof `sorry`s across **all 18 modules** in `ATG/` and `ATG.lean`, a cold package build (`rm -rf .lake/build && lake build`, or `lake clean && lake build` with `--full-clean`), built-in `lake env leanchecker ATG` kernel verification, and `#print axioms` across **186 headline theorems** (every one depending solely on subsets of `[propext, Classical.choice, Quot.sound]`). Automated verification also runs on every push via [`.github/workflows/verify.yml`](.github/workflows/verify.yml).
 
-## Unconditional vs. Conditional Verification Split
+`./scripts/audit_axioms.sh` wipes `.lake/build`, scans all `.lean` files for banned tokens and proof `sorry`s, runs a cold `lake build`, replays the compiled environment with `leanchecker`, and verifies `#print axioms` across all 186 headline theorems.
 
-### 1. Unconditional Theorems (Zero `CroftonSpectralSystem` Hypothesis)
-- **Adelic SNF / Bruhat–Tits Matrix Shadow (`ATG/Tier1/SmithBruhatTits.lean`):** `adelic_matrix_product_inequality` and `localDeficit_pos_of_bruhatTitsSpan_pos` using explicit unimodular `SNFCertificate` witnesses over `ℤ`.
-- **Calibrated Euclidean (`ℝ¹`, `ℝ²`) & $\mathrm{SL}(2,\mathbb{R})$-Invariant Hyperbolic Crofton Geometry (`ATG/Geometry/*.lean`):**
-  - Universal `CroftonSpace` perimeter identities (`croftonWidth_triple`, `croftonWidth_convex_quad`, `croftonWidth_convex_polygon`).
-  - Submodularity & Anchor Co-MMI (`croftonWidth_submodular_of_nonempty_inter`, `croftonAnchorWidth_submodular`, `croftonAnchorWidth_co_mmi`).
-  - Flat `ℝ¹`, `ℝ²`, & general `ℝ^D` Gaussian calibration (`ATG/Geometry/EuclideanCrofton.lean`, `ATG/Geometry/EuclideanCroftonD.lean`: `instCalibratedEuclideanCrofton1`, `euc1_croftonWidth_eq_span`, `euc1_dist_calib`, `instCalibratedEuclideanCrofton2`, `euc2_dist_calib`, `euc2_equilateral_croftonWidth`, `euc2_rect_croftonWidth`, `eucD_dist_calib`, `eucD_translate_inv`, `eucD_dilate_homog`, `instCalibratedEuclideanCrofton3`, `eucD_box_croftonWidth`, `euc3_box_croftonWidth`).
-  - General hyperbolic calibration & full $\mathrm{SL}(2,\mathbb{R})$ isometry invariance (`instCroftonSpaceUpperHalfPlane`, `hyp_cut_finite`, `hyp_croftonDist_vertical`, `hyp_croftonDist_eq_dist : croftonDist z₁ z₂ = dist z₁ z₂`, `hyp_croftonWidth_shift`, `hyp_croftonWidth_scale`, `hyp_croftonWidth_inv`, `hyp_croftonWidth_sl2`, `hyp_croftonWidth_moebius`, `hyp_horocycle_polygon_nonConvexWalls_empty`, `hyp_horocycle_polygon_croftonWidth`).
-  - Finite-`ℍ` rational-coordinate regular square `hypRegularSquare s hs` (`hypRegularSquare_crossingWalls_empty`, `hypRegularSquare_crofton_geometry`), finite-`ℍ` Poincaré circle/regular $k$-gons `hypCirclePt` / `hypRegularPolygon` (`hypCircle_sorted_nonConvexWalls_empty`, `hypRegularPolygon_nonConvexWalls_empty`, `hypCirclePt_croftonDist`, `hypRegularPolygon_croftonWidth`, `hypRegularPolygon_erase_croftonWidth`), closed-form universal ideal threshold `idealCWThreshold k := k^k - k + 1` (`cwk_threshold_pow_gt`, `cwk_threshold_prev_pow_lt`, `cwk_pow_ratio_mono`, `cwk_threshold_pow_iff`, `cwk_ideal_hyperbolic_sharp_iff`), $k$-gon Steiner scaling & chord bounds (`arcosh_one_add_mul_lt`, `hypRegularPolygon_chord_lt_side_add_two_log_two`, `exists_finite_hypRegularPolygon_gamma_ge`, `flat_vs_hyp_kgon_steiner_ratio`, `γ_hyp_ideal_sub_one_eq`, `γ_flat_sub_one_le`, `cw5_hyperbolic_ideal_at_3121`, `cw5_hyperbolic_ideal_no_sep_at_3120`, `cw5_flat_no_separation_at_5000`, `all_k_flat_no_separation_at_pow`), and sharp flat/hyperbolic arithmetic crossover bounds (`cw4_no_separation_hyperbolic_ideal_le_252`, `cw4_flat_upper_exceeds_ghz_at_254`, `cw4_flat_upper_exceeds_ghz_at_360`, `cw4_flat_upper_exceeds_ghz_at_12910`, `cw4_flat_strict_separation_at_12911`).
-- **Internal `GL(d)` Gauge Invariance & Laminar Tree Quartet Reconstruction (`ATG/Geometry/TreeGaugeRigidity.lean`):**
-  - `contractBond_gl_gauge_invariant`, `contractBond_gl_flattenCut_rank_invariant`, `contractBond_gl_croftonCutEnergy_invariant`, and `contractBond_gl_softRank_invariant`: internal bond contraction with `(g : GL(Fin d, R))` and `(g⁻¹)` leaves every contracted tensor, cut rank, cut energy, and `softRank` identically invariant.
-  - `treeCroftonSpace`, `tree_croftonWidth_eq_steinerWeight`, `tree_croftonDist_eq_pathWeight`, `tree_croftonDist_four_point_hyperbolic` (Buneman 4-point condition), `tree_quartet_reconstructs_bulk_weight`, `tree_bulk_weights_unique_from_boundary_croftonDist`, and `fourLeafQuartetTree_reconstructs_internal`: every weighted laminar tree split system yields a calibrated finite `CroftonSpace` whose Crofton width equals exact Steiner subtree weight and whose internal split weights are uniquely reconstructed from boundary pairwise Crofton distances.
-- **Anti-Vacuity Spectral System Witness & Bipartite-Cut Impossibility (`ATG/Tier2/CroftonPlacedTensors.lean`, `ATG/Geometry/HyperbolicQuad.lean`):**
-  - Guarding `CroftonSpectralSystem.add_dsum` with `0 < croftonWidth (Finset.univ.map emb)` (`Δ(S) > 0`, as required in OpenAI Theorem 1.1 because a single-point `add_dsum` contradicts `mono_restrict` via `[1]` vs. `[1, 1]`), `nonempty_twoPoint_croftonSpectralSystem` constructively inhabits `CroftonSpectralSystem TwoPoint` in the Lean kernel using bipartite matrix rank, and `phi_ge_one_of_ne_zero`, `softRank_nonneg`, `spectralSup_nonneg` establish unconditional non-negativity of `softRank` and `spectralSup`.
-  - Conversely, `no_cutRank_only_croftonSpectralSystem_fin3` proves no bipartite-cut-rank functional can satisfy `CroftonSpectralSystem` on `Fin 3`, and `cw4_cut_rank_one_three` (`rank = d`) + `cw4_cut_rank_two_two` (`rank = 2(d - 1) ≥ d`) prove `littleCW4 d` strictly dominates or matches every bipartite cut of $D_{\{0,1,2,3\}}(d)$ (`sharedIndex_fin4_cut_rank_eq`).
-- **Complete 5-Party Holographic Entropy Cone `𝒞₅`, Infinite Odd-`(2m+1)` Cyclic Family, & Cut-Energy Algebra (`ATG/Tier3/CroftonCutEnergy.lean`, `ATG/Tier3/HolographicEntropyCone.lean`):**
-  - `crossesCut_compl`, `cutDim_compl`, `diagramCutEntropy_compl`: cut-complement invariance `S_cut(S \ A) = S_cut(A)`.
-  - `sharedIndexDiagram_cutEntropy_sa` (Orbit 1, unconditional across all arities) and `wireDiagram_C5_orbit1_sa` .. `wireDiagram_C5_orbit8`, bundled in **`wireDiagram_satisfies_complete_C5_cone`**: every `≤ 3`-site `SharedIndexDiagram S` satisfies all 8 facet symmetry orbits of `𝒞₅` (covering all 372 facets under `S₆` permutation + `diagramCutEntropy_compl`), whereas **`ghz4_violates_C5_orbits_2_to_8`** proves `|e| = 4` (`4`-GHZ) strictly violates every non-subadditivity orbit (`Orbits 2–8`). Also re-exports `wireDiagram_cutDim_mmi`, `ghz4_violates_mmi`, `wireDiagram_cutDim_five_party_cyclic`, `ghz4_nonadj_violates_five_party_cyclic`, `ghz6_violates_five_party_cyclic`.
-  - **Infinite All-Odd-`(2m+1)` Cyclic Family:** `hyperedge_le_three_cut_eq_star`, `pair_cut_odd_cyclic_eq`, `wireDiagram_odd_cyclic_eq`, and `wireDiagram_all_odd_cyclic_facets` prove every `≤ 3`-site `SharedIndexDiagram` satisfies all `(2m+1)`-party cyclic holographic inequalities (`m ≥ 1`), with sharp violation witnesses `ghz4_violates_all_odd_cyclic_facets` and `ghz_even_violates_odd_cyclic_facet`.
-  - **Concrete `D = 2` Planar Box-Boundary Contraction (`ATG/Tier3/LatticeBox2D.lean`):** `euc2_croftonWidth_le_bounding_rect`, `planarGridBoundary_croftonWidth_le`, and `nonempty_planarBoxBoundaryContraction` construct a `0 sorry` inhabitant of `BoxBoundaryContraction 2`; `planarGrid_bulk_wire_weight`, `planarGrid_boundary_shell_width`, `planarGrid_contracted_boundary_weight`, and `planarGrid_horizontal_bisection_flux_eq` prove exact bulk-to-boundary cut-rank and `N log₂ d` flux conservation across `N × N` grid wire networks.
-  - `flattenCut_tprod_rank`, `croftonCutEnergy_tprod` (for `T₁ ≠ 0`, `T₂ ≠ 0`), `flattenCut_dsum_rank`, `croftonCutEnergy_dsum_le_sum_max`, `croftonCutEnergy_dsum_le`, `croftonCutEnergy_dsum_self`, and direct finite-cut conservation (`mod2_unconditional_croftonCutEnergy_rigidity`, `mod2_hyperbolic_croftonCutEnergy_rigidity`).
-- **Unconditional Modulo-$p^q$ Chevalley, Two-Error Rigidity, & Precision Tightness (`ATG/Tier3/*.lean`):**
-  - Cut-rank and simultaneous prime-$p$ two-error Cayley $2\times 2\times 2$ hyperdeterminant SLOCC protection (`mod2_two_site_spectral_rigidity`, `mod2_sharedIndexDiagram_cut_rank_ge`, `mod2_cayleyHyperdet_ne_zero`, `mod2_two_error_cayleyHyperdet_ne_zero`, and `prime_two_error_cayleyHyperdet_ne_zero` for arbitrary prime `p`, `3*b < q`, and `tensorNorm dec.L < (1/64) * p^(-(4*b))`).
-  - Mod-$2^q$ `Fin 3` Chevalley + Tao slice-rank rigidity (`tao_sliceRank_ghz3_ge`, `exists_valuationSubring_two_mem_maximalIdeal`, `mod2_charZero_field_sliceRank_ge`, `mod2_rational_sliceRank_ge`, `mod2_complex_sliceRank_ge`).
-  - Universal prime-$p$ $k$-party Chevalley slice-rank rigidity & asymptotic tensor-power separation (`ATG/Tier3/ChevalleySliceRank.lean`, `ATG/Tier3/AsymptoticSliceRank.lean`: `exists_valuationSubring_prime_mem_maximalIdeal`, `chevalley_sliceRank_reduction`, `tao_sliceRank_ghzK_ge`, `mod_prime_charZero_field_sliceRank_ge`, `modp_complex_sliceRank_ghzK_ge`, `mod_prime_cw4_not_restrict_ghz4` for $d \ge 5$, `ghzK_tprodPow_eq`, `modp_complex_sliceRank_ghzK_tprodPow_ge`, `littleCWK_tprodPow_mul_sliceRank_le`, `littleCW_cube_sliceRank_le`, `unconditional_modp_cwK_pow_not_restrict_ghzK_pow`, `unconditional_modp_cwk_pow_at_idealThreshold` for all $k \ge 3$ and $d \ge k^k - k + 1$, `unconditional_modp_cw3_pow_25`, `unconditional_modp_cw3_cube_ge_7`, `unconditional_modp_cw4_pow_253`, `unconditional_modp_cw5_pow_3121`, and `mpsRing_tprodPow_not_restrict_ghzK_modp`).
-  - Simultaneous two-error (`L ≠ 0`, `p^q G ≠ 0`) matrix, resolved 2-site `spectralSup`, and diagram bounds (`ATG/Tier3/TwoErrorMatrix.lean`, `ATG/Tier3/TwoErrorDiagram.lean`: `prime_matrix_two_error_rank_lower_bound`, `prime_two_error_matrix_rank_lower_bound`, `two_error_matrix_rank_lower_bound`, `twoPoint_two_error_spectralSup_bound`, `twoPoint_mod2_spectralSup_bound`, `diagram_cut_two_error_rank_lower_bound`, `unconditional_two_error_croftonCutEnergy_bound`, `hyperbolic_two_error_croftonCutEnergy_bound`, `euc1_two_error_croftonCutEnergy_bound`, `eucD_two_error_croftonCutEnergy_bound`, `euc3_two_error_croftonCutEnergy_bound`, `mod2_triangle_croftonCutEnergy_rigidity`), plus tightness (`unquantized_continuous_rank_collapse`, `unquantized_placedTensor_rank_collapse`: without bounded precision `b`, `I₂` collapses to rank `1` under `p^q G_int` and arbitrarily small `‖L‖_F < ε`).
-- **Resolved Two-Site `spectralSup` & Target Specifications (`ATG/Tier3/BoxBoundaryContraction.lean`):**
-  - `Theorem81SeparatedTwoErrorConjecture : Prop` and `Mod2TriangleSpectralConjecture : Prop` isolate the open multi-crossing Euclidean `spectralSup` box-contraction target cleanly as explicit `Prop` statements (`theorem81_implies_mod2_triangle_spectral`, `mod2_triangle_single_bit_rigidity_of_conjecture`) alongside the unconditionally proved 2-site `twoPoint_two_error_spectralSup_bound` and `mod2_triangle_croftonCutEnergy_rigidity` (`0 sorry`).
+---
 
-### 2. Spectral-System Conditional Consequences (`sys : CroftonSpectralSystem X`, `Δ(S) > 0`)
-- **Flat `k = 3` Crossover (`ATG/Tier2/CroftonPlacedTensors.lean`):** `cw_holographic_separation` and `cw_strict_separation_at_25` ($d^* = 25$, curvature-invariant for regular triangles).
-- **Hyperbolic `k = 4` Curvature Phase Shift (`ATG/Geometry/HyperbolicQuad.lean`):** `cw4_curvature_phase_shift` shows bulk-diving hyperbolic diagonals reduce the 4-party `littleCW4 d` vs. $D_{\{0,1,2,3\}}(d)$ separation threshold from **$d^*_{\mathbb{E}} = 12,911$** (`cw4_flat_square_strict_separation_of_12911_le`) in flat `ℝ²` down to **$d^*_{\mathbb{H}} = 253$** in the ideal $\mathrm{AdS}_3$ limit (`cw4_strict_separation_hyperbolic_ideal_at_253`), and **`hypRegularSquare_600_strict_separation_at_360`** machine-certifies separation on explicit finite rational coordinates (`s = 600`, `L ≈ 12.1007`, `D_diag ≈ 12.7939`, critical `d* = 356`) at `d = 360`.
-- **Universal All-`k ≥ 4` Finite-`ℍ` Separation & Pentagon Witness (`ATG/Geometry/HyperbolicPolygon.lean`):** `cwk_softRank_le` bounds `softRank sys emb (littleCWK k d) ≤ Δ_sub · log₂(d - 1) + Δ_k · log₂ k`, driving the flat $O(k^{-3})$ vs. hyperbolic $O(k^{-1})$ Steiner excess separation: **`all_k_finite_hyperbolic_separation_at_pow`** proves strict finite-`ℍ` separation at closed-form `d = k^(k + 1)` and radius `hypSepRadius k` for **all `k ≥ 4`**, directly contrasting with `all_k_flat_no_separation_at_pow` in flat `ℝ²` (together with ideal pentagon threshold $d^*_{\mathbb{H}}(5) = 3,121$ in `cw5_hyperbolic_ideal_at_3121` and finite pentagon witness `hypRegularPentagon_strict_separation_at_5000`).
+## Repository Architecture (18 Modules)
 
-## Module Map & Verification Status
-| Module | Status | Key Verified Theorems |
-| :--- | :--- | :--- |
-| `ATG/Tier1/SmithBruhatTits.lean` | `0 sorry` | `adelic_matrix_product_inequality`, `localDeficit_pos_of_bruhatTitsSpan_pos` |
-| `ATG/Geometry/EuclideanCrofton.lean` | `0 sorry` | `croftonWidth_triple`, `euc1_croftonWidth_eq_span`, `euc1_dist_calib`, `euc2_dist_calib`, `euc2_equilateral_croftonWidth`, `euc2_rect_croftonWidth` |
-| `ATG/Geometry/EuclideanCroftonD.lean` | `0 sorry` | `eucD_dist_calib`, `eucD_translate_inv`, `eucD_dilate_homog`, `instCalibratedEuclideanCrofton3`, `eucD_box_croftonWidth`, `euc3_box_croftonWidth` |
-| `ATG/Geometry/HyperbolicCrofton.lean` | `0 sorry` | `instCroftonSpaceUpperHalfPlane`, `hyp_cut_finite`, `hyp_croftonDist_eq_dist`, `hyp_croftonWidth_sl2`, `hyp_croftonWidth_moebius` |
-| `ATG/Geometry/HyperbolicQuad.lean` | `0 sorry` | `croftonWidth_convex_quad`, `cw4_cut_rank_one_three`, `cw4_cut_rank_two_two`, `cw4_strict_separation_hyperbolic_ideal_at_253`, `cw4_flat_strict_separation_at_12911`, `hypRegularSquare_600_strict_separation_at_360` |
-| `ATG/Geometry/HyperbolicPolygon.lean` | `0 sorry` | `croftonWidth_convex_polygon`, `idealCWThreshold`, `cwk_threshold_pow_iff`, `cwk_ideal_hyperbolic_sharp_iff`, `all_k_finite_hyperbolic_separation_at_pow`, `all_k_flat_no_separation_at_pow`, `cw5_hyperbolic_ideal_at_3121`, `hypRegularPentagon_strict_separation_at_5000` |
-| `ATG/Geometry/TreeGaugeRigidity.lean` | `0 sorry` | `contractBond_gl_gauge_invariant`, `contractBond_gl_croftonCutEnergy_invariant`, `contractBond_gl_softRank_invariant`, `tree_croftonWidth_eq_steinerWeight`, `tree_croftonDist_four_point_hyperbolic`, `tree_quartet_reconstructs_bulk_weight`, `fourLeafQuartetTree_reconstructs_internal` |
-| `ATG/Tier2/CroftonPlacedTensors.lean` | `0 sorry` | `phi_ge_one_of_ne_zero`, `softRank_nonneg`, `spectralSup_nonneg`, `cw_holographic_separation`, `cw_strict_separation_at_25`, `nonempty_twoPoint_croftonSpectralSystem`, `no_cutRank_only_croftonSpectralSystem_fin3` |
-| `ATG/Tier3/Mod2CutRigidity.lean` | `0 sorry` | `mod2_two_site_spectral_rigidity`, `mod2_sharedIndexDiagram_cut_rank_ge`, `mod2_cayleyHyperdet_ne_zero`, `mod2_two_error_cayleyHyperdet_ne_zero`, `prime_two_error_cayleyHyperdet_ne_zero` |
-| `ATG/Tier3/CroftonCutEnergy.lean` | `0 sorry` | `mod2_unconditional_croftonCutEnergy_rigidity`, `croftonAnchorWidth_co_mmi`, `wireDiagram_cutDim_mmi`, `wireDiagram_cutDim_five_party_cyclic`, `croftonCutEnergy_tprod`, `croftonCutEnergy_dsum_self` |
-| `ATG/Tier3/HolographicEntropyCone.lean` | `0 sorry` | `cutDim_compl`, `diagramCutEntropy_compl`, `wireDiagram_C5_orbit1_sa`..`wireDiagram_C5_orbit8`, `wireDiagram_satisfies_complete_C5_cone`, `wireDiagram_odd_cyclic_eq`, `wireDiagram_all_odd_cyclic_facets`, `ghz4_violates_C5_orbits_2_to_8`, `ghz_even_violates_odd_cyclic_facet` |
-| `ATG/Tier3/Mod2SliceRank.lean` | `0 sorry` | `tao_sliceRank_ghz3_ge`, `exists_valuationSubring_two_mem_maximalIdeal`, `mod2_rational_sliceRank_ge`, `mod2_complex_sliceRank_ge` |
-| `ATG/Tier3/ChevalleySliceRank.lean` | `0 sorry` | `exists_valuationSubring_prime_mem_maximalIdeal`, `chevalley_sliceRank_reduction`, `tao_sliceRank_ghzK_ge`, `mod_prime_charZero_field_sliceRank_ge`, `modp_complex_sliceRank_ghzK_ge`, `mod_prime_cw4_not_restrict_ghz4` |
-| `ATG/Tier3/AsymptoticSliceRank.lean` | `0 sorry` | `ghzK_tprodPow_eq`, `modp_complex_sliceRank_ghzK_tprodPow_ge`, `unconditional_modp_cwk_pow_at_idealThreshold`, `unconditional_modp_cw3_pow_25`, `unconditional_modp_cw3_cube_ge_7`, `unconditional_modp_cw4_pow_253`, `unconditional_modp_cw5_pow_3121`, `mpsRing_tprodPow_not_restrict_ghzK_modp` |
-| `ATG/Tier3/TwoErrorMatrix.lean` | `0 sorry` | `prime_matrix_two_error_rank_lower_bound`, `prime_two_error_matrix_rank_lower_bound`, `two_error_matrix_rank_lower_bound`, `twoPoint_two_error_spectralSup_bound`, `twoPoint_mod2_spectralSup_bound`, `unquantized_continuous_rank_collapse`, `unquantized_placedTensor_rank_collapse` |
-| `ATG/Tier3/TwoErrorDiagram.lean` | `0 sorry` | `diagram_cut_two_error_rank_lower_bound`, `unconditional_two_error_croftonCutEnergy_bound`, `hyperbolic_two_error_croftonCutEnergy_bound`, `euc1_two_error_croftonCutEnergy_bound`, `eucD_two_error_croftonCutEnergy_bound`, `euc3_two_error_croftonCutEnergy_bound`, `mod2_triangle_croftonCutEnergy_rigidity` |
-| `ATG/Tier3/LatticeBox2D.lean` | `0 sorry` | `euc2_croftonWidth_le_bounding_rect`, `planarGridBoundary_croftonWidth_le`, `nonempty_planarBoxBoundaryContraction`, `planarGrid_bulk_wire_weight`, `planarGrid_boundary_shell_width`, `planarGrid_contracted_boundary_weight`, `planarGrid_horizontal_bisection_flux_eq` |
-| `ATG/Tier3/BoxBoundaryContraction.lean` | `0 sorry` | `Theorem81SeparatedTwoErrorConjecture`, `Mod2TriangleSpectralConjecture`, `mod2_triangle_single_bit_rigidity_of_conjecture`, `theorem81_implies_mod2_triangle_spectral` |
+* **`ATG/Geometry/` — Calibrated Crofton Integral Geometry & Tree Rigidity**
+  * `EuclideanCrofton.lean` — 1D Lebesgue wall space (`instCalibratedEuclideanCrofton1`) & concrete 2D Cauchy–Crofton `(θ, p)` space on $\mathbb{R}^2$, plus triangle/rectangle widths.
+  * `EuclideanCroftonD.lean` — All-dimension ($D \in \mathbb{N}$) Gaussian kinematic hyperplane Crofton calibration on $\mathbb{R}^D$ & box perimeter bounds.
+  * `HyperbolicCrofton.lean` — Geodesic semicircle measure $2(v-u)^{-2}du\,dv$ on `UpperHalfPlane` ($\mathbb{H}^2$), exact Riemannian distance calibration `croftonDist = dist`, and full $\mathrm{SL}_2(\mathbb{R})$ Möbius invariance.
+  * `HyperbolicQuad.lean` — Universal 4-point convex quad law, `littleCW4` cut-rank bounds, and explicit rational witness `hypRegularSquare 600` in $\mathbb{H}^2$, collapsing the $k=4$ CW vs. shared-bus threshold from $12{,}911$ ($\mathbb{R}^2$) to $356$ (certified at $d=360$, ideal limit $253$).
+  * `HyperbolicPolygon.lean` — Cayley disk-to-$\mathbb{H}^2$ regular $k$-gons, $>282{,}000\times$ $k=5$ threshold collapse ($1.41\times 10^9 \to 4{,}827 \to 3{,}121$), all-$k \ge 4$ finite-$\mathbb{H}^2$ separation at $d = k^{k+1}$ where flat $\mathbb{R}^2$ fails exponentially, and the sharp universal closed-form threshold `idealCWThreshold k := k^k - k + 1` for all $k \ge 3$.
+  * `TreeGaugeRigidity.lean` — Internal $\mathrm{GL}(d)$ virtual-bond contraction invariance, laminar `TreeSplitSystem` Crofton spaces (`croftonWidth` = Steiner subtree weight), Buneman's 4-point hyperbolic tree inequality, and closed-form quartet inverse reconstruction of internal link weights.
+* **`ATG/Tier1/` — Integer Matrix Valuations**
+  * `SmithBruhatTits.lean` — Local prime-power Smith invariant-factor scores $L_p(M)$ and the global integer matrix product inequality across active primes.
+* **`ATG/Tier2/` — Placed Tensors & Spectral Systems**
+  * `CroftonPlacedTensors.lean` — Abstract `CroftonSpace` & `croftonWidth` ($\Delta(I)$), `PlacedTensor`, `littleCW` ($d=25$), sitewise restrictions, Kronecker flattenings, $\Delta(S) > 0$-guarded `CroftonSpectralSystem` (preventing single-site restriction vacuity), unconditional non-negativity, the constructive 2-site matrix-rank inhabitant `twoPointSpectralSystem`, and `no_cutRank_only_croftonSpectralSystem_fin3`.
+* **`ATG/Tier3/` — Complexity Separations, Cut Cones, & Two-Error Arithmetic Rigidity**
+  * `Mod2CutRigidity.lean` — Unconditional $\bmod\, 2$ / prime-$p$ bipartite cut-rank rigidity, Cayley's $2\times 2\times 2$ hyperdeterminant $\mathrm{GL}_2^{\times 3}$ invariance, and simultaneous two-error ($3b < q$) 3-qubit stability.
+  * `CroftonCutEnergy.lean` — Unconditional `croftonCutEnergy` rigidity on $\mathbb{R}^2/\mathbb{H}^2$, intersected submodularity, anchor SSA/co-MMI, and exact tensor-product/direct-sum cut-energy algebra.
+  * `Mod2SliceRank.lean` — Characteristic-$0$ modulo-$2$ slice-rank rigidity via valuation subrings (`mod2_rational_sliceRank_ge`, `mod2_complex_sliceRank_ge`).
+  * `ChevalleySliceRank.lean` — Tao's `KSliceRank`, Krull/Chevalley valuation-echelon subspace reduction (`chevalley_sliceRank_reduction` for all $k \ge 2$, all primes $p$, any $\operatorname{char}(K)=0$ field), and `mod_prime_cw4_not_restrict_ghz4`.
+  * `AsymptoticSliceRank.lean` — Recursive tensor powers `tprodPow`, pigeonhole CW power upper bounds, and unconditional complex $\bmod\, p^q$ non-restriction theorems discharging `CroftonSpectralSystem` for all $k \ge 3$ at $d \ge k^k - k + 1$ ($25, 253, 3{,}121, \dots$).
+  * `TwoErrorMatrix.lean` — PID Smith-Normal-Form row elimination + Hermitian $B^\dagger B$ AM-GM two-error matrix rank lower bounds, `twoPoint_two_error_spectralSup_bound`, and the unquantized continuous rank-collapse counterexample.
+  * `TwoErrorDiagram.lean` — Unconditional simultaneous two-error `croftonCutEnergy` lower bounds for arbitrary multi-hyperedge wire diagrams on $\mathbb{R}^D$ and $\mathbb{H}^2$, plus `mod2_triangle_croftonCutEnergy_rigidity`.
+  * `LatticeBox2D.lean` — Concrete 2D $N \times N$ grid tile networks, interior wire contraction (`d^N` cut / $N\log_2 d$ flux vs. $O(N)$ boundary perimeter), and `nonempty_planarBoxBoundaryContraction`.
+  * `HolographicEntropyCone.lean` — Subadditivity, MMI, all 8 facet symmetry orbits ($372$ facets) of the 5-terminal cut cone $\mathcal{C}_5$, the infinite all-odd $(2m+1)$ cyclic facet family for arity-$\le 3$ hypergraphs, and sharp arity-$4$ violation witnesses.
+  * `BoxBoundaryContraction.lean` — `BoxBoundaryContraction` abstraction and explicit `Prop` specifications (`Theorem81SeparatedTwoErrorConjecture`, `Mod2TriangleSpectralConjecture`) with conditional reduction bridges.
 
-## Citation & Archival Metadata
-- **Zenodo DOI:** [10.5281/zenodo.25312794](https://doi.org/10.5281/zenodo.25312794)
-- **Citation & Zenodo Metadata:** See [`CITATION.cff`](CITATION.cff) and [`.zenodo.json`](.zenodo.json) (Apache-2.0).
-- **Software Heritage:** Archival save request queued for `https://github.com/smithian/atg/` (`id: 2773489`).
-- **Future Directions & Open Problems:** See Section 3 of [`docs/paper.md`](docs/paper.md) covering the 5 open problems (crossed-diagonal `CroftonSpectralSystem` obstruction & `Fin 3` inhabitants, spatial gluing / independence for `Theorem81SeparatedTwoErrorConjecture`, global-trace adelic conservation over number fields $K/\mathbb{Q}$, $\mathbb{H}^D$ / $\mathrm{CAT}(-\kappa)$ generalizations, and hyperbolic entanglement-wedge cross-sections).
+---
 
-## Classical Foundations, AI Provenance, & Acknowledgements
-- **Classical Sources:** Santaló (1976) and Robertson (1998) for integral/hyperbolic Crofton formulas; Strassen (1988, 1991) and Christandl–Vrana–Zuiddam for asymptotic tensor spectra; Bao et al. (2015) and Hernández Cuenca (2019) for the holographic entropy cone / MMI; Tao (2016) for diagonal slice rank; Cayley (1845) and Dür–Vidal–Cirac (2000) for `2×2×2` hyperdeterminant GHZ/W SLOCC invariants; and Chevalley's valuation extension theorem (`Mathlib.RingTheory.Valuation.ValuationSubring`).
-- **AI Provenance & Acknowledgements:** Human-steered research, mathematical architecture, and verification review conducted with **Google Gemini (Carbon)**, and Lean 4 / Mathlib4 formalization, kernel auditing, and numerical stress-testing implemented with the **`agy` agentic harness with Neon**, backed by `scripts/atg_verify_predictions.py` and zero-trust kernel auditing (`scripts/audit_axioms.sh`).
+## Archival Provenance & Cryptographic Timestamps
 
-## RFC 3161 Cryptographic Timestamp
-RFC 3161 Time-Stamp Protocol tokens (`.tsq` / `.tsr` signed by DigiCert & FreeTSA) covering `timestamps/MANIFEST.sha256` are archived in `timestamps/` and verifiable offline via:
-```bash
-openssl ts -verify \
-  -data timestamps/MANIFEST.sha256 \
-  -in timestamps/MANIFEST.freetsa.tsr \
-  -CAfile timestamps/freetsa_cacert.pem \
-  -untrusted timestamps/freetsa_tsa.crt
-```
+* **Zenodo Archive (DOI):** [`10.5281/zenodo.25312794`](https://doi.org/10.5281/zenodo.25312794)
+* **Software Heritage:** Archival snapshots queued under `https://github.com/smithian/atg` (save request IDs `2771091`, `2773489`, `2776748`).
+* **Offline RFC 3161 Verification (DigiCert & FreeTSA):**
+  ```bash
+  shasum -a 256 -c timestamps/MANIFEST.sha256
+  openssl ts -verify \
+    -data timestamps/MANIFEST.sha256 \
+    -in timestamps/MANIFEST.freetsa.tsr \
+    -CAfile timestamps/freetsa_cacert.pem \
+    -untrusted timestamps/freetsa_tsa.crt
+  ```
+
+---
+
+## Classical Foundations, Prior Work, & Acknowledgements
+
+This formalization builds on classical literature across integral geometry, algebraic complexity, commutative algebra, and network cut theory, alongside the Lean 4 and Mathlib4 ecosystems:
+
+* **Integral & Hyperbolic Geometry:** L. A. Santaló, *Integral Geometry and Geometric Probability* (1976).
+* **Tensor Complexity, Slice Rank, & CW Tensors:** D. Coppersmith & S. Winograd, *J. Symbolic Comput.* 9(3):251–280 (1990); V. Strassen, *J. Reine Angew. Math.* 384:102–152 (1988); T. Tao, *A symmetric formulation of the Croot–Lev–Pach–Ellenberg–Gijswijt capset bound* (2016); M. Christandl, P. Vrana, & J. Zuiddam, *J. Amer. Math. Soc.* 36:31–110 (2023).
+* **Commutative Algebra, Invariants, & Valuations:** H. J. S. Smith, *Phil. Trans. R. Soc. Lond.* 151:293–326 (1861); C. Chevalley, *Introduction to the Theory of Algebraic Functions of One Variable* (1951); A. Cayley, *Cambridge Math. J.* 4:193–209 (1845); F. Bruhat & J. Tits, *Publ. Math. IHÉS* 41:5–251 (1972).
+* **Tree Metrics & Polyhedral Cut / Holographic Cones:** P. Buneman, *A note on the metric properties of trees*, *J. Combin. Theory Ser. B* 17:48–50 (1974); N. Bao, S. Nezami, H. Ooguri, B. Stoica, J. Sully, & M. Walter, *JHEP* 09:130 (2015); S. Hernández Cuenca, *Phys. Rev. D* 100:026004 (2019); C. Akers & P. Rath, *JHEP* 04:208 (2020).
+* **Motivating Preprint Context:** OpenAI (`openai/math`), *Arithmetic tensor geometry* and companion preprints (December 9–14, 2026) — credited for introducing the placed-tensor Crofton half-perimeter setup and two-error decomposition specification audited and extended here.
+* **Tooling & AI Collaboration:** Built on **Lean 4** (Leonardo de Moura, Sebastian Ullrich, et al.), **Mathlib4** (the Mathlib Community), **`leanchecker`**, **Google Gemini (Carbon)**, and **`agy` with Neon**.
+
+## License
+
+Released under the [Apache 2.0 License](LICENSE). See [`CITATION.cff`](CITATION.cff) for citation metadata.

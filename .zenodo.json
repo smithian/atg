@@ -1,6 +1,6 @@
 {
   "title": "Crofton Tensor Geometry: Hyperbolic Phase Shifts, Cut-Capacity Cones, and Modulo-p^q Slice-Rank Rigidity in Lean 4",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A completely sorry-free (0 sorrys across all 18 modules), leanchecker- and #print axioms-audited (186 audited theorems) Lean 4 / Mathlib4 formalization of calibrated Euclidean (R^1, R^2, R^D) and SL(2,R)-invariant hyperbolic (H^2) Crofton tensor geometry, universal closed-form all-k>=3 phase-transition thresholds d*(k) = k^k - k + 1, internal GL(d) bond gauge invariance and laminar tree quartet bulk reconstruction, the complete 5-party holographic entropy cone C5 (all 8 orbits / 372 facets) and infinite odd-(2m+1) cyclic family, concrete D=2 lattice box-boundary contraction, Smith Normal Form / Bruhat-Tits matrix inequalities, universal modulo-p^q Chevalley and asymptotic tensor-power slice-rank rigidity over C, and simultaneous two-error matrix, Cayley SLOCC, and cut-energy bounds.",
   "upload_type": "software",
   "license": "Apache-2.0",
