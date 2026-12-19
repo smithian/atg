@@ -1,8 +1,10 @@
-import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.Analysis.Matrix.Spectrum
-import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.Analysis.MeanInequalities
-import ATG.Tier3.BoxBoundaryContraction
+module
+
+public import Mathlib.LinearAlgebra.FreeModule.PID
+public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.Analysis.MeanInequalities
+public import ATG.Tier3.BoxBoundaryContraction
 
 /-!
 # Simultaneous Two-Error Matrix Theorem (`L ≠ 0` and `2^q G ≠ 0`)
@@ -24,6 +26,7 @@ Proof steps:
    plus Frobenius triangle inequality gives `‖det(I_d - L)‖ ≤ (1 + ‖L‖_F / √d)^d`.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators Classical Matrix
 open ATG.Tier2

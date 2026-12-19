@@ -1,6 +1,8 @@
-import ATG.Tier3.Mod2SliceRank
-import ATG.Geometry.HyperbolicQuad
-import Mathlib.LinearAlgebra.Projection
+module
+
+public import ATG.Tier3.Mod2SliceRank
+public import ATG.Geometry.HyperbolicQuad
+public import Mathlib.LinearAlgebra.Projection
 
 /-!
 # Universal Chevalley Slice-Rank Reduction & Arbitrary-Order `p`-Adic Rigidity
@@ -27,6 +29,7 @@ This module establishes the general Chevalley valuation-subring reduction theore
    for `d ≥ 5`.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators Classical
 open ATG.Tier2 ATG.Geometry

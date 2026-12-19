@@ -1,11 +1,14 @@
-import Mathlib.MeasureTheory.Measure.Basic
-import Mathlib.MeasureTheory.Measure.Dirac.Basic
-import Mathlib.Data.Finset.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Base
-import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.Matrix.Kronecker
-import Mathlib.LinearAlgebra.Projection
+module
 
+public import Mathlib.MeasureTheory.Measure.Basic
+public import Mathlib.MeasureTheory.Measure.Dirac.Basic
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Projection
+
+@[expose] public section
 noncomputable section
 open scoped BigOperators ENNReal
 open MeasureTheory
@@ -1045,7 +1048,7 @@ theorem twoPoint_croftonWidth_eq (I : Finset TwoPoint) :
     rw [hset]
     simp [h]
 
-private lemma twoPoint_emb_pos_iff {S : Type*} [Fintype S] [DecidableEq S]
+lemma twoPoint_emb_pos_iff {S : Type*} [Fintype S] [DecidableEq S]
     (emb : S ↪ TwoPoint) :
     0 < croftonWidth (Finset.univ.map emb) ↔
       (∃ x₀ : S, emb x₀ = 0) ∧ (∃ x₁ : S, emb x₁ = 1) := by
@@ -1208,7 +1211,7 @@ lemma rank_kron_mul {m₁ n₁ m₂ n₂ : Type*}
       _ ≤ (A ⊗ₖ B).rank := Matrix.rank_mul_le_right _ _
   exact le_antisymm hle hge
 
-private def twoPointPairIdxEquiv {S : Type*} [DecidableEq S]
+def twoPointPairIdxEquiv {S : Type*} [DecidableEq S]
     (x₀ x₁ : S) (hne : x₀ ≠ x₁) (hcov : ∀ x : S, x = x₀ ∨ x = x₁)
     (n : BondProfile S) :
     ((x : S) → Fin (n x)) ≃ Fin (n x₀) × Fin (n x₁) where
@@ -1235,7 +1238,7 @@ private lemma twoPointPairIdxEquiv_symm_x1 {S : Type*} [DecidableEq S]
     (twoPointPairIdxEquiv x₀ x₁ hne hcov n).symm (a, b) x₁ = b := by
   simp [twoPointPairIdxEquiv, hne.symm]
 
-private def twoPointToMat {S : Type*} [DecidableEq S]
+def twoPointToMat {S : Type*} [DecidableEq S]
     (x₀ x₁ : S) (hne : x₀ ≠ x₁) (hcov : ∀ x : S, x = x₀ ∨ x = x₁)
     {n : BondProfile S} (T : PlacedTensor ℂ S n) :
     Matrix (Fin (n x₀)) (Fin (n x₁)) ℂ :=
@@ -1300,7 +1303,7 @@ private lemma rank_const_one_row {a : ℕ} (ha : 0 < a) (c : ℂ) (hc : c ≠ 0)
   rw [← Matrix.rank_transpose]
   exact hcol
 
-private lemma twoPoint_cov {S : Type*} [DecidableEq S]
+lemma twoPoint_cov {S : Type*} [DecidableEq S]
     (emb : S ↪ TwoPoint) (x₀ x₁ : S) (hx₀ : emb x₀ = 0) (hx₁ : emb x₁ = 1) (x : S) :
     x = x₀ ∨ x = x₁ := by
   have h : emb x = 0 ∨ emb x = 1 := by generalize emb x = y; fin_cases y <;> simp
@@ -1519,7 +1522,7 @@ def twoPointSpectralSystem : CroftonSpectralSystem TwoPoint := by
           exact ⟨fun ⟨x, hx, hfx⟩ => emb.injective (hfx.trans hx₁.symm) ▸ hx,
             fun hx => ⟨x₁, hx, hx₁⟩⟩
         simp [h0, h1]
-      rw [hΔuniv, hΔI]
+      conv_rhs => rw [hΔuniv, hΔI]
       by_cases hx0 : x₀ ∈ I <;> by_cases hx1 : x₁ ∈ I
       · have hpos : croftonWidth (I.map emb) = 1 := by simp [hΔI, hx0, hx1]
         have heq_w : (if x₀ ∈ I ∧ x₁ ∈ I then (1 : ℝ) else 0) / 1 = 1 := by simp [hx0, hx1]

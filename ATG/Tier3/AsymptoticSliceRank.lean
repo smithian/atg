@@ -1,5 +1,7 @@
-import ATG.Tier3.ChevalleySliceRank
-import ATG.Geometry.HyperbolicPolygon
+module
+
+public import ATG.Tier3.ChevalleySliceRank
+public import ATG.Geometry.HyperbolicPolygon
 
 /-!
 # Unconditional Asymptotic Tensor-Power `mod p^q` Slice-Rank Separation
@@ -25,6 +27,7 @@ tensor powers over `ℂ` modulo arbitrary prime powers `p^q` (`q ≥ 1`):
    perimeter EPR cycle `(C_k(r))^{⊗ m}` cannot `ℂ`-restrict to `(ghzKTensor ℂ k s)^{⊗ m} + p^q • G_int`.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators Classical
 open ATG.Tier2 ATG.Geometry
@@ -301,7 +304,7 @@ lemma tprodPow_sum {R S : Type*} [CommSemiring R] [Fintype S] [DecidableEq S]
     dsimp only [PlacedTensor.tprodWords]
     rw [he1, he2]
 
-private def finPowSuccEquiv (d m : ℕ) : Fin (d ^ m) × Fin d ≃ Fin (d ^ (m + 1)) :=
+def finPowSuccEquiv (d m : ℕ) : Fin (d ^ m) × Fin d ≃ Fin (d ^ (m + 1)) :=
   finProdFinEquiv.trans (finCongr (pow_succ d m).symm)
 
 /-- Mode-`a` support finset inside `Fin (d ^ m)` for word `w : Fin m → Fin k`. -/

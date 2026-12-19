@@ -1,11 +1,13 @@
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.RingTheory.Ideal.Quotient.Operations
-import Mathlib.RingTheory.Valuation.LocalSubring
-import ATG.Tier2.CroftonPlacedTensors
-import ATG.Tier3.BoxBoundaryContraction
+module
+
+public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Valuation.LocalSubring
+public import ATG.Tier2.CroftonPlacedTensors
+public import ATG.Tier3.BoxBoundaryContraction
 
 /-!
 # Algebraic Mod-2 Tao Slice-Rank Rigidity (Unconditional, Zero `sys` Hypothesis)
@@ -25,6 +27,7 @@ tensor decompositions without any `CroftonSpectralSystem` vacuity quantifier:
    rank `≥ d` unconditionally (generalizing `mod2_cayleyHyperdet_ne_zero` to all `d`).
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators Classical
 open ATG.Tier2

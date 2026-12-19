@@ -1,5 +1,7 @@
-import ATG.Geometry.EuclideanCrofton
-import ATG.Tier3.CroftonCutEnergy
+module
+
+public import ATG.Geometry.EuclideanCrofton
+public import ATG.Tier3.CroftonCutEnergy
 
 /-!
 # Concrete `D = 2` Lattice-Box Boundary Contraction Inhabitant & Planar Wire Flux Conservation
@@ -19,6 +21,7 @@ This module provides:
    cut entropy `N log₂ d` across the `O(N)`-perimeter boundary shell.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators Classical ENNReal
 open MeasureTheory ATG.Tier2 ATG.Geometry
@@ -368,13 +371,13 @@ theorem nonempty_planarBoxBoundaryContraction {S : Type} [Fintype S] [DecidableE
 ## 3. Substantive `N × N` Grid Wire-Contraction & Flux Conservation Theorem
 -/
 
-private def gridHorizEdge (N d : ℕ) (hd : 0 < d) (c : Fin (N - 1)) (r : Fin N) :
+def gridHorizEdge (N d : ℕ) (hd : 0 < d) (c : Fin (N - 1)) (r : Fin N) :
     Hyperedge (LatticeBox 2 N) :=
   let u : LatticeBox 2 N := fun i => if i = 0 then ⟨c.val, by omega⟩ else r
   let v : LatticeBox 2 N := fun i => if i = 0 then ⟨c.val + 1, by omega⟩ else r
   ⟨{u, v}, by simp, d, hd⟩
 
-private def gridVertEdge (N d : ℕ) (hd : 0 < d) (c : Fin N) (r : Fin (N - 1)) :
+def gridVertEdge (N d : ℕ) (hd : 0 < d) (c : Fin N) (r : Fin (N - 1)) :
     Hyperedge (LatticeBox 2 N) :=
   let u : LatticeBox 2 N := fun i => if i = 0 then c else ⟨r.val, by omega⟩
   let v : LatticeBox 2 N := fun i => if i = 0 then c else ⟨r.val + 1, by omega⟩
@@ -385,14 +388,14 @@ def planarGridWireDiagram (N d : ℕ) (hd : 0 < d) : SharedIndexDiagram (Lattice
   ((List.finRange (N - 1)).flatMap fun c => (List.finRange N).map fun r => gridHorizEdge N d hd c r) ++
   ((List.finRange N).flatMap fun c => (List.finRange (N - 1)).map fun r => gridVertEdge N d hd c r)
 
-private def bdryHorizEdge (N d : ℕ) (hN : 2 ≤ N) (hd : 0 < d) (r : Fin N) :
+def bdryHorizEdge (N d : ℕ) (hN : 2 ≤ N) (hd : 0 < d) (r : Fin N) :
     Hyperedge (BoundaryTile N) :=
   let u : BoundaryTile N := ⟨fun i => if i = 0 then ⟨0, by omega⟩ else r, ⟨0, Or.inl rfl⟩⟩
   let v : BoundaryTile N := ⟨fun i => if i = 0 then ⟨N - 1, by omega⟩ else r,
     ⟨0, Or.inr (by simp; omega)⟩⟩
   ⟨{u, v}, by simp, d, hd⟩
 
-private def bdryVertEdge (N d : ℕ) (hN : 2 ≤ N) (hd : 0 < d) (c : Fin N) :
+def bdryVertEdge (N d : ℕ) (hN : 2 ≤ N) (hd : 0 < d) (c : Fin N) :
     Hyperedge (BoundaryTile N) :=
   let u : BoundaryTile N := ⟨fun i => if i = 0 then c else ⟨0, by omega⟩, ⟨1, Or.inl rfl⟩⟩
   let v : BoundaryTile N := ⟨fun i => if i = 0 then c else ⟨N - 1, by omega⟩,
@@ -825,6 +828,7 @@ theorem planarGrid_horizontal_bisection_flux_eq (N d c : ℕ) (hN : 2 ≤ N) (hd
       (diag : SharedIndexDiagram S) (A : Finset S), cutDim diag A = d ^ N →
       diagramCutEntropy diag A = (N : ℝ) * Real.logb 2 (d : ℝ) := fun diag A h => by
     unfold diagramCutEntropy
+    simp only [Nat.cast_ofNat]
     rw [h, Nat.cast_pow, Real.logb_pow]
   exact ⟨hbulk_cut, hbdry_cut, hEnt _ A_bulk hbulk_cut, hEnt _ A_bdry hbdry_cut⟩
 

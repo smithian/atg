@@ -1,7 +1,9 @@
-import ATG.Tier2.CroftonPlacedTensors
-import ATG.Tier3.BoxBoundaryContraction
-import ATG.Tier3.Mod2CutRigidity
-import ATG.Geometry.HyperbolicCrofton
+module
+
+public import ATG.Tier2.CroftonPlacedTensors
+public import ATG.Tier3.BoxBoundaryContraction
+public import ATG.Tier3.Mod2CutRigidity
+public import ATG.Geometry.HyperbolicCrofton
 
 /-!
 # Unconditional Crofton Cut-Energy Lower Bounds (Zero `sys` Quantifier)
@@ -21,6 +23,7 @@ This functional is:
    approximation `Z` of `SharedIndexDiagram.eval diag`, `diagramCroftonCost emb diag ≤ E_cut(emb, Z)`.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators Classical ENNReal
 open MeasureTheory ATG.Tier2 ATG.Geometry
@@ -632,13 +635,14 @@ theorem croftonAnchorWidth_co_mmi {X : Type*} [CroftonSpace X] [DecidableEq X]
 /-- Bipartite cut entropy `log₂ cutDim(diag, A)` of a `SharedIndexDiagram S` across `(A, Aᶜ)`. -/
 def diagramCutEntropy {S : Type} [DecidableEq S]
     (diag : SharedIndexDiagram S) (A : Finset S) : ℝ :=
-  Real.logb 2 (cutDim diag A : ℝ)
+  Real.logb ((2 : ℕ) : ℝ) (cutDim diag A : ℝ)
 
 private lemma diagramCutEntropy_eq_sum {S : Type} [DecidableEq S]
     (diag : SharedIndexDiagram S) (A : Finset S) :
     diagramCutEntropy diag A =
       (diag.map fun e => if crossesCut e A = true then Real.logb 2 (e.dim : ℝ) else 0).sum := by
   unfold diagramCutEntropy
+  simp only [Nat.cast_ofNat]
   induction diag with
   | nil => simp [cutDim]
   | cons e es ih =>

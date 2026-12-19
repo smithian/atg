@@ -1,9 +1,11 @@
-import ATG.Geometry.HyperbolicCrofton
-import ATG.Geometry.HyperbolicQuad
-import ATG.Tier2.CroftonPlacedTensors
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.Complex.ExponentialBounds
+module
+
+public import ATG.Geometry.HyperbolicCrofton
+public import ATG.Geometry.HyperbolicQuad
+public import ATG.Tier2.CroftonPlacedTensors
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+public import Mathlib.Analysis.Real.Pi.Bounds
+public import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Convex `k`-Gon Crofton Perimeter Law & `k`-Party Hyperbolic Curvature Gap
@@ -20,6 +22,7 @@ This module generalizes `ATG.Geometry.HyperbolicQuad` (`k = 4`) to arbitrary `k`
    exact pentagon crossover certification at `k = 5, d* = 3121`.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators ENNReal
 open Classical MeasureTheory ATG.Tier2 UpperHalfPlane
@@ -275,10 +278,10 @@ theorem hyp_horocycle_polygon_nonConvexWalls_empty
       (CroftonSpace.side (X := UpperHalfPlane) (u, v) (p i) ≠
         CroftonSpace.side (X := UpperHalfPlane) (u, v) (p j)) ↔ (i ∈ T ↔ j ∉ T) := by
     intro i j
-    have hi : i ∈ T ↔ CroftonSpace.side (X := UpperHalfPlane) (u, v) (p i) = true := by
-      simp [T]
-    have hj : j ∈ T ↔ CroftonSpace.side (X := UpperHalfPlane) (u, v) (p j) = true := by
-      simp [T]
+    have hi : i ∈ T ↔ CroftonSpace.side (X := UpperHalfPlane) (u, v) (p i) = true :=
+      ⟨fun h => (Finset.mem_filter.mp h).2, fun h => Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩
+    have hj : j ∈ T ↔ CroftonSpace.side (X := UpperHalfPlane) (u, v) (p j) = true :=
+      ⟨fun h => (Finset.mem_filter.mp h).2, fun h => Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩
     rw [hi, hj]
     cases CroftonSpace.side (X := UpperHalfPlane) (u, v) (p i) <;>
       cases CroftonSpace.side (X := UpperHalfPlane) (u, v) (p j) <;> decide

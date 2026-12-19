@@ -1,6 +1,8 @@
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import ATG.Tier2.CroftonPlacedTensors
-import ATG.Tier3.CroftonCutEnergy
+module
+
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import ATG.Tier2.CroftonPlacedTensors
+public import ATG.Tier3.CroftonCutEnergy
 
 /-!
 # Internal `GL(d)` Bond Gauge Invariance & Inverse Tree Metric Rigidity
@@ -28,6 +30,7 @@ This module formalizes two complementary bulk-to-boundary rigidity pillars:
      metric map on quartet-witnessed trees, instantiated concretely on `fourLeafQuartetTree`.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators ENNReal
 open MeasureTheory ATG.Tier2 ATG.Tier3
@@ -177,7 +180,7 @@ structure TreeSplitSystem (L : Type*) [Fintype L] [DecidableEq L] where
 
 attribute [instance] TreeSplitSystem.instFinE TreeSplitSystem.instDecE
 
-private def treeWallMu {L : Type*} [Fintype L] [DecidableEq L] (sys : TreeSplitSystem L) :
+def treeWallMu {L : Type*} [Fintype L] [DecidableEq L] (sys : TreeSplitSystem L) :
     @Measure sys.Edge ⊤ :=
   letI : MeasurableSpace sys.Edge := ⊤
   Measure.sum fun e : sys.Edge => ENNReal.ofReal (2 * sys.weight e) • Measure.dirac e

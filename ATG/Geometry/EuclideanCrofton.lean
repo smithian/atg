@@ -1,11 +1,14 @@
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import ATG.Tier3.BoxBoundaryContraction
+module
 
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import ATG.Tier3.BoxBoundaryContraction
+
+@[expose] public section
 noncomputable section
 open scoped BigOperators ENNReal
 open MeasureTheory ATG.Tier2 ATG.Tier3

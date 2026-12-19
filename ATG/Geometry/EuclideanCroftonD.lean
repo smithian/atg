@@ -1,11 +1,13 @@
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import Mathlib.MeasureTheory.Integral.Pi
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import ATG.Tier3.BoxBoundaryContraction
+module
+
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import ATG.Tier3.BoxBoundaryContraction
 
 /-!
 # General `D`-Dimensional Calibrated Euclidean Crofton Space (`ℝ^D`)
@@ -29,6 +31,7 @@ Note: `gaussianCalibratedEuclideanCrofton` is exposed as an `@[reducible] def` (
 `D = 1, 2` instances in `ATG/Geometry/EuclideanCrofton.lean` remain diamond-free.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators ENNReal RealInnerProductSpace
 open MeasureTheory ATG.Tier2 ATG.Tier3

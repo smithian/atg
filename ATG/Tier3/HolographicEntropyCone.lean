@@ -1,4 +1,6 @@
-import ATG.Tier3.CroftonCutEnergy
+module
+
+public import ATG.Tier3.CroftonCutEnergy
 
 /-!
 # Complete 5-Party Holographic Entropy Cone (`𝒞₅`, All 8 Symmetry Orbits / 372 Facets)
@@ -18,6 +20,7 @@ Cone `𝒞₅` (Bao et al. 2015; Hernández Cuenca, *Phys. Rev. D* 100, 026004 (
    of the 7 non-subadditivity orbits (Orbits 2–8), showing `≤ 3` is the exact sharp arity bound.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators Classical
 
@@ -66,6 +69,7 @@ private lemma diagramCutEntropy_eq_sum {S : Type} [DecidableEq S]
     diagramCutEntropy d X =
       (d.map fun e => if crossesCut e X = true then Real.logb 2 (e.dim : ℝ) else 0).sum := by
   unfold diagramCutEntropy
+  simp only [Nat.cast_ofNat]
   induction d with
   | nil => simp [cutDim]
   | cons e es ih =>
@@ -299,6 +303,7 @@ private lemma diagramCutEntropy_list_sum_eq {S : Type} [DecidableEq S]
           diagramCutEntropy d X := by
     intro e d X
     unfold diagramCutEntropy
+    simp only [Nat.cast_ofNat]
     change Real.logb 2 (((if crossesCut e X = true then e.dim else 1) * cutDim d X : ℕ) : ℝ) = _
     have hdim_pos : (0 : ℝ) < (e.dim : ℝ) := Nat.cast_pos.mpr e.hdim
     have hcut_pos : (0 : ℝ) < (cutDim d X : ℝ) := Nat.cast_pos.mpr (cutDim_pos d X)
@@ -961,7 +966,8 @@ theorem hyperedge_le_three_cut_eq_star {S : Type} [DecidableEq S]
 
 /-- Cyclic index block `{i, i + 1, ..., i + L - 1}` modulo `2 * m + 1`. -/
 def cyclicBlockIdx (m L : ℕ) (i : Fin (2 * m + 1)) : Finset (Fin (2 * m + 1)) :=
-  Finset.univ.image fun j : Fin L => ⟨(i.val + j.val) % (2 * m + 1), Nat.mod_lt _ (by omega)⟩
+  Finset.univ.image fun j : Fin L =>
+    ⟨(i.val + j.val) % (2 * m + 1), Nat.mod_lt _ (Nat.succ_pos (2 * m))⟩
 
 /-- Cyclic block union `⋃_{j < L} A_{(i + j) mod (2m + 1)}`. -/
 def cyclicBlock {S : Type} [DecidableEq S] {m : ℕ}

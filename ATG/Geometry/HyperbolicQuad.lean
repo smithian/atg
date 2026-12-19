@@ -1,7 +1,9 @@
-import ATG.Geometry.HyperbolicCrofton
-import ATG.Geometry.EuclideanCrofton
-import ATG.Tier2.CroftonPlacedTensors
-import Mathlib.Analysis.Complex.ExponentialBounds
+module
+
+public import ATG.Geometry.HyperbolicCrofton
+public import ATG.Geometry.EuclideanCrofton
+public import ATG.Tier2.CroftonPlacedTensors
+public import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # Hyperbolic Convex Quads (`k = 4`) & Curvature-Shifted Holographic Phase Transition
@@ -18,6 +20,7 @@ This module proves:
    hyperbolic `ℍ²` ideal limit (`D_diag / L → 1`), proved concretely at `d = 254`.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators ENNReal
 open Classical MeasureTheory ATG.Tier2 UpperHalfPlane

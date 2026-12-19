@@ -1,0 +1,215 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Crofton Tensor Geometry: Hyperbolic Phase Shifts, Cut-Capacity Cones, and Modulo-p^q Slice-Rank Rigidity in Lean 4"
+  description: >-
+    Machine-checked Lean 4.37.0 (Mathlib4) library formalizing metric-agnostic Crofton hyperplane
+    spaces on Euclidean space R^D, the Poincaré upper half-plane H^2 (exact geodesic calibration
+    and full SL(2, R) invariance), and weighted laminar trees (Buneman four-point condition and
+    quartet bridge reconstruction); multi-party Coppersmith–Winograd vs. GHZ separation phase
+    shifts under negative curvature with closed-form threshold d*(k) = k^k - k + 1; holographic
+    cut-capacity entropy cones (all 8 symmetry orbits of the 5-party cone C_5 and all odd
+    (2m + 1)-party cyclic facets for hyperedge arity <= 3); and unconditional modulo-p^q
+    Chevalley slice-rank rigidity and simultaneous two-error (modular wraparound p^q * G_int plus
+    bounded Frobenius drift L) matrix and diagram stability bounds.
+  authors:
+    - "Ian W. Smith"
+  responsible_maintainers:
+    - "Ian W. Smith"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Crofton Tensor Geometry: Hyperbolic Phase Shifts, Cut-Capacity Cones, and Modulo-p^q Slice-Rank Rigidity in Lean 4"
+    authors:
+      - "Ian W. Smith"
+    id: "docs/crofton_tensor_geometry_arxiv.tex"
+    type: "original-proof"
+    location: "Sections 2-5"
+    relationship: "other"
+    note: >-
+      Companion manuscript developed alongside this repository. Novelty of the combined
+      hyperbolic Crofton separation thresholds, |e| <= 3 holographic entropy cone characterization,
+      and simultaneous prime-power two-error cut stability bounds has not been externally
+      peer-reviewed.
+    author_endorsement: "endorsed"
+  - title: "Integral Geometry and Geometric Probability"
+    authors:
+      - "Luis A. Santaló"
+    id: "ISBN:978-0521523448"
+    type: "book"
+    relationship: "background"
+    note: "Classical Crofton line and hyperbolic geodesic measure formulas."
+  - title: "A note on the metric properties of trees"
+    authors:
+      - "Peter Buneman"
+    id: "J. Combin. Theory Ser. B 17 (1974), 48-50"
+    type: "paper"
+    relationship: "background"
+    note: "Four-point condition and quartet bridge reconstruction for laminar split metrics."
+  - title: "The asymptotic spectrum of tensors"
+    authors:
+      - "Volker Strassen"
+    id: "J. Reine Angew. Math. 384 (1988), 102-152"
+    type: "paper"
+    relationship: "background"
+    note: "Restriction preorder and spectral functionals motivating CroftonSpectralSystem."
+  - title: "A symmetric formulation of the Croot-Lev-Pach-Ellenberg-Gijswijt capset bound"
+    authors:
+      - "Terence Tao"
+    id: "terrytao.wordpress.com/2016/05/18"
+    type: "other"
+    relationship: "background"
+    note: "Support-shrinking slice-rank method formalized for arbitrary fields and reduced mod p."
+  - title: "The holographic entropy cone"
+    authors:
+      - "Ning Bao"
+      - "Sepehr Nezami"
+      - "Hirosi Ooguri"
+      - "Bogdan Stoica"
+      - "James Sully"
+      - "Michael Walter"
+    id: "arXiv:1505.07839"
+    type: "paper"
+    relationship: "background"
+    note: "MMI, 5-party C_5 cone, and infinite odd cyclic holographic inequalities."
+  - title: "Completing the holographic entropy cone for 5 regions"
+    authors:
+      - "Sergio Hernández Cuenca"
+    id: "arXiv:1903.09148"
+    type: "paper"
+    relationship: "background"
+    note: "The 8 facet symmetry orbits of the 5-party holographic entropy cone C_5."
+  - title: "On systems of linear indeterminate equations and congruences"
+    authors:
+      - "Henry John Stephen Smith"
+    id: "Philos. Trans. R. Soc. London 151 (1861), 293-326"
+    type: "paper"
+    relationship: "background"
+    note: "PID Smith Normal Form underlying unimodular row annihilation and SNF certificates."
+
+related_formalizations: []
+
+classification:
+  arxiv:
+    - "math.MG"
+    - "math.CO"
+    - "math.NT"
+    - "quant-ph"
+  msc2020:
+    - "53C65"
+    - "15A69"
+    - "15A21"
+    - "81P45"
+    - "05C05"
+
+status:
+  scope: >-
+    Complete Lean 4.37.0 formalization across 18 verified modules under ATG/ (plus Challenge.lean
+    and Solution.lean) with 0 sorrys across ATG/ and Solution.lean. Two open multi-crossing
+    spectralSup statements from ATG/Tier3/BoxBoundaryContraction.lean are isolated explicitly as
+    named Prop specifications (Theorem81SeparatedTwoErrorConjecture and Mod2TriangleSpectralConjecture)
+    and are excluded from Challenge.lean.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "ATG.Tier1.adelic_matrix_product_inequality"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      note: "Proved in ATG/Tier1/SmithBruhatTits.lean and re-exported by Solution.lean via public import ATG."
+    - declaration: "ATG.Tier3.unconditional_modp_cwk_pow_at_idealThreshold"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      note: "Proved in ATG/Tier3/AsymptoticSliceRank.lean and re-exported by Solution.lean via public import ATG."
+    - declaration: "ATG.Tier3.wireDiagram_odd_cyclic_eq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      note: "Proved in ATG/Tier3/HolographicEntropyCone.lean and re-exported by Solution.lean via public import ATG."
+    - declaration: "ATG.Geometry.hypCroftonWidth_dist_and_sl2_invariance"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      note: "Discharged in Solution.lean from hyp_croftonDist_eq_dist and hyp_croftonWidth_sl2 in ATG/Geometry/HyperbolicCrofton.lean."
+    - declaration: "ATG.nonvacuity_atg_challenge_bundle"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+      note: "Joint constructive non-vacuity witness proved directly in Solution.lean."
+
+automation:
+  methods:
+    - method: "manual"
+      tool_setup: "Human mathematical problem formulation, theorem design, Challenge boundary auditing, and manuscript authoring."
+      notes: "Human author directed mathematical scope, specified adversarial anti-vacuity checks, and audited Challenge.lean and Solution.lean."
+    - method: "agent"
+      framework: "Interactive agentic Lean 4 engineering environment"
+      tool_setup: "Lean 4.37.0 compiler, built-in leanchecker, lake comparator, and scripts/audit_axioms.sh."
+      notes: >-
+        AI collaborative systems executed Lean 4 proof mechanization, Mathlib4 plumbing, Python
+        numerical cross-checks, and manuscript drafting under human direction and zero-trust
+        kernel replay (0 sorry in ATG/ and Solution.lean, 0 custom axioms).
+  notes: >-
+    All exported declarations in ATG and Solution are verified directly by the Lean 4.37.0 kernel,
+    replayed via `lake env leanchecker ATG` and `lake env leanchecker Solution`, and checked
+    against Challenge.lean via `lake comparator`.
+
+fidelity:
+  divergences: >-
+    Challenge.lean states four unconditional flagship theorems covering the adelic SNF bound,
+    all-k >= 3 modulo-p^q Coppersmith–Winograd tensor-power separation at d*(k) = k^k - k + 1,
+    all-odd-(2m + 1) cyclic holographic entropy cone equalities, and SL(2, R) hyperbolic Crofton
+    calibration, plus a joint non-vacuity witness. Over 180 companion theorems (finite-H^2 polygon
+    witnesses, complete 8-orbit C_5 cone, simultaneous two-error matrix/diagram stability bounds,
+    2D LatticeBox contraction, GL(d) gauge invariance, and Buneman quartet tree reconstruction)
+    reside in ATG/. The two open multi-crossing spectralSup statements in
+    ATG/Tier3/BoxBoundaryContraction.lean remain explicit Prop definitions outside Challenge.lean.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Ian W. Smith"
+  notes: >-
+    Zero-trust verification suite (`./scripts/audit_axioms.sh`, `lake comparator`,
+    `lake env leanchecker ATG`, `lake env leanchecker Solution`, and `#print axioms`) plus manual
+    audit of Challenge.lean, comparator.json, and formalization.yaml prior to submission.
+
+alignment:
+  namespace: "ATG"
+  statements:
+    - source: "Theorem 1 (Adelic matrix product inequality)"
+      lean: "ATG.Tier1.adelic_matrix_product_inequality"
+      module: "Solution"
+      status: "proved"
+      note: "Proved in ATG/Tier1/SmithBruhatTits.lean, re-exported via Solution; compared in comparator.json."
+    - source: "Theorem 2 (Universal all-k >= 3 ideal threshold mod p^q tensor-power separation)"
+      lean: "ATG.Tier3.unconditional_modp_cwk_pow_at_idealThreshold"
+      module: "Solution"
+      status: "proved"
+      note: "Proved in ATG/Tier3/AsymptoticSliceRank.lean, re-exported via Solution; compared in comparator.json."
+    - source: "Theorem 3 (All-odd cyclic holographic entropy cone equality for |e| <= 3)"
+      lean: "ATG.Tier3.wireDiagram_odd_cyclic_eq"
+      module: "Solution"
+      status: "proved"
+      note: "Proved in ATG/Tier3/HolographicEntropyCone.lean, re-exported via Solution; compared in comparator.json."
+    - source: "Theorem 4 (Hyperbolic Crofton geodesic distance calibration and SL(2, R) invariance)"
+      lean: "ATG.Geometry.hypCroftonWidth_dist_and_sl2_invariance"
+      module: "Solution"
+      status: "proved"
+      note: "Discharged in Solution.lean from ATG/Geometry/HyperbolicCrofton.lean; compared in comparator.json."
+    - source: "Joint non-vacuity witness"
+      lean: "ATG.nonvacuity_atg_challenge_bundle"
+      module: "Solution"
+      status: "proved"
+      note: "Proved directly in Solution.lean; compared in comparator.json."

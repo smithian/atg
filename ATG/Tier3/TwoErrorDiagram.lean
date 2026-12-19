@@ -1,8 +1,10 @@
-import ATG.Tier3.TwoErrorMatrix
-import ATG.Tier3.CroftonCutEnergy
-import ATG.Tier3.Mod2CutRigidity
-import ATG.Geometry.EuclideanCrofton
-import ATG.Geometry.EuclideanCroftonD
+module
+
+public import ATG.Tier3.TwoErrorMatrix
+public import ATG.Tier3.CroftonCutEnergy
+public import ATG.Tier3.Mod2CutRigidity
+public import ATG.Geometry.EuclideanCrofton
+public import ATG.Geometry.EuclideanCroftonD
 
 /-!
 # Unconditional Simultaneous Two-Error Rigidity for Arbitrary `SharedIndexDiagram S`
@@ -19,6 +21,7 @@ zero `CroftonSpectralSystem` hypothesis:
    `β + log₂(1 + ‖L‖_F) / ((b + q) * log₂ p) ≤ 1 - η`.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators Classical ENNReal
 open MeasureTheory ATG.Tier2 ATG.Geometry

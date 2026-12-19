@@ -1,16 +1,18 @@
-import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
-import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
-import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
-import Mathlib.Analysis.SpecialFunctions.Arcosh
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.MeasureTheory.Function.JacobianOneDim
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Measure.Prod
-import Mathlib.MeasureTheory.Measure.WithDensity
-import ATG.Tier2.CroftonPlacedTensors
-import ATG.Geometry.EuclideanCrofton
+module
+
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
+public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import Mathlib.Analysis.SpecialFunctions.Arcosh
+public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.MeasureTheory.Function.JacobianOneDim
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.MeasureTheory.Measure.WithDensity
+public import ATG.Tier2.CroftonPlacedTensors
+public import ATG.Geometry.EuclideanCrofton
 
 /-!
 # Hyperbolic Crofton Space on the Poincaré Upper Half-Plane `ℍ`
@@ -30,6 +32,7 @@ We prove:
 3. `hyp_croftonWidth_triple`: the universal 3-point Crofton identity instantiated on `ℍ`.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators ENNReal Topology
 open Classical Filter MeasureTheory ATG.Tier2 UpperHalfPlane
@@ -43,7 +46,7 @@ namespace ATG.Geometry
 /-- The `SL₂(ℝ)`-invariant Crofton geodesic density `2 / (b - a)²` on `{ (a, b) | a < b }`.
 The factor `2` balances the `1 / 2` in `croftonWidth`, yielding `croftonDist = dist` on `ℍ`. -/
 def hypDensity (w : ℝ × ℝ) : ℝ≥0∞ :=
-  if w.1 < w.2 then ENNReal.ofReal (2 / (w.2 - w.1) ^ 2) else 0
+  if w.1 < w.2 then ENNReal.ofReal (((2 : ℕ) : ℝ) / (w.2 - w.1) ^ 2) else 0
 
 /-- The `SL₂(ℝ)`-invariant Crofton measure on oriented geodesic endpoints `(a, b) ∈ ℝ × ℝ`. -/
 def hypMu : Measure (ℝ × ℝ) :=

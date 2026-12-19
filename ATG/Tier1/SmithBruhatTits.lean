@@ -1,13 +1,16 @@
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.Analysis.SpecialFunctions.Log.Base
-import Mathlib.Analysis.MeanInequalities
-import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.FreeModule.PID
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.Analysis.MeanInequalities
+public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Data.Nat.Factorization.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+
+@[expose] public section
 noncomputable section
 open scoped BigOperators Matrix RealInnerProductSpace
 open InnerProductSpace

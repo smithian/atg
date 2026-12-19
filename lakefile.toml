@@ -1,7 +1,7 @@
 name = "atg"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["ATG"]
+defaultTargets = ["ATG", "Solution"]
 
 [leanOptions]
 pp.unicode.fun = true
@@ -13,3 +13,9 @@ scope = "leanprover-community"
 
 [[lean_lib]]
 name = "ATG"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

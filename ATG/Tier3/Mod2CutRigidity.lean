@@ -1,10 +1,12 @@
-import Mathlib.Data.ZMod.Basic
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.Rank
-import ATG.Tier2.CroftonPlacedTensors
-import ATG.Tier3.BoxBoundaryContraction
-import ATG.Tier3.TwoErrorMatrix
+module
+
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import ATG.Tier2.CroftonPlacedTensors
+public import ATG.Tier3.BoxBoundaryContraction
+public import ATG.Tier3.TwoErrorMatrix
 
 /-!
 # Mod-2 Congruence & Cut-Rank Rigidity (Non-Asymptotic Part C of Theorem 8.1)
@@ -22,6 +24,7 @@ and extends it to arbitrary `k`-site `SharedIndexDiagram`s:
    `b = 0`, `L = 0`, `q ≥ 1`.
 -/
 
+@[expose] public section
 noncomputable section
 open scoped BigOperators Classical
 open ATG.Tier2
@@ -600,7 +603,7 @@ theorem mod2_sharedIndexDiagram_cut_rank_ge {S : Type} [Fintype S] [DecidableEq 
 ## 4. Cayley's `2 × 2 × 2` Hyperdeterminant Rigidity Modulo 2
 -/
 
-private def idx3 (b0 b1 b2 : Fin 2) : (x : Fin 3) → Fin 2
+def idx3 (b0 b1 b2 : Fin 2) : (x : Fin 3) → Fin 2
   | ⟨0, _⟩ => b0
   | ⟨1, _⟩ => b1
   | ⟨2, _⟩ => b2

@@ -1,7 +1,10 @@
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Topology.MetricSpace.Bounded
-import ATG.Tier2.CroftonPlacedTensors
+module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Topology.MetricSpace.Bounded
+public import ATG.Tier2.CroftonPlacedTensors
+
+@[expose] public section
 noncomputable section
 open scoped BigOperators
 open MeasureTheory ATG.Tier2

@@ -1,38 +1,47 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "=== 1. Scanning ATG/ and ATG.lean for cheat tokens ==="
+echo "=== 1. Scanning ATG/, ATG.lean, Challenge.lean, and Solution.lean for cheat tokens ==="
 if grep -rnE "(^|[^[:alnum:]_])(skipKernelTC|implemented_by|extern|native_decide|admit|axiom|opaque)([^[:alnum:]_]|$)" \
-  ATG ATG.lean; then
+  ATG ATG.lean Challenge.lean Solution.lean; then
   echo "FAIL: Found forbidden cheat token!"
   exit 1
 fi
-echo "PASS: Zero cheat tokens in ATG/ and ATG.lean."
+echo "PASS: Zero cheat tokens in ATG/, ATG.lean, Challenge.lean, and Solution.lean."
 
-echo "=== 2. Scanning all 18 modules in ATG/ and ATG.lean for proof sorrys ==="
+echo "=== 2. Scanning ATG/, ATG.lean, and Solution.lean for proof sorrys ==="
 if grep -rnE "^[[:space:]]*sorry([^[:alnum:]_]|$)|([^[:alnum:]_]|^)by[[:space:]]+sorry([^[:alnum:]_]|$)" \
-  ATG ATG.lean; then
-  echo "FAIL: Found sorry in ATG/ or ATG.lean!"
+  ATG ATG.lean Solution.lean; then
+  echo "FAIL: Found sorry in ATG/, ATG.lean, or Solution.lean!"
   exit 1
 fi
-echo "PASS: Zero proof sorrys across all 18 modules in ATG/ and ATG.lean."
+echo "PASS: Zero proof sorrys across all 18 modules in ATG/, ATG.lean, and Solution.lean."
 
 if [[ "${1:-}" == "--full-clean" ]]; then
-  echo "=== 3. Running full clean Lean 4 build (lake clean && lake build) ==="
+  echo "=== 3. Running full clean Lean 4 build (lake clean && lake build ATG Solution) ==="
   lake clean
 else
-  echo "=== 3. Running cold ATG package build (rm -rf .lake/build && lake build) ==="
+  echo "=== 3. Running cold ATG + Solution package build (rm -rf .lake/build && lake build ATG Solution) ==="
   rm -rf .lake/build
 fi
-lake build
+build_log="$(mktemp)"
+trap 'rm -f "${build_log}"' EXIT
+lake build ATG Solution 2>&1 | tee "${build_log}"
+if grep -qiE "warning:" "${build_log}"; then
+  echo "FAIL: Warnings detected during lake build ATG Solution!"
+  exit 1
+fi
+echo "PASS: Cold build succeeded with 0 errors and 0 warnings."
 
-echo "=== 4. Running built-in Lean kernel checker (lake env leanchecker ATG) ==="
+echo "=== 4. Running built-in Lean kernel checker (ATG and Solution) ==="
+ulimit -n 8192 2>/dev/null || ulimit -n 4096 2>/dev/null || true
 lake env leanchecker ATG
-echo "PASS: leanchecker verified all exported declarations."
+lake env leanchecker Solution
+echo "PASS: leanchecker verified all exported declarations in ATG and Solution."
 
 echo "=== 5. Running Lean kernel #print axioms audit ==="
 axioms_out="$(lake env lean --stdin <<'EOF'
-import ATG
+import Solution
 
 #print axioms ATG.Tier1.adelic_matrix_product_inequality
 #print axioms ATG.Tier1.localDeficit_pos_of_bruhatTitsSpan_pos
@@ -220,6 +229,8 @@ import ATG
 #print axioms ATG.Geometry.tree_quartet_reconstructs_bulk_weight
 #print axioms ATG.Geometry.tree_bulk_weights_unique_from_boundary_croftonDist
 #print axioms ATG.Geometry.fourLeafQuartetTree_reconstructs_internal
+#print axioms ATG.Geometry.hypCroftonWidth_dist_and_sl2_invariance
+#print axioms ATG.nonvacuity_atg_challenge_bundle
 EOF
 )"
 echo "${axioms_out}"
@@ -232,8 +243,8 @@ out = sys.argv[1]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 entries = re.findall(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", out, flags=re.S)
 dep_lines = [ln.strip() for ln in out.splitlines() if "depends on axioms:" in ln]
-if len(entries) != 186 or len(dep_lines) != 186:
-    print(f"FAIL: Expected 186 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
+if len(entries) != 188 or len(dep_lines) != 188:
+    print(f"FAIL: Expected 188 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
     sys.exit(1)
 for thm, body in entries:
     axs = {a.strip() for a in body.split(",") if a.strip()}
