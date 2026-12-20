@@ -4,5 +4,6 @@ build/
 *.ilean
 *.trace
 .local_notes/
+.cache/
 docs/gemini_conversation.md
 docs/outreach_draft.md

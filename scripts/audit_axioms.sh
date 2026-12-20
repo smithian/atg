@@ -33,10 +33,17 @@ if grep -qiE "warning:" "${build_log}"; then
 fi
 echo "PASS: Cold build succeeded with 0 errors and 0 warnings."
 
-echo "=== 4. Running built-in Lean kernel checker (ATG and Solution) ==="
-ulimit -n 8192 2>/dev/null || ulimit -n 4096 2>/dev/null || true
-lake env leanchecker ATG
-lake env leanchecker Solution
+echo "=== 4. Running built-in Lean kernel checker (all 18 ATG modules and Solution) ==="
+ulimit -n 65536 2>/dev/null || ulimit -n 32768 2>/dev/null || ulimit -n 8192 2>/dev/null || ulimit -n 4096 2>/dev/null || true
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  while IFS= read -r mod; do
+    lake env leanchecker "${mod}"
+  done < <(sed -n 's/^public import //p' ATG.lean)
+  lake env leanchecker Solution
+else
+  lake env leanchecker ATG
+  lake env leanchecker Solution
+fi
 echo "PASS: leanchecker verified all exported declarations in ATG and Solution."
 
 echo "=== 5. Running Lean kernel #print axioms audit ==="
@@ -229,7 +236,8 @@ import Solution
 #print axioms ATG.Geometry.tree_quartet_reconstructs_bulk_weight
 #print axioms ATG.Geometry.tree_bulk_weights_unique_from_boundary_croftonDist
 #print axioms ATG.Geometry.fourLeafQuartetTree_reconstructs_internal
-#print axioms ATG.Geometry.hypCroftonWidth_dist_and_sl2_invariance
+#print axioms ATG.Geometry.hyperbolic_polygon_crofton_curvature_separation
+#print axioms ATG.Tier3.hyperbolic_diagram_two_error_stability
 #print axioms ATG.nonvacuity_atg_challenge_bundle
 EOF
 )"
@@ -243,8 +251,8 @@ out = sys.argv[1]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 entries = re.findall(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", out, flags=re.S)
 dep_lines = [ln.strip() for ln in out.splitlines() if "depends on axioms:" in ln]
-if len(entries) != 188 or len(dep_lines) != 188:
-    print(f"FAIL: Expected 188 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
+if len(entries) != 189 or len(dep_lines) != 189:
+    print(f"FAIL: Expected 189 audited theorems, got {len(entries)} entries / {len(dep_lines)} lines")
     sys.exit(1)
 for thm, body in entries:
     axs = {a.strip() for a in body.split(",") if a.strip()}

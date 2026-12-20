@@ -398,8 +398,8 @@ private lemma hadamard_ineq {r : ℕ} (A : Matrix (Fin r) (Fin r) ℝ) :
 /-- **The Exact Adelic Matrix Shadow Theorem:**
 For every integer matrix `M` of rank `r` certified by Smith factors `d`, the sum over all primes
 of local `p`-adic rank savings is non-negative, bounded above by `(log₂ Δ_SNF) / r` (via AM-GM
-on `p^{-a_{p,i}}`), and paid for at the archimedean place by `log₂ (‖M‖_F / √r)` (via Cauchy–Binet
-on `r × r` minors and AM-GM on singular values). -/
+on `p^{-a_{p,i}}`), and paid for at the archimedean place by `log₂ (‖M‖_F / √r)` (via Hadamard's
+inequality on a nonsingular `r × r` submatrix and weighted AM-GM on row squared norms). -/
 theorem adelic_matrix_product_inequality {m n r : ℕ}
     (M : Matrix (Fin m) (Fin n) ℤ) (d : Fin r → ℕ) (cert : SNFCertificate M r d) :
     0 ≤ ∑ p ∈ activePrimes d, localDeficit d p ∧

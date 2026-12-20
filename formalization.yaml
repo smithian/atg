@@ -4,15 +4,25 @@ version: "v0.4"
 project:
   name: "Crofton Tensor Geometry: Hyperbolic Phase Shifts, Cut-Capacity Cones, and Modulo-p^q Slice-Rank Rigidity in Lean 4"
   description: >-
-    Machine-checked Lean 4.37.0 (Mathlib4) library formalizing metric-agnostic Crofton hyperplane
-    spaces on Euclidean space R^D, the Poincaré upper half-plane H^2 (exact geodesic calibration
-    and full SL(2, R) invariance), and weighted laminar trees (Buneman four-point condition and
-    quartet bridge reconstruction); multi-party Coppersmith–Winograd vs. GHZ separation phase
-    shifts under negative curvature with closed-form threshold d*(k) = k^k - k + 1; holographic
-    cut-capacity entropy cones (all 8 symmetry orbits of the 5-party cone C_5 and all odd
-    (2m + 1)-party cyclic facets for hyperedge arity <= 3); and unconditional modulo-p^q
-    Chevalley slice-rank rigidity and simultaneous two-error (modular wraparound p^q * G_int plus
-    bounded Frobenius drift L) matrix and diagram stability bounds.
+    Machine-checked Lean 4.37.0 (Mathlib4) library formalizing geometric and algebraic tensor
+    capacity lower bounds over Crofton wall-measure spaces, with multi-terminal network routing and
+    AdS/CFT holographic cut cones serving solely as external mathematical motivation. On Mathlib's
+    UpperHalfPlane (H^2) equipped with the Liouville-Santalo geodesic measure 2(v - u)^(-2) du dv,
+    we prove exact Riemannian distance calibration, full SL(2, R) Mobius invariance of finite-set
+    croftonWidth, exact finite regular k-gon perimeter widths (4 <= k, 0 < r < 1), an unconditional
+    all-k >= 4 curvature separation window at bond dimension d = k^(k + 1) (while flat R^2
+    Steiner excess decays cubically <= pi^2 / (k^3 - pi^2) and fails to separate at d = k^(k + 1)),
+    and a sharp ideal hyperbolic k-gon threshold iff at idealCWThreshold k := k^k - k + 1 (3 <= k).
+    Using Chevalley valuation extension and Tao's slice-rank subspace method over C, we prove
+    unconditionally for all primes p, 3 <= k, idealCWThreshold k <= d, 1 <= t, 1 <= q that
+    tprodPow (littleCWK k d) (k * t) cannot restrict to tprodPow (ghzKTensor C k d) (k * t) +
+    p^q * G_int regardless of ||G_int||_F. Combining PID Smith Normal Form unimodular row
+    annihilation over Z with Hermitian B^H * B eigenvalue AM-GM determinant bounds, we further prove
+    unconditional simultaneous prime-p two-error cut-rank and hyperbolic Crofton cut-energy lower
+    bounds for arbitrary SharedIndexDiagram S under Y = p^(-b) * Z_int + p^q * G_int + L when
+    tensorNorm L < 1, leakage beta = b / (b + q), and 0 < eta <= 1 satisfies the stability margin
+    beta + log_2(1 + ||L||_F) / ((b + q) * log_2 p) <= 1 - eta, paired with an explicit rank-1
+    collapse witness over Fin 2 demonstrating necessity of bounded fractional precision b.
   authors:
     - "Ian W. Smith"
   responsible_maintainers:
@@ -28,25 +38,33 @@ sources:
     location: "Sections 2-5"
     relationship: "other"
     note: >-
-      Companion manuscript developed alongside this repository. Novelty of the combined
-      hyperbolic Crofton separation thresholds, |e| <= 3 holographic entropy cone characterization,
-      and simultaneous prime-power two-error cut stability bounds has not been externally
+      Companion manuscript developed alongside this repository. Novelty of the combined hyperbolic
+      Crofton k-gon separation thresholds, Chevalley modulo-p^q tensor-power slice-rank law, and
+      simultaneous prime-p two-error diagram cut-energy stability bounds has not been externally
       peer-reviewed.
     author_endorsement: "endorsed"
   - title: "Integral Geometry and Geometric Probability"
     authors:
-      - "Luis A. Santaló"
-    id: "ISBN:978-0521523448"
+      - "Luis A. Santalo"
+    id: "Addison-Wesley, 1976 (ISBN:978-0521523448)"
     type: "book"
     relationship: "background"
     note: "Classical Crofton line and hyperbolic geodesic measure formulas."
+  - title: "Matrix multiplication via arithmetic progressions"
+    authors:
+      - "Don Coppersmith"
+      - "Shmuel Winograd"
+    id: "J. Symbolic Comput. 9 (1990), no. 3, 251-280"
+    type: "paper"
+    relationship: "background"
+    note: "Little Coppersmith-Winograd tensor blocks generalized to k terminals in littleCWK."
   - title: "A note on the metric properties of trees"
     authors:
       - "Peter Buneman"
-    id: "J. Combin. Theory Ser. B 17 (1974), 48-50"
+    id: "J. Combin. Theory Ser. B 17 (1974), no. 1, 48-50"
     type: "paper"
     relationship: "background"
-    note: "Four-point condition and quartet bridge reconstruction for laminar split metrics."
+    note: "Four-point condition and quartet bridge reconstruction for laminar split metrics in companion library."
   - title: "The asymptotic spectrum of tensors"
     authors:
       - "Volker Strassen"
@@ -54,13 +72,27 @@ sources:
     type: "paper"
     relationship: "background"
     note: "Restriction preorder and spectral functionals motivating CroftonSpectralSystem."
+  - title: "Introduction to the Theory of Algebraic Functions of One Variable"
+    authors:
+      - "Claude Chevalley"
+    id: "Amer. Math. Soc. Math. Surveys 6, 1951"
+    type: "book"
+    relationship: "background"
+    note: "Valuation extension theorem underlying characteristic-0 to F_p slice-rank reduction."
   - title: "A symmetric formulation of the Croot-Lev-Pach-Ellenberg-Gijswijt capset bound"
     authors:
       - "Terence Tao"
     id: "terrytao.wordpress.com/2016/05/18"
     type: "other"
     relationship: "background"
-    note: "Support-shrinking slice-rank method formalized for arbitrary fields and reduced mod p."
+    note: "Support-shrinking slice-rank method formalized for arbitrary fields and reduced modulo p."
+  - title: "On systems of linear indeterminate equations and congruences"
+    authors:
+      - "Henry John Stephen Smith"
+    id: "Philos. Trans. R. Soc. London 151 (1861), 293-326"
+    type: "paper"
+    relationship: "background"
+    note: "PID Smith Normal Form underlying unimodular row annihilation over Z in TwoErrorMatrix."
   - title: "The holographic entropy cone"
     authors:
       - "Ning Bao"
@@ -69,24 +101,31 @@ sources:
       - "Bogdan Stoica"
       - "James Sully"
       - "Michael Walter"
-    id: "arXiv:1505.07839"
+    id: "JHEP 2015 (2015), no. 9, 130 (arXiv:1505.07839)"
     type: "paper"
     relationship: "background"
-    note: "MMI, 5-party C_5 cone, and infinite odd cyclic holographic inequalities."
-  - title: "Completing the holographic entropy cone for 5 regions"
+    note: "External motivation and polyhedral cut-cone facets formalized in companion module HolographicEntropyCone.lean."
+  - title: "Holographic entropy cone for five regions"
     authors:
-      - "Sergio Hernández Cuenca"
-    id: "arXiv:1903.09148"
+      - "Sergio Hernandez Cuenca"
+    id: "Phys. Rev. D 100 (2019), no. 2, 026004 (arXiv:1903.09148)"
     type: "paper"
     relationship: "background"
-    note: "The 8 facet symmetry orbits of the 5-party holographic entropy cone C_5."
-  - title: "On systems of linear indeterminate equations and congruences"
+    note: "The 8 facet symmetry orbits of the 5-party cut cone formalized in companion module HolographicEntropyCone.lean."
+  - title: "Crofton formulae and geodesic distance in hyperbolic spaces"
     authors:
-      - "Henry John Stephen Smith"
-    id: "Philos. Trans. R. Soc. London 151 (1861), 293-326"
+      - "Guyan Robertson"
+    id: "J. Lie Theory 8 (1998), no. 1, 163-172"
     type: "paper"
     relationship: "background"
-    note: "PID Smith Normal Form underlying unimodular row annihilation and SNF certificates."
+    note: "Classical hyperbolic integral-geometric Crofton formula for geodesic distance."
+  - title: "Arithmetic tensor geometry (Result Families 379, 382-385)"
+    authors:
+      - "OpenAI"
+    id: "openai/math preprint catalog, Nov-Dec 2026 (unarchived external motivating context)"
+    type: "other"
+    relationship: "background"
+    note: "External unconfirmed motivating context introducing placed-tensor Crofton half-perimeter setup; zero code or deductive dependency, and no priority or endorsement is claimed from it."
 
 related_formalizations: []
 
@@ -95,21 +134,23 @@ classification:
     - "math.MG"
     - "math.CO"
     - "math.NT"
-    - "quant-ph"
+    - "math.AC"
   msc2020:
     - "53C65"
     - "15A69"
     - "15A21"
-    - "81P45"
+    - "05C65"
     - "05C05"
 
 status:
   scope: >-
-    Complete Lean 4.37.0 formalization across 18 verified modules under ATG/ (plus Challenge.lean
-    and Solution.lean) with 0 sorrys across ATG/ and Solution.lean. Two open multi-crossing
-    spectralSup statements from ATG/Tier3/BoxBoundaryContraction.lean are isolated explicitly as
-    named Prop specifications (Theorem81SeparatedTwoErrorConjecture and Mod2TriangleSpectralConjecture)
-    and are excluded from Challenge.lean.
+    Complete Lean 4.37.0 formalization across 18 verified modules under ATG/ plus Challenge.lean
+    and Solution.lean, with 0 proof sorrys across ATG/, ATG.lean, and Solution.lean (186 audited
+    theorems in ATG/ and 189 total #print axioms checks across ATG and Solution). Two open
+    multi-crossing spectralSup statements in ATG/Tier3/BoxBoundaryContraction.lean
+    (Theorem81SeparatedTwoErrorConjecture and Mod2TriangleSpectralConjecture) are declared solely
+    as Prop definitions, are excluded from all proved theorem counts, and do not appear in
+    Challenge.lean.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -117,49 +158,57 @@ status:
     - "Classical.choice"
     - "Quot.sound"
   main_results:
-    - declaration: "ATG.Tier1.adelic_matrix_product_inequality"
-      file: "Solution.lean"
-      sorry_count: 0
-      axioms: ["propext", "Classical.choice", "Quot.sound"]
-      comparator_config: "comparator.json"
-      note: "Proved in ATG/Tier1/SmithBruhatTits.lean and re-exported by Solution.lean via public import ATG."
     - declaration: "ATG.Tier3.unconditional_modp_cwk_pow_at_idealThreshold"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-      note: "Proved in ATG/Tier3/AsymptoticSliceRank.lean and re-exported by Solution.lean via public import ATG."
-    - declaration: "ATG.Tier3.wireDiagram_odd_cyclic_eq"
+      note: >-
+        Proved in ATG/Tier3/AsymptoticSliceRank.lean and re-exported by Solution.lean. Requires
+        Nat.Prime p, 3 <= k, k^k - k + 1 <= d, 1 <= t, 1 <= q; holds for arbitrary Z-valued G_int.
+    - declaration: "ATG.Geometry.hyperbolic_polygon_crofton_curvature_separation"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-      note: "Proved in ATG/Tier3/HolographicEntropyCone.lean and re-exported by Solution.lean via public import ATG."
-    - declaration: "ATG.Geometry.hypCroftonWidth_dist_and_sl2_invariance"
+      note: >-
+        Discharged in Solution.lean from ATG/Geometry/HyperbolicCrofton.lean and
+        ATG/Geometry/HyperbolicPolygon.lean. Covers calibration and SL(2, R) invariance, regular
+        k-gon Crofton widths (4 <= k, 0 < r < 1), all-k >= 4 finite-H^2 vs. flat-R^2 separation
+        dichotomy at d = k^(k + 1), and the sharp ideal k-gon threshold iff (3 <= k, 2 <= d).
+    - declaration: "ATG.Tier3.hyperbolic_diagram_two_error_stability"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-      note: "Discharged in Solution.lean from hyp_croftonDist_eq_dist and hyp_croftonWidth_sl2 in ATG/Geometry/HyperbolicCrofton.lean."
+      note: >-
+        Discharged in Solution.lean from ATG/Tier3/TwoErrorDiagram.lean and
+        ATG/Tier3/TwoErrorMatrix.lean via PID Smith Normal Form unimodular row annihilation over Z
+        and Hermitian B^H * B eigenvalue AM-GM bounds. Requires Nat.Prime p, 0 < q, fixed-point
+        quantization Z = p^(-b) Z_int, tensorNorm L < 1, and (for Part 2) 0 < eta <= 1 satisfying
+        b/(b+q) + log_2(1 + tensorNorm L)/((b+q)*log_2 p) <= 1 - eta; Part 3 proves necessity of
+        the b bound via rank-1 collapse over Fin 2.
     - declaration: "ATG.nonvacuity_atg_challenge_bundle"
       file: "Solution.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator.json"
-      note: "Joint constructive non-vacuity witness proved directly in Solution.lean."
+      note: >-
+        Joint constructive non-vacuity witness across all three compared pillars, proved directly
+        in Solution.lean.
 
 automation:
   methods:
     - method: "manual"
-      tool_setup: "Human mathematical problem formulation, theorem design, Challenge boundary auditing, and manuscript authoring."
-      notes: "Human author directed mathematical scope, specified adversarial anti-vacuity checks, and audited Challenge.lean and Solution.lean."
+      tool_setup: "Human mathematical problem formulation, theorem selection, Challenge boundary auditing, and manuscript authoring."
+      notes: "Human author directed mathematical scope, specified adversarial anti-vacuity checks, and audited Challenge.lean, Solution.lean, and formalization.yaml."
     - method: "agent"
       framework: "Interactive agentic Lean 4 engineering environment"
       tool_setup: "Lean 4.37.0 compiler, built-in leanchecker, lake comparator, and scripts/audit_axioms.sh."
       notes: >-
-        AI collaborative systems executed Lean 4 proof mechanization, Mathlib4 plumbing, Python
-        numerical cross-checks, and manuscript drafting under human direction and zero-trust
-        kernel replay (0 sorry in ATG/ and Solution.lean, 0 custom axioms).
+        Automated Lean 4 engineering tools assisted with proof mechanization, Mathlib4 plumbing,
+        Python numerical cross-checks, and manuscript editing under human direction and zero-trust
+        kernel replay (0 sorry in ATG/, ATG.lean, and Solution.lean; 0 custom axioms).
   notes: >-
     All exported declarations in ATG and Solution are verified directly by the Lean 4.37.0 kernel,
     replayed via `lake env leanchecker ATG` and `lake env leanchecker Solution`, and checked
@@ -167,14 +216,17 @@ automation:
 
 fidelity:
   divergences: >-
-    Challenge.lean states four unconditional flagship theorems covering the adelic SNF bound,
-    all-k >= 3 modulo-p^q Coppersmith–Winograd tensor-power separation at d*(k) = k^k - k + 1,
-    all-odd-(2m + 1) cyclic holographic entropy cone equalities, and SL(2, R) hyperbolic Crofton
-    calibration, plus a joint non-vacuity witness. Over 180 companion theorems (finite-H^2 polygon
-    witnesses, complete 8-orbit C_5 cone, simultaneous two-error matrix/diagram stability bounds,
-    2D LatticeBox contraction, GL(d) gauge invariance, and Buneman quartet tree reconstruction)
-    reside in ATG/. The two open multi-crossing spectralSup statements in
-    ATG/Tier3/BoxBoundaryContraction.lean remain explicit Prop definitions outside Challenge.lean.
+    Challenge.lean states the three core unconditional research consequences from Sections 2-5 of
+    the companion manuscript plus a joint non-vacuity witness. Companion library results verified
+    with 0 sorrys in ATG/—including the global SNF-Frobenius matrix product inequality
+    (ATG/Tier1/SmithBruhatTits.lean), calibrated Euclidean R^1/R^2/R^D Crofton spaces, laminar
+    tree Buneman quartet reconstruction and internal GL(d) bond gauge invariance
+    (ATG/Geometry/TreeGaugeRigidity.lean), the 8-orbit 5-party cut cone C_5 and odd cyclic
+    facets for hyperedge arity <= 3 (ATG/Tier3/HolographicEntropyCone.lean), and the concrete 2D
+    lattice-box contraction scheme (ATG/Tier3/LatticeBox2D.lean)—remain in ATG/ outside
+    Challenge.lean. The two open multi-crossing spectralSup statements in
+    ATG/Tier3/BoxBoundaryContraction.lean are explicit Prop definitions excluded from
+    Challenge.lean and from proved theorem totals.
 
 review:
   status: "self-assessed"
@@ -183,32 +235,28 @@ review:
   notes: >-
     Zero-trust verification suite (`./scripts/audit_axioms.sh`, `lake comparator`,
     `lake env leanchecker ATG`, `lake env leanchecker Solution`, and `#print axioms`) plus manual
-    audit of Challenge.lean, comparator.json, and formalization.yaml prior to submission.
+    audit of Challenge.lean, Solution.lean, comparator.json, and formalization.yaml prior to
+    resubmission.
 
 alignment:
   namespace: "ATG"
   statements:
-    - source: "Theorem 1 (Adelic matrix product inequality)"
-      lean: "ATG.Tier1.adelic_matrix_product_inequality"
-      module: "Solution"
-      status: "proved"
-      note: "Proved in ATG/Tier1/SmithBruhatTits.lean, re-exported via Solution; compared in comparator.json."
-    - source: "Theorem 2 (Universal all-k >= 3 ideal threshold mod p^q tensor-power separation)"
+    - source: "Theorem 1 (Universal all-k >= 3 modulo-p^q CW tensor-power non-restriction at d*(k) = k^k - k + 1)"
       lean: "ATG.Tier3.unconditional_modp_cwk_pow_at_idealThreshold"
       module: "Solution"
       status: "proved"
       note: "Proved in ATG/Tier3/AsymptoticSliceRank.lean, re-exported via Solution; compared in comparator.json."
-    - source: "Theorem 3 (All-odd cyclic holographic entropy cone equality for |e| <= 3)"
-      lean: "ATG.Tier3.wireDiagram_odd_cyclic_eq"
+    - source: "Theorem 2 (SL(2, R)-invariant hyperbolic Crofton calibration, finite-H^2 k-gon widths, all-k >= 4 curvature separation at d = k^(k+1), and sharp ideal k-gon iff)"
+      lean: "ATG.Geometry.hyperbolic_polygon_crofton_curvature_separation"
       module: "Solution"
       status: "proved"
-      note: "Proved in ATG/Tier3/HolographicEntropyCone.lean, re-exported via Solution; compared in comparator.json."
-    - source: "Theorem 4 (Hyperbolic Crofton geodesic distance calibration and SL(2, R) invariance)"
-      lean: "ATG.Geometry.hypCroftonWidth_dist_and_sl2_invariance"
+      note: "Discharged in Solution.lean from ATG/Geometry/HyperbolicCrofton.lean and ATG/Geometry/HyperbolicPolygon.lean; compared in comparator.json."
+    - source: "Theorem 3 (Unconditional simultaneous prime-p two-error diagram cut-rank and hyperbolic Crofton cut-energy lower bounds, plus unquantized rank-1 collapse)"
+      lean: "ATG.Tier3.hyperbolic_diagram_two_error_stability"
       module: "Solution"
       status: "proved"
-      note: "Discharged in Solution.lean from ATG/Geometry/HyperbolicCrofton.lean; compared in comparator.json."
-    - source: "Joint non-vacuity witness"
+      note: "Discharged in Solution.lean from ATG/Tier3/TwoErrorDiagram.lean and ATG/Tier3/TwoErrorMatrix.lean; compared in comparator.json."
+    - source: "Joint non-vacuity witness across Pillars 1-3"
       lean: "ATG.nonvacuity_atg_challenge_bundle"
       module: "Solution"
       status: "proved"

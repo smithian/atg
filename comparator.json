@@ -2,10 +2,9 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "ATG.Tier1.adelic_matrix_product_inequality",
     "ATG.Tier3.unconditional_modp_cwk_pow_at_idealThreshold",
-    "ATG.Tier3.wireDiagram_odd_cyclic_eq",
-    "ATG.Geometry.hypCroftonWidth_dist_and_sl2_invariance",
+    "ATG.Geometry.hyperbolic_polygon_crofton_curvature_separation",
+    "ATG.Tier3.hyperbolic_diagram_two_error_stability",
     "ATG.nonvacuity_atg_challenge_bundle"
   ],
   "permitted_axioms": [

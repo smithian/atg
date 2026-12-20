@@ -1,12 +1,15 @@
 \documentclass[11pt, a4paper]{article}
 
 \usepackage[a4paper, margin=2.4cm]{geometry}
-\usepackage{fontspec}
-\usepackage[english, bidi=basic, provide=*]{babel}
-\babelprovide[import, onchar=ids fonts]{english}
-\babelfont{rm}{Noto Serif}
-\babelfont{sf}{Noto Sans}
-\babelfont{tt}{Noto Sans Mono}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[english]{babel}
 
 \usepackage{amsmath, amssymb, amsthm}
 \usepackage{booktabs}
@@ -25,7 +28,7 @@
     linkcolor=accentblue,
     citecolor=accentblue,
     urlcolor=accentblue,
-    pdftitle={Crofton Tensor Geometry: Hyperbolic Phase Shifts, Cut-Capacity Cones, and Modulo-p Slice-Rank Rigidity in Lean 4},
+    pdftitle={Crofton Tensor Geometry: Hyperbolic Phase Shifts, Cut-Capacity Cones, and Modulo-p\textasciicircum{}q Slice-Rank Rigidity in Lean 4},
     pdfauthor={Ian W. Smith}
 }
 
@@ -63,11 +66,11 @@
 
 \author{
   \textbf{Ian W. Smith}\\
-  \small{\texttt{https://github.com/smithian/atg} \quad (\texttt{v1.0.0} / \texttt{v1.0.1})}\\
+  \small{\texttt{https://github.com/smithian/atg} \quad (\texttt{v1.0.4})}\\
   \small{Zenodo DOI: \texttt{10.5281/zenodo.25312794}}
 }
 
-\date{December 18, 2026}
+\date{December 20, 2026}
 
 \begin{document}
 
@@ -75,7 +78,7 @@
 
 \begin{abstract}
 \noindent
-Recent preprints on \emph{Arithmetic Tensor Geometry} (OpenAI, December 2026) introduce planar convex-hull wire functionals to bound simultaneous archimedean and $p$-adic approximations of algebraic tensors, yet omit the underlying geometric tensor theory from their accompanying Lean 4 formalizations. In this paper, we present a standalone, 100\% \texttt{sorry}-free, zero-warning, \texttt{leanchecker}-replayed Lean 4 / Mathlib formalization (\texttt{6,351} build jobs; zero \texttt{sorry}s across all 18 modules repository-wide; all 186 headline theorems audited to depend strictly on subsets of Lean's foundational axioms \texttt{[propext, Classical.choice, Quot.sound]}) that audits, formalizes, and generalizes the geometric, combinatorial, and arithmetic capacity bounds of placed multilinear networks.
+Recent preprints on \emph{Arithmetic Tensor Geometry} (OpenAI, December 2026) introduce planar convex-hull wire functionals to bound simultaneous archimedean and $p$-adic approximations of algebraic tensors, yet omit the underlying geometric tensor theory from their accompanying Lean 4 formalizations. In this paper, we present a standalone, 100\% \texttt{sorry}-free, zero-warning, \texttt{leanchecker}-replayed Lean 4.37.0 / Mathlib formalization (\texttt{6,355} build jobs; zero \texttt{sorry}s across all 18 \texttt{ATG/} modules, \texttt{ATG.lean}, and \texttt{Solution.lean}; all 186 audited library theorems and 3 additional \texttt{Solution.lean} bridge theorems audited via \texttt{\#print axioms} to depend strictly on subsets of Lean's foundational axioms \texttt{[propext, Classical.choice, Quot.sound]}) that audits, formalizes, and generalizes the geometric, combinatorial, and arithmetic capacity bounds of placed multilinear networks. (Multi-terminal routing and AdS/CFT cut cones serve solely as external mathematical motivation; two open \texttt{spectralSup} statements remain explicitly isolated as \texttt{: Prop} specifications excluded from proved theorem totals.)
 
 First, we axiomatize placed tensors over arbitrary Crofton wall-measure spaces (\texttt{CroftonSpace X}) and construct calibrated instances across all finite Euclidean dimensions $\R^D$ (via explicit threshold/kinematic measures in $D \in \{1,2\}$ and Gaussian hyperplane measures in arbitrary $D \in \N$, including $\R^3$), laminar edge-weighted trees, and the hyperbolic upper half-plane $\Hyp$ equipped with the Liouville--Santal\'o geodesic density $2(v-u)^{-2}\,du\,dv$, proving full geodesic distance calibration and $\SL_2(\R)$ M\"obius invariance of $\croftonWidth$. Second, we expose and repair a single-site ($|S|=1$, $\Delta(S)=0$) direct-sum restriction contradiction in unguarded spectral axiomatizations, establish unconditional non-negativity ($\softRank \ge 0$), construct an explicit two-site matrix-rank inhabitant (\texttt{nonempty\_twoPoint\_croftonSpectralSystem}), and prove that on $\ge 3$ sites no function of bipartite cut ranks can inhabit \texttt{CroftonSpectralSystem}. Third, framing multi-index synchronization as a multi-terminal network routing problem, we prove universal convex $k$-gon Steiner--Crofton perimeter laws and show that while $k=3$ Coppersmith--Winograd sub-link decoy versus shared-bus (GHZ) separation ($d^* = 25$) is curvature-invariant, interior hyperbolic geodesic shortcuts collapse the sharp $k=4$ threshold from $d^*_{\mathbb{E}}(4) = 12{,}911$ down to $d^* = 356$ on an explicit rational square (\texttt{hypRegularSquare 600}, certified at $d=360$) and $d^*_{\Hyp}(4) = 253$ ideally, collapse the $k=5$ pentagon threshold by $>282{,}000\times$ from $d^*_{\mathbb{E}}(5) = 1{,}411{,}354{,}586$ down to $d^* = 4{,}827$ on an explicit finite hyperbolic pentagon ($r = 0.9999$, certified at $d=5{,}000$) and $d^*_{\Hyp}(5) = 3{,}121$ ideally, yield a universal finite-$\Hyp$ separation window at $d = k^{k+1}$ for every $k \ge 4$ where flat $\R^2$ fails exponentially, and converge in the ideal boundary limit across all $k \ge 3$ to the exact closed-form threshold $d^*(k) = k^k - k + 1$. Fourth, we machine-check all eight facet symmetry orbits ($372$ facets) of the complete five-terminal graph cut-capacity cone $\mathcal{C}_5$ (studied in AdS/CFT as the five-region Holographic Entropy Cone) and all odd $(2m+1)$-terminal cyclic cut facets for arity-$\le 3$ wire diagrams (with sharp violations at arity $4$), alongside internal $\GL(d)$ virtual-bond basis invariance and closed-form quartet inverse reconstruction of internal tree link weights from boundary $\croftonDist$. Fifth, removing all \texttt{CroftonSpectralSystem} hypotheses, we prove: (a) universal Chevalley valuation slice-rank specialization $\sliceRank_K(T) \ge \sliceRank_{\F_p}(T \bmod p)$ for arbitrary order-$k$ integer tensors, all primes $p$, and all $\operatorname{char}(K)=0$ fields, discharging \texttt{CroftonSpectralSystem} on finite tensor powers across all $k \ge 3$ at the exact closed-form threshold $d^*(k) = k^k - k + 1$ modulo $p^q$; (b) concrete $D=2$ $N \times N$ planar grid inhabitation of \texttt{BoxBoundaryContraction}; and (c) unconditional simultaneous continuous-rounding + modular-overflow two-error ($Y = p^{-b}Z_{\mathrm{int}} + p^q G_{\mathrm{int}} + L$, $L \neq 0$, $p^q G \neq 0$) rank, two-site \texttt{spectralSup}, Crofton cut-energy, and $2\times 2\times 2$ Cayley hyperdeterminant lower bounds, paired with an unquantized rank-collapse counterexample proving necessity of fractional bit-precision $b$.
 \end{abstract}
@@ -125,7 +128,7 @@ However, OpenAI's framework restricts terminal placements exclusively to flat Eu
 
 \subsection{Summary of Contributions}
 
-We answer this question affirmatively and construct a complete, 100\% \texttt{sorry}-free, cold-verified Lean 4 / Mathlib library (\texttt{atg}, release \texttt{v1.0.0}) comprising 18 verified modules and 186 axiom-audited theorems (with OpenAI's multi-crossing $\R^D$ \texttt{spectralSup} conjecture isolated transparently as an explicit \texttt{Prop} specification \texttt{Theorem81SeparatedTwoErrorConjecture}):
+We answer this question affirmatively and construct a complete, 100\% \texttt{sorry}-free, cold-verified Lean 4 / Mathlib library (\texttt{atg}, release \texttt{v1.0.4}) comprising 18 verified modules under \texttt{ATG/} (186 axiom-audited theorems in \texttt{ATG/}, plus a four-theorem \texttt{Challenge.lean} / \texttt{Solution.lean} Palomar verification interface with 189 total \texttt{\#print axioms} checks; OpenAI's multi-crossing $\R^D$ \texttt{spectralSup} targets are isolated transparently as explicit \texttt{Prop} specifications \texttt{Theorem81SeparatedTwoErrorConjecture} and \texttt{Mod2TriangleSpectralConjecture}, excluded from proved theorem counts and \texttt{Challenge.lean}):
 
 \begin{itemize}[leftmargin=1.8em]
     \item \textbf{Adelic Matrix Shadow \& Simultaneous Prime-$p$ Two-Error Matrix Bounds (Section \ref{sec:tier1}):} In \texttt{SmithBruhatTits.lean} and \texttt{TwoErrorMatrix.lean}, we prove the exact rank-$r$ Smith-Normal-Form / Bruhat--Tits product inequality (\texttt{adelic\_matrix\_product\_inequality}), establish simultaneous archimedean + $p$-adic rank and two-site \texttt{spectralSup} stability (\texttt{prime\_two\_error\_matrix\_rank\_lower\_bound}, \texttt{twoPoint\_two\_error\_spectralSup\_bound}), and prove tightness via \texttt{unquantized\_continuous\_rank\_collapse}.
@@ -141,7 +144,7 @@ We begin at the two-terminal (matrix) level, where every quantity is completely 
 
 \subsection{Audit-Transparent Smith Normal Form Certificates}
 
-To ensure the Lean 4 trust boundary never depends on black-box invariant-factor extraction, \texttt{ATG/Tier1/SmithBruhatTits.lean} certifies Smith Normal Form equivalence directly via unimodular multiplier groups $\GL_m(\Z)$ and $\GL_n(\Z)$:
+To ensure the Lean 4 trust boundary never depends on black-box invariant-factor extraction, \texttt{ATG/Tier1/SmithBruhatTits.lean} certifies Smith Normal Form \cite{Smith1861} equivalence directly via unimodular multiplier groups $\GL_m(\Z)$ and $\GL_n(\Z)$:
 
 \begin{definition}[Smith Normal Form Certificate]\label{def:snf_cert}
 Let $M \in \Z^{m \times n}$, $r \in \N$, and $d : \mathrm{Fin}\ r \to \N$. An \texttt{SNFCertificate M r d} consists of proofs $0 < r \le \min(m, n)$, $0 < d_i$ for all $i$, divisibility chain $d_0 \mid d_1 \mid \dots \mid d_{r-1}$, and unimodular matrices $P \in \GL_m(\Z)$, $Q \in \GL_n(\Z)$ ($\det P, \det Q \in \{\pm 1\}$) such that
@@ -181,7 +184,7 @@ For each prime $p$, since $a_{p,i} \ge 0$, each term satisfies $p^{-a_{p,i}} \le
 \[
 \frac{1}{r}\sum_{i=0}^{r-1} p^{-a_{p,i}} \;\ge\; \left(\prod_{i=0}^{r-1} p^{-a_{p,i}}\right)^{1/r} \;=\; p^{-\frac{1}{r}\sum_i a_{p,i}},
 \]
-so $\delta_p(d) \le \frac{1}{r}\bigl(\sum_{i=0}^{r-1} a_{p,i}\bigr) \log_2 p$. Summing over $p \in \operatorname{activePrimes}(d)$ recovers $\frac{1}{r}\log_2 \Delta_{\SNF}(d)$ by unique prime factorization of positive integers. Finally, because $P \in \GL_m(\Z)$ and $Q \in \GL_n(\Z)$ preserve the greatest common divisor of $r \times r$ minors, $\Delta_{\SNF}(d)$ divides every $r \times r$ minor of $M$. By the Cauchy--Binet identity on $M$ (or Hadamard's inequality combined with orthogonal projection onto the $r$-dimensional row/column span over $\R$), $\Delta_{\SNF}(d)^2$ is bounded above by the sum of squared $r \times r$ minors of $M$, which by elementary symmetric polynomial / AM--GM bounds on singular values is at most $(\|M\|_F^2 / r)^r$. Taking $\frac{1}{2r}\log_2$ completes \eqref{eq:matrix_shadow}.
+so $\delta_p(d) \le \frac{1}{r}\bigl(\sum_{i=0}^{r-1} a_{p,i}\bigr) \log_2 p$. Summing over $p \in \operatorname{activePrimes}(d)$ recovers $\frac{1}{r}\log_2 \Delta_{\SNF}(d)$ by unique prime factorization of positive integers. Finally, using the unimodular factorization $M = U \operatorname{diag}(d) V$, left- and right-invertibility of the factors over $\Z$ produces a nonsingular $r \times r$ submatrix $A = M_{I,J}$ (\texttt{exists\_submatrix\_det\_ne\_zero\_of\_left\_inv}) satisfying $\Delta_{\SNF}(d) \mid \det(A)$ and $\det(A) \neq 0$, hence $\Delta_{\SNF}(d)^2 \le \det(A)^2$. Applying Hadamard's inequality (\texttt{hadamard\_ineq}, proved via Gram--Schmidt orthonormalization) bounds $\det(A)^2 \le \prod_{i=1}^r \|A_{i,\bullet}\|_2^2$, and weighted AM--GM on the $r$ row squared norms $\sum_{i=1}^r \|A_{i,\bullet}\|_2^2 \le \|M\|_F^2$ gives $\prod_{i=1}^r \|A_{i,\bullet}\|_2^2 \le (\|M\|_F^2 / r)^r$. Taking $\frac{1}{2r}\log_2$ completes \eqref{eq:matrix_shadow}.
 \end{proof}
 
 \subsection{Simultaneous Archimedean + \texorpdfstring{$p$}{p}-adic Matrix Bound and Precision Tightness}
@@ -337,7 +340,7 @@ Consequently, $\softRank_{\mathrm{sys}}(U_{4,d}) < \softRank_{\mathrm{sys}}(D_{\
 Look at how bulk curvature controls $\gamma$ in \eqref{eq:gamma_ratio}:
 \begin{itemize}[leftmargin=1.8em]
     \item \textbf{Flat Euclidean Square ($\R^2$):} $D_{\mathrm{diag}} = \sqrt{2}\,L$, so $\gamma_{\mathbb{E}} = \frac{2}{1 + \sqrt{2}/2} = 4 - 2\sqrt{2} \approx 1.17157$. Because $\gamma_{\mathbb{E}}$ sits close to $1$, separation requires an enormous local Hilbert-space dimension: $d^*_{\mathbb{E}} = 12{,}911$!
-    \item \textbf{Hyperbolic Square ($\Hyp^2 \simeq \mathrm{AdS}_3$):} By the hyperbolic law of cosines on a regular right-centered hyperbolic square of side $L$, $\cosh L = \frac{1}{2}(\cosh D_{\mathrm{diag}} + 1)$, so $D_{\mathrm{diag}} = \operatorname{arccosh}(2\cosh L - 1) < L + \ln 2$ for every $L > 0$. Instead of costing $\sqrt{2}L \approx 1.414L$, diving through the negatively curved bulk center costs almost the \emph{exact same length} $L + \ln 2$ as walking along a single boundary edge! As $L$ grows, $D_{\mathrm{diag}}/L \to 1$, pushing $\gamma_{\Hyp} \to \frac{4}{3} \approx 1.33333$ and collapsing the critical threshold more than $50\times$ down to $d^*_{\Hyp} = 253$ (\texttt{cw4\_strict\_separation\_hyperbolic\_ideal\_at\_254}).
+    \item \textbf{Hyperbolic Square ($\Hyp^2 \simeq \mathrm{AdS}_3$):} By the hyperbolic law of cosines on a regular right-centered hyperbolic square of side $L$, $\cosh L = \frac{1}{2}(\cosh D_{\mathrm{diag}} + 1)$, so $D_{\mathrm{diag}} = \operatorname{arccosh}(2\cosh L - 1) < L + \ln 2$ for every $L > 0$. Instead of costing $\sqrt{2}L \approx 1.414L$, diving through the negatively curved bulk center costs almost the \emph{exact same length} $L + \ln 2$ as walking along a single boundary edge! As $L$ grows, $D_{\mathrm{diag}}/L \to 1$, pushing $\gamma_{\Hyp} \to \frac{4}{3} \approx 1.33333$ and collapsing the critical threshold more than $50\times$ down to $d^*_{\Hyp} = 253$ (\texttt{cw4\_strict\_separation\_hyperbolic\_ideal\_at\_253}).
 \end{itemize}
 
 \begin{table}[htbp]
@@ -356,7 +359,7 @@ Hyperbolic $\Hyp^2$ ($L = 5.0$) & $5.0000$ & $1.13591$ & $1.27554$ & $616$ \\
 Hyperbolic $\Hyp^2$ ($L = 8.0$) & $8.0000$ & $1.08656$ & $1.29595$ & $430$ \\
 \rowcolor{RuleGray!30}
 \textbf{Finite $\Hyp^2$ Witness (\texttt{s = 600})} & $\mathbf{12.1007}$ & $\mathbf{1.05728}$ & $\mathbf{1.30835}$ & $\mathbf{356}$ \emph{(cert.\ $360$)} \\
-Ideal $\mathrm{AdS}_3$ Limit ($L \to \infty$) & $\to \infty$ & $\to 1.00000$ & $4/3 \approx 1.33333$ & $\mathbf{253}$ \emph{(cert.\ $254$)} \\
+Ideal $\mathrm{AdS}_3$ Limit ($L \to \infty$) & $\to \infty$ & $\to 1.00000$ & $4/3 \approx 1.33333$ & $\mathbf{253}$ \emph{(cert.\ $253$)} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -390,7 +393,7 @@ Comparing the $k$-party Coppersmith--Winograd tensor $U_{k,d}$ (\texttt{littleCW
 \begin{equation}
 \gamma_{\mathbb{E}}(k) - 1 \;=\; \frac{2 - 2\cos(\pi/k)}{k - 2 + 2\cos(\pi/k)} \;\le\; \frac{\pi^2}{k^3 - \pi^2} \quad\text{vs.}\quad \gamma_{\Hyp,\mathrm{ideal}}(k) - 1 \;=\; \frac{1}{k - 1}
 \end{equation}
-(\texttt{γ\_flat\_sub\_one\_le}, \texttt{γ\_hyp\_ideal\_sub\_one\_eq}). At $k = 5$ (pentagons), flat $\R^2$ explodes to $d^*_{\mathbb{E}}(5) = 1{,}411{,}354{,}586$, whereas the sharp ideal hyperbolic threshold is $d^*_{\Hyp}(5) = 3{,}121$ (\texttt{cw5\_hyperbolic\_ideal\_at\_3121}, failing at $3{,}120$) and the explicit finite coordinate embedding \texttt{hypRegularPolygon 5 (9999/10000)} achieves $d^* = 4{,}827$, kernel-certified at $d = 5{,}000$ (\texttt{hypRegularPentagon\_strict\_separation\_at\_5000})---a $>282{,}000\times$ reduction. Globally across all $k \ge 4$, choosing finite radius $r(k) \in (0, 1)$ so $\gamma_{\Hyp}(k, r(k)) \ge \frac{k+1}{k}$ (\texttt{exists\_finite\_hypRegularPolygon\_gamma\_ge}) yields an infinite closed-form curvature separation window at $d = k^{k+1}$:
+($\gamma$\texttt{\_flat\_sub\_one\_le}, $\gamma$\texttt{\_hyp\_ideal\_sub\_one\_eq}). At $k = 5$ (pentagons), flat $\R^2$ explodes to $d^*_{\mathbb{E}}(5) = 1{,}411{,}354{,}586$, whereas the sharp ideal hyperbolic threshold is $d^*_{\Hyp}(5) = 3{,}121$ (\texttt{cw5\_hyperbolic\_ideal\_at\_3121}, failing at $3{,}120$) and the explicit finite coordinate embedding \texttt{hypRegularPolygon 5 (9999/10000)} achieves $d^* = 4{,}827$, kernel-certified at $d = 5{,}000$ (\texttt{hypRegularPentagon\_strict\_separation\_at\_5000})---a $>282{,}000\times$ reduction. Globally across all $k \ge 4$, choosing finite radius $r(k) \in (0, 1)$ so $\gamma_{\Hyp}(k, r(k)) \ge \frac{k+1}{k}$ (\texttt{exists\_finite\_hypRegularPolygon\_gamma\_ge}) yields an infinite closed-form curvature separation window at $d = k^{k+1}$:
 \begin{itemize}[leftmargin=1.8em]
     \item \textbf{Finite $\Hyp^2$ Separates for All $k \ge 4$ (\texttt{all\_k\_finite\_hyperbolic\_separation\_at\_pow}):} $\softRank_{\mathrm{sys}}(U_{k,\, k^{k+1}}) < \softRank_{\mathrm{sys}}(D_{\mathrm{Fin}\,k}(k^{k+1}))$ on \texttt{hypRegularPolygon k (r k)}.
     \item \textbf{Flat $\R^2$ Fails for All $k \ge 4$ (\texttt{all\_k\_flat\_no\_separation\_at\_pow}):} At the exact same $d = k^{k+1}$, the flat regular $k$-gon upper bound strictly exceeds $\Delta_k \log_2(k^{k+1})$ for every $k \ge 4$.
@@ -435,7 +438,7 @@ For (1), across every cut $A$, $Y$ contains an embedded identity submatrix of si
 
 \subsection{Defeating \texorpdfstring{$2$}{2}-adic Pole Cancellation Over \texorpdfstring{$\C$}{C} via Chevalley Valuation Extension}
 
-While `croftonCutEnergy` unconditionally preserves the geometric hull floor $w(Y)$, it is not subadditive on direct sums (evaluating $U_{3,d}$ to $\frac{3}{2}\log_2 d$ as well). Conversely, Tao's slice rank \cite{Tao2016} separates $D_{\{0,1,2\}}(d)$ ($\sliceRank = d$) from $U_{3,d}$ ($\sliceRank \le 3$) for all $d \ge 4$. However, if an adversary decomposes an integer tensor $Z = Y_d + 2^q G_{\mathrm{int}}$ into complex slices over $\C$,
+While \texttt{croftonCutEnergy} unconditionally preserves the geometric hull floor $w(Y)$, it is not subadditive on direct sums (evaluating $U_{3,d}$ to $\frac{3}{2}\log_2 d$ as well). Conversely, Tao's slice rank \cite{Tao2016} separates $D_{\{0,1,2\}}(d)$ ($\sliceRank = d$) from $U_{3,d}$ ($\sliceRank \le 3$) for all $d \ge 4$. However, if an adversary decomposes an integer tensor $Z = Y_d + 2^q G_{\mathrm{int}}$ into complex slices over $\C$,
 \begin{equation}\label{eq:complex_slice}
 Z_{ijk} \;=\; \sum_{r=1}^a u^{(r)}_i A^{(r)}_{jk} \;+\; \sum_{s=1}^b v^{(s)}_j B^{(s)}_{ik} \;+\; \sum_{t=1}^c w^{(t)}_k C^{(t)}_{ij} \qquad \big(u^{(r)}, v^{(s)}, w^{(t)} \in \C^d\big),
 \end{equation}
@@ -452,9 +455,9 @@ Let $K$ be any field of characteristic $0$ (in particular $K = \Q$ or $K = \C$),
 \end{theorem}
 
 \begin{proof}[Mechanized Proof Architecture]
-Since $\operatorname{char}(K) = 0$, the prime ideal $(2) \subset \Z$ embeds into $K$ with $2 \neq 0$ in $K$. Applying Mathlib's Chevalley valuation extension theorem (\texttt{Ideal.image\_subset\_nonunits\_valuationSubring}) to $\Z_{(2)} \subseteq K$ yields a valuation subring $\mathcal{O} \subseteq K$ whose maximal ideal $\mathfrak{m}_{\mathcal{O}}$ contains $2$ (\texttt{exists\_valuationSubring\_two\_mem\_maximalIdeal}), so the residue field $\kappa = \mathcal{O} / \mathfrak{m}_{\mathcal{O}}$ has characteristic $2$.
+Since $\operatorname{char}(K) = 0$, the prime ideal $(2) \subset \Z$ embeds into $K$ with $2 \neq 0$ in $K$. Applying Mathlib's Chevalley valuation extension theorem \cite{Chevalley1951} (\texttt{Ideal.image\_subset\_nonunits\_valuationSubring}) to $\Z_{(2)} \subseteq K$ yields a valuation subring $\mathcal{O} \subseteq K$ whose maximal ideal $\mathfrak{m}_{\mathcal{O}}$ contains $2$ (\texttt{exists\_valuationSubring\_two\_mem\_maximalIdeal}), so the residue field $\kappa = \mathcal{O} / \mathfrak{m}_{\mathcal{O}}$ has characteristic $2$.
 
-Suppose $Z$ admits a $K$-slice decomposition \eqref{eq:complex_slice} with $a + b < d$ (otherwise $d \le a + b + c$ is immediate). Let $W \subseteq K^d$ be the $K$-linear subspace of vectors orthogonal to the $a$ mode-$0$ vectors? More precisely, consider the joint annihilator subspace $W = \{ h \in K^d : \sum_{k=1}^d C^{(t)}_{ij} w^{(t)}_k h_k \text{ vanishes...}\}$---following Tao's coordinate-projection method, let $W \subseteq K^d$ be the kernel of the $c$ linear functionals $h \mapsto \sum_{k} w^{(t)}_k h_k$ ($t = 1, \dots, c$), which has dimension $k = \dim_K W \ge d - c$. By Gaussian pivot elimination over $K$, $W$ contains $k$ vectors with triangularly distinct pivot supports; rescaling linear combinations in $W$ by an entry of dominant $\mathcal{O}$-valuation (\texttt{exists\_valuation\_dom}, requiring only total ordering of the valuation on finite index sets, \emph{not} discreteness!) produces an $\mathcal{O}$-integral vector $h \in \mathcal{O}^d \cap W$ whose reduction $\bar{h} \in \kappa^d$ has Hamming support $|\operatorname{supp}(\bar{h})| \ge k \ge d - c$ (\texttt{exists\_valSubring\_mem\_residue\_support\_ge\_finrank}).
+Suppose $Z$ admits a $K$-slice decomposition \eqref{eq:complex_slice} with $a + b < d$ (otherwise $d \le a + b + c$ is immediate). Following Tao's coordinate-projection method, let $W \subseteq K^d$ be the kernel of the $c$ linear functionals $h \mapsto \sum_{k=1}^d w^{(t)}_k h_k$ ($t = 1, \dots, c$), which has dimension $k = \dim_K W \ge d - c$. By Gaussian pivot elimination over $K$, $W$ contains $k$ vectors with triangularly distinct pivot supports; rescaling linear combinations in $W$ by an entry of dominant $\mathcal{O}$-valuation (\texttt{exists\_valuation\_dom}, requiring only total ordering of the valuation on finite index sets, \emph{not} discreteness!) produces an $\mathcal{O}$-integral vector $h \in \mathcal{O}^d \cap W$ whose reduction $\bar{h} \in \kappa^d$ has Hamming support $|\operatorname{supp}(\bar{h})| \ge k \ge d - c$ (\texttt{exists\_valSubring\_mem\_residue\_support\_ge\_finrank}).
 
 Contracting $Z$ along mode $2$ with $h \in \mathcal{O}^d \cap W$ annihilates all $c$ mode-$2$ slices over $K$, leaving an $\mathcal{O}$-integral $d \times d$ matrix $M_{ij} = \sum_{k=1}^d Z_{ijk} h_k \in \mathcal{O}^{d\times d}$ whose $K$-rank is bounded above by $a + b$ (from the remaining $a$ row slices and $b$ column slices over $K$!). Now pass to the characteristic-$2$ residue field $\kappa = \mathcal{O} / \mathfrak{m}_{\mathcal{O}}$: because $2 \in \mathfrak{m}_{\mathcal{O}}$ and $Z_{\mathrm{int}} \equiv D_{\{0,1,2\}}(d) \pmod 2$, every off-diagonal and $2^q G_{\mathrm{int}}$ term vanishes in $\kappa$, reducing $M \bmod \mathfrak{m}_{\mathcal{O}}$ to the diagonal matrix $\operatorname{diag}(\bar{h}_1, \dots, \bar{h}_d)$ over $\kappa$! Restricting to the $k \times k$ principal submatrix on $\operatorname{supp}(\bar{h})$ gives a diagonal matrix of nonzero units in $\kappa$, whose determinant is nonzero in $\kappa$. Therefore its determinant in $\mathcal{O} \subseteq K$ does not lie in $\mathfrak{m}_{\mathcal{O}}$ and is a fortiori nonzero in $K$, forcing $k \le \rank_K(M) \le a + b$, whence $d - c \le a + b \implies d \le a + b + c$. Part (2) follows immediately from \texttt{SliceDecomp.restrict}: $U_{3,d}$ has slice decomposition $(1, 1, 1)$ ($1 + 1 + 1 = 3$), which is preserved under arbitrary complex restrictions $\operatorname{restrict}(f, -)$, contradicting $d \le 3$ for $d \ge 4$.
 \end{proof}
@@ -484,17 +487,17 @@ Finally, we bridge two-error matrix bounds and planar box contractions across th
 
 \subsection{Zero-Trust Kernel Audit Footprint}
 
-The formalization targets Lean \texttt{v4.37.0} with Mathlib. To guard against compiler, tactic, or metaprogramming bypasses, \texttt{scripts/audit\_axioms.sh} and GitHub Actions CI (\texttt{.github/workflows/verify.yml}) enforce four automated gates:
+The formalization targets Lean \texttt{v4.37.0} with Mathlib under Lean's \texttt{module} system. To guard against compiler, tactic, or metaprogramming bypasses, \texttt{scripts/audit\_axioms.sh}, \texttt{lake comparator}, and GitHub Actions CI (\texttt{.github/workflows/verify.yml}) enforce four automated gates:
 \begin{enumerate}[leftmargin=1.8em]
-    \item \textbf{Static Cheat-Token \& Repository-Wide Zero-\texttt{sorry} Scan:} Rejects \texttt{skipKernelTC}, \texttt{implemented\_by}, \texttt{extern}, \texttt{native\_decide}, \texttt{admit}, \texttt{axiom}, or \texttt{opaque}, and verifies \textbf{zero \texttt{sorry}s across all 18 modules} under \texttt{ATG/} and \texttt{ATG.lean} (with zero quarantined exclusions).
-    \item \textbf{Zero-Warning Cold Build:} Compiles cleanly across \texttt{6,351} build jobs (\texttt{lake build}, zero compiler, linter, or \texttt{sorry} warnings).
-    \item \textbf{Independent \texttt{leanchecker} Environment Replay:} Runs \texttt{lake env leanchecker ATG} to replay all exported kernel declarations from scratch in a fresh environment.
-    \item \textbf{Kernel \texttt{\#print axioms} Audit:} Verifies that all 186 audited headline theorems across the 18 modules depend exclusively on subsets of \texttt{[propext, Classical.choice, Quot.sound]}.
+    \item \textbf{Static Cheat-Token \& Proof-Zero-\texttt{sorry} Scan:} Rejects \texttt{skipKernelTC}, \texttt{implemented\_by}, \texttt{extern}, \texttt{native\_decide}, \texttt{admit}, \texttt{axiom}, or \texttt{opaque}, and verifies \textbf{zero proof \texttt{sorry}s across all 18 modules under \texttt{ATG/}, \texttt{ATG.lean}, and \texttt{Solution.lean}}.
+    \item \textbf{Zero-Warning Cold Build:} Compiles cleanly across \texttt{6,355} build jobs (\texttt{lake build ATG Solution}, zero compiler, linter, or \texttt{sorry} warnings).
+    \item \textbf{Independent \texttt{leanchecker} \& \texttt{lake comparator} Replay:} Runs \texttt{lake env leanchecker ATG}, \texttt{lake env leanchecker Solution}, and \texttt{lake comparator --inadvisably-no-sandbox --config comparator.json --json} to verify both compiled environments and match \texttt{Challenge.lean} against \texttt{Solution.lean}.
+    \item \textbf{Kernel \texttt{\#print axioms} Audit:} Verifies that all 189 audited theorem checks (186 across \texttt{ATG/} plus 3 in \texttt{Solution.lean}) depend exclusively on subsets of \texttt{[propext, Classical.choice, Quot.sound]}.
 \end{enumerate}
 
 \begin{table}[htbp]
 \centering
-\caption{Module inventory and verification status of \texttt{smithian/atg} (\texttt{v1.0.0}; 18 verified modules, 186 audited theorems, \texttt{0 sorry} repository-wide).}
+\caption{Module inventory and verification status of \texttt{smithian/atg} (\texttt{v1.0.4}; 18 verified modules under \texttt{ATG/} plus \texttt{Solution.lean}, 189 \texttt{\#print axioms} checks, \texttt{0 sorry} across \texttt{ATG/}, \texttt{ATG.lean}, and \texttt{Solution.lean}).}
 \label{tab:modules}
 \vspace{0.15cm}
 \footnotesize
@@ -564,7 +567,7 @@ Freezing \texttt{v1.0.0} at zero \texttt{sorry}s exposes five sharp mathematical
 \noindent\textbf{Acknowledgements.} This library builds upon Lean 4 (\texttt{v4.37.0}) and Mathlib4 (in particular \texttt{UpperHalfPlane}, \texttt{ValuationSubring}, \texttt{Matrix} Smith Normal Form, and \texttt{MeasureTheory}), alongside \texttt{leanchecker}. The investigation was catalyzed by the placed-tensor definitions in OpenAI's December 2026 preprints \cite{OpenAIEuclidean2026, OpenAIATG2026} and informed by public Lean specification-audit principles articulated by Andrew V. Sutherland \cite{SutherlandAudit2026}.
 
 \vspace{0.15cm}
-\noindent\textbf{Reproducibility and Permanent Archival.} The complete 100\% \texttt{sorry}-free Lean 4 source code (18 modules, 186 audited theorems; \texttt{v1.0.0} code-freeze commit \texttt{f860dab} and \texttt{v1.0.1} documentation patch), \texttt{leanchecker} audit script, GitHub Actions CI workflow, and numerical verification suite are available under the Apache-2.0 License at \url{https://github.com/smithian/atg}, permanently archived on Zenodo (\url{https://doi.org/10.5281/zenodo.25312794}) and Software Heritage (origin save request IDs \texttt{2771091}, \texttt{2772568}, and \texttt{2773489}), accompanied by dual DigiCert and FreeTSA RFC 3161 Time-Stamp Protocol receipts in \texttt{timestamps/}.
+\noindent\textbf{Reproducibility and Permanent Archival.} The complete 100\% \texttt{sorry}-free Lean 4 source code (18 modules under \texttt{ATG/} plus \texttt{Challenge.lean} and \texttt{Solution.lean}; 186 audited theorems in \texttt{ATG/} and 189 total \texttt{\#print axioms} checks; \texttt{v1.0.0} code-freeze commit \texttt{f860dab} through \texttt{v1.0.4} Palomar three-pillar bundle), \texttt{leanchecker} audit script, GitHub Actions CI workflow, and numerical verification suite are available under the Apache-2.0 License at \url{https://github.com/smithian/atg}, permanently archived on Zenodo (\url{https://doi.org/10.5281/zenodo.25312794}) and Software Heritage (origin save request IDs \texttt{2771091}, \texttt{2772568}, \texttt{2773489}, and \texttt{2781638}), accompanied by dual DigiCert and FreeTSA RFC 3161 Time-Stamp Protocol receipts in \texttt{timestamps/}.
 
 \begin{thebibliography}{99}
 
@@ -572,7 +575,7 @@ Freezing \texttt{v1.0.0} at zero \texttt{sorry}s exposes five sharp mathematical
 C. Akers and P. Rath, \emph{Entanglement wedge cross sections require tripartite entanglement}, Journal of High Energy Physics \textbf{2020} (2020), no.~4, 208.
 
 \bibitem{Bao2015}
-N. Bao, S. Nezami, H. Ooguri, B. Stoica, J. Sully, and M. Walter, \emph{The holographic entropy cone}, Journal of High Energy Physics \textbf{2015} (2015), no.~9, 130.
+N. Bao, S. Nezami, H. Ooguri, B. Stoica, J. Sully, and M. Walter, \emph{The holographic entropy cone}, Journal of High Energy Physics \textbf{2015} (2015), no.~9, 130 (\texttt{arXiv:1505.07839}).
 
 \bibitem{Buneman1974}
 P. Buneman, \emph{A note on the metric properties of trees}, Journal of Combinatorial Theory, Series B \textbf{17} (1974), no.~1, 48--50.
@@ -580,8 +583,11 @@ P. Buneman, \emph{A note on the metric properties of trees}, Journal of Combinat
 \bibitem{Cayley1845}
 A. Cayley, \emph{On the theory of linear transformations}, Cambridge Mathematical Journal \textbf{4} (1845), 193--209.
 
+\bibitem{Chevalley1951}
+C. Chevalley, \emph{Introduction to the Theory of Algebraic Functions of One Variable}, Mathematical Surveys, no.~6, American Mathematical Society, Providence, RI, 1951.
+
 \bibitem{ChristandlVranaZuiddam2018}
-M. Christandl, P. Vrana, and J. Zuiddam, \emph{Universal points in the asymptotic spectrum of tensors}, Journal of the American Mathematical Society \textbf{36} (2023), 31--79 (preprint arXiv:1709.07851).
+M. Christandl, P. Vrana, and J. Zuiddam, \emph{Universal points in the asymptotic spectrum of tensors}, Journal of the American Mathematical Society \textbf{36} (2023), 31--79 (preprint \texttt{arXiv:1709.07851}).
 
 \bibitem{CoppersmithWinograd1990}
 D. Coppersmith and S. Winograd, \emph{Matrix multiplication via arithmetic progressions}, Journal of Symbolic Computation \textbf{9} (1990), no.~3, 251--280.
@@ -596,31 +602,34 @@ S. S. Gubser, J. Knaute, S. Parikh, A. Samberg, and P. Witaszczyk, \emph{$p$-adi
 P. Hayden, S. Nezami, X.-L. Qi, N. Thomas, M. Walter, and Z. Yang, \emph{Holographic duality from random tensor networks}, Journal of High Energy Physics \textbf{2016} (2016), no.~11, 009.
 
 \bibitem{HernandezCuenca2019}
-S. Hern\'andez Cuenca, \emph{Holographic entropy cone for five regions}, Physical Review D \textbf{100} (2019), no.~2, 026004.
+S. Hern\'andez Cuenca, \emph{Holographic entropy cone for five regions}, Physical Review D \textbf{100} (2019), no.~2, 026004 (\texttt{arXiv:1903.09148}).
 
 \bibitem{Heydeman2018}
 M. Heydeman, M. Marcolli, I. Saberi, and B. Stoica, \emph{Tensor networks, $p$-adic fields, and algebraic curves: arithmetic and the $\mathrm{AdS}_3/\mathrm{CFT}_2$ correspondence}, Advances in Theoretical and Mathematical Physics \textbf{22} (2018), 93--176.
 
 \bibitem{OpenAIEuclidean2026}
-OpenAI, \emph{Euclidean tensor geometry} (Result Family 379), \texttt{openai/math} repository manuscript catalog, November 24, 2026.
+OpenAI, \emph{Euclidean tensor geometry} (Result Family 379), \texttt{openai/math} informal repository manuscript catalog, November 24, 2026 (unarchived external motivating context; not relied upon for novelty or deductive validity).
 
 \bibitem{OpenAIATG2026}
-OpenAI, \emph{Arithmetic tensor geometry} (Result Families 382--384), \texttt{openai/math} repository manuscript catalog, December 9--12, 2026.
+OpenAI, \emph{Arithmetic tensor geometry} (Result Families 382--384), \texttt{openai/math} informal repository manuscript catalog, December 9--12, 2026 (unarchived external motivating context).
 
 \bibitem{OpenAIFamily385}
-OpenAI, \emph{Beal's conjecture and powerful progressions} (Result Family 385, PR \#9), \texttt{openai/math} repository manuscript catalog, December 14, 2026.
+OpenAI, \emph{Beal's conjecture and powerful progressions} (Result Family 385, PR \#9), \texttt{openai/math} informal repository manuscript catalog, December 14, 2026 (unarchived external motivating context).
 
 \bibitem{Pastawski2015}
 F. Pastawski, B. Yoshida, D. Harlow, and J. Preskill, \emph{Holographic quantum error-correcting codes: Toy models for the bulk/boundary correspondence}, Journal of High Energy Physics \textbf{2015} (2015), no.~6, 149.
 
 \bibitem{Robertson1998}
-J. Robertson, \emph{Crofton formulae and geodesic distance in hyperbolic spaces}, Journal of Lie Theory \textbf{8} (1998), no.~1, 163--172.
+G. Robertson, \emph{Crofton formulae and geodesic distance in hyperbolic spaces}, Journal of Lie Theory \textbf{8} (1998), no.~1, 163--172.
 
 \bibitem{RyuTakayanagi2006}
 S. Ryu and T. Takayanagi, \emph{Holographic derivation of entanglement entropy from the anti--de Sitter space/conformal field theory correspondence}, Physical Review Letters \textbf{96} (2006), 181602.
 
 \bibitem{Santalo1976}
-L. A. Santal\'o, \emph{Integral Geometry and Geometric Probability}, Encyclopedia of Mathematics and its Applications, vol.~1, Addison-Wesley, Reading, MA, 1976.
+L. A. Santal\'o, \emph{Integral Geometry and Geometric Probability}, Encyclopedia of Mathematics and its Applications, vol.~1, Addison-Wesley, Reading, MA, 1976 (ISBN 978-0521523448).
+
+\bibitem{Smith1861}
+H. J. S. Smith, \emph{On systems of linear indeterminate equations and congruences}, Philosophical Transactions of the Royal Society of London \textbf{151} (1861), 293--326.
 
 \bibitem{Strassen1988}
 V. Strassen, \emph{The asymptotic spectrum of tensors}, Journal f\"ur die reine und angewandte Mathematik \textbf{384} (1988), 102--152.
@@ -629,7 +638,7 @@ V. Strassen, \emph{The asymptotic spectrum of tensors}, Journal f\"ur die reine 
 V. Strassen, \emph{Degeneration and complexity of bilinear maps: some asymptotic spectra}, Journal f\"ur die reine und angewandte Mathematik \textbf{413} (1991), 127--180.
 
 \bibitem{SutherlandAudit2026}
-A. V. Sutherland, \emph{Public kernel replay and specification audit notes on \texttt{openai/math} Families 382--384}, December 2026.
+A. V. Sutherland, \emph{Public kernel replay and specification audit notes on \texttt{openai/math} Families 382--384}, December 2026 (unarchived external commentary).
 
 \bibitem{Tao2016}
 T. Tao, \emph{A symmetric formulation of the Croot--Lev--Pach--Ellenberg--Gijswijt capset bound}, Terry Tao's blog (\emph{What's New}), May 18, 2016.
